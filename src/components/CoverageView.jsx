@@ -1,31 +1,40 @@
-import { damageReport } from "../lib/analysis";
+import { useState } from "react";
+import { damageReport, bestMovesAgainst } from "../lib/analysis";
 import { sprite } from "../lib/data";
+import { LEVEL, TYPE_FR } from "../lib/types";
 import { TypeBadge } from "./ui";
 
 const EFF_LABEL = { 0: "0", 0.25: "¼", 0.5: "½", 2: "2", 4: "4" };
 
-function Cell({ best, highlight }) {
+function EffTag({ eff }) {
+  if (eff === 1) return null;
+  return <span className={`eff-tag ${eff > 1 ? "eff-up" : "eff-down"}`}>×{EFF_LABEL[eff] ?? eff}</span>;
+}
+
+function Cell({ best, highlight, selected, onSelect }) {
   if (!best) return <td className="dmg-cell muted">–</td>;
   const cls = best.eff === 0 ? "m-immune" : best.eff < 1 ? "m-resist-off" : best.eff > 1 ? "m-good" : "";
   return (
-    <td className={`dmg-cell ${highlight ? "dmg-top" : ""}`}>
-      <span className="move-chip" data-type={best.move.type} title={`${best.move.name} : puissance ${best.move.power}${best.stab ? ", bonus de type" : ""}, efficacité ×${best.eff}`}>
-        {best.move.name}
-      </span>
-      <span className={`dmg-power ${cls}`}>
-        {best.power}
-        {best.eff !== 1 && <span className={`eff-tag ${best.eff > 1 ? "eff-up" : "eff-down"}`}>×{EFF_LABEL[best.eff] ?? best.eff}</span>}
-      </span>
+    <td className={`dmg-cell ${highlight ? "dmg-top" : ""} ${selected ? "dmg-selected" : ""}`}>
+      <button className="dmg-button" onClick={onSelect} aria-expanded={selected}
+        title="Voir les meilleures attaques possibles contre ce type">
+        <span className="move-chip" data-type={best.move.type}>{best.move.name}</span>
+        <span className={`dmg-power ${cls}`}>{Math.round(best.force)}<EffTag eff={best.eff} /></span>
+      </button>
     </td>
   );
 }
 
-export default function CoverageView({ team, gen }) {
-  const members = team.filter(Boolean);
+export default function CoverageView({ team, gen, onChange }) {
+  const [selected, setSelected] = useState(null); // { slot, type }
+  const members = team.map((m, slot) => (m ? { ...m, slot } : null)).filter(Boolean);
   if (!members.length) return <p className="muted empty">Ajoute des Pokémon à ton équipe pour voir ce qu'elle touche efficacement.</p>;
   const rows = damageReport(team, gen);
   const missing = rows.filter(r => !r.per.some(b => b && b.eff >= 2));
   const noMoves = members.filter(m => !m.moves.some(x => x.power));
+
+  const pick = (slot, type) =>
+    setSelected(selected?.slot === slot && selected?.type === type ? null : { slot, type });
 
   return (
     <div>
@@ -35,9 +44,10 @@ export default function CoverageView({ team, gen }) {
           : "Ton équipe a une attaque super efficace contre chaque type."}
       </p>
       <p className="muted small">
-        Pour chaque type adverse, la meilleure des 4 attaques de chaque Pokémon. Le nombre est la puissance réelle :
-        puissance de l'attaque × 1,5 si elle est du même type que le Pokémon × efficacité. Le choix tient aussi compte de la
-        précision et de l'Attaque ou de l'Attaque Spéciale du Pokémon. Encadré en vert : le meilleur choix de l'équipe.
+        Pour chaque type adverse, la meilleure des 4 attaques de chaque Pokémon et sa force de frappe : puissance de
+        l'attaque × Attaque (ou Attaque Spéciale) du Pokémon au niveau {LEVEL} ÷ 100 × 1,5 si l'attaque est de son type ×
+        efficacité. Encadré en vert : le meilleur choix de l'équipe. Clique sur une case pour voir les 3 meilleures
+        attaques qu'il peut apprendre contre ce type.
       </p>
       {noMoves.length > 0 && (
         <p className="muted small">Sans attaque offensive choisie : {noMoves.map(m => m.pokemon.name).join(", ")}.</p>
@@ -47,8 +57,8 @@ export default function CoverageView({ team, gen }) {
           <thead>
             <tr>
               <th scope="col">Type adverse</th>
-              {members.map((m, i) => (
-                <th key={i} scope="col" title={m.pokemon.name}>
+              {members.map(m => (
+                <th key={m.slot} scope="col" title={m.pokemon.name}>
                   <img src={sprite(m.pokemon.id)} alt={m.pokemon.name} width="40" height="40" />
                 </th>
               ))}
@@ -56,14 +66,67 @@ export default function CoverageView({ team, gen }) {
           </thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.type} className={missing.includes(r) ? "row-alert" : ""}>
-                <th scope="row"><TypeBadge type={r.type} /></th>
-                {r.per.map((b, i) => <Cell key={i} best={b} highlight={i === r.top} />)}
-              </tr>
+              <Row key={r.type} r={r} members={members} gen={gen} missing={missing.includes(r)}
+                selected={selected} pick={pick} onChange={onChange} />
             ))}
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+function Row({ r, members, gen, missing, selected, pick, onChange }) {
+  const open = selected?.type === r.type ? members.find(m => m.slot === selected.slot) : null;
+  return (
+    <>
+      <tr className={missing ? "row-alert" : ""}>
+        <th scope="row"><TypeBadge type={r.type} /></th>
+        {r.per.map((b, i) => (
+          <Cell key={members[i].slot} best={b} highlight={i === r.top}
+            selected={open?.slot === members[i].slot} onSelect={() => pick(members[i].slot, r.type)} />
+        ))}
+      </tr>
+      {open && (
+        <tr className="dmg-detail">
+          <td colSpan={members.length + 1}>
+            <BestMoves member={open} type={r.type} gen={gen} current={r.per[members.indexOf(open)]}
+              onUse={(newMove, oldMove) => {
+                const moves = oldMove
+                  ? open.moves.map(m => (m.id === oldMove.id ? newMove : m))
+                  : [...open.moves, newMove].slice(0, 4);
+                onChange(open.slot, { pokemon: open.pokemon, ability: open.ability, moves });
+              }} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function BestMoves({ member, type, gen, current, onUse }) {
+  const list = bestMovesAgainst(member, type, gen, 3);
+  return (
+    <div className="best-moves">
+      <p><strong>Meilleures attaques de {member.pokemon.name} contre le type {TYPE_FR[type]}</strong></p>
+      {!list.length && <p className="muted">Aucune attaque offensive apprise dans ce jeu.</p>}
+      <ol>
+        {list.map(h => (
+          <li key={h.move.id}>
+            <span className="move-chip" data-type={h.move.type}>{h.move.name}</span>
+            <span className="dmg-power">{Math.round(h.force)}<EffTag eff={h.eff} /></span>
+            <span className="muted small">
+              {h.cat === "physical" ? "Physique" : "Spéciale"}, puissance {h.move.power}, précision{" "}
+              {h.move.accuracy ? `${h.move.accuracy} %` : "—"}. Apprise : {h.how.join(", ")}
+            </span>
+            {h.known ? <span className="known">Déjà dans ses attaques</span> : (
+              member.moves.length < 4
+                ? <button className="add-button small" onClick={() => onUse(h.move, null)}>Ajouter</button>
+                : current && <button className="add-button small" onClick={() => onUse(h.move, current.move)}>Remplacer {current.move.name}</button>
+            )}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

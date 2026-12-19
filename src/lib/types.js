@@ -111,3 +111,12 @@ export function moveCategory(move, gen) {
   if (gen <= 3) return PHYSICAL_OLD.has(move.type) ? "physical" : "special";
   return move.cls === 2 ? "physical" : "special";
 }
+
+// ── Force de frappe ───────────────────────────────────────────────────────
+// Sans tenir compte de l'adversaire : puissance × stat d'attaque utilisée (niveau 50, IV 31, sans EV)
+// ÷ 100 × bonus de type × efficacité. Sert à comparer les attaques entre elles.
+export const LEVEL = 50;
+export const statAt50 = base => Math.floor(((2 * base + 31) * LEVEL) / 100) + 5;
+export function strikeForce(power, attackBase, stab, eff) {
+  return (power * statAt50(attackBase) / 100) * stab * eff;
+}

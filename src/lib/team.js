@@ -1,5 +1,5 @@
 // Équipe : sauvegarde locale, lien de partage et choix automatique des attaques.
-import { moveCategory } from "./types";
+import { moveCategory, effectiveness, typesOfGen, strikeForce } from "./types";
 
 const KEY = id => `pokebuilder:team:${id}`;
 export const EMPTY_TEAM = [null, null, null, null, null, null];
@@ -42,23 +42,106 @@ export function decodeShare(str) {
   });
 }
 
-// Quatre attaques de départ : les plus puissantes apprises par niveau, en variant les types.
-export function defaultMoves(pokemon, gen) {
-  const seen = new Set();
-  const candidates = pokemon.learnset
-    .filter(l => l.method === "L" && l.move.power && moveCategory(l.move, gen) !== "status")
-    .map(l => l.move)
-    .filter(m => !seen.has(m.id) && seen.add(m.id))
-    .map(m => ({ m, score: (m.power || 0) * (pokemon.types.includes(m.type) ? 1.5 : 1) * ((m.accuracy ?? 100) / 100) }))
-    .sort((a, b) => b.score - a.score);
-  const picked = [], types = new Set();
-  for (const { m } of candidates) {
-    if (picked.length === 4) break;
-    if (!types.has(m.type)) { picked.push(m); types.add(m.type); }
+// ── Choix automatique des attaques ────────────────────────────────────────
+// Attaques à éviter par défaut : chargement/recharge, auto-K.O., conditions spéciales.
+const AVOID = new Set([63, 76, 416, 143, 130, 13, 307, 308, 338, 439, 459, 711, 794, 795, 153, 120, 138, 264,
+  387, 485, 562, 252, 173, 796, 601, 669, 720, 744, 802, 248, 353]);
+// Attaques de boost, de la meilleure à la moins bonne.
+const BOOST_PHYSICAL = [14, 349, 504, 837, 489, 339, 882, 508, 468, 526, 336, 96, 159];
+const BOOST_SPECIAL = [417, 483, 294, 347, 504, 74, 526];
+// Attaques de statut utiles (sommeil, paralysie, soin…), pour la dernière place si rien de mieux.
+const UTILITY = [147, 79, 86, 261, 105, 355, 135, 208, 235, 234, 236, 92, 73, 78];
+// Façons d'apprendre retenues pour le build par défaut (pas les attaques par reproduction).
+const DEFAULT_METHODS = new Set(["L", "M", "T"]);
+
+function uniqueMoves(pokemon, methods = DEFAULT_METHODS) {
+  const seen = new Map();
+  for (const l of pokemon.learnset) {
+    if (methods.has(l.method) && !seen.has(l.move.id)) seen.set(l.move.id, l.move);
   }
-  for (const { m } of candidates) {
-    if (picked.length === 4) break;
+  return [...seen.values()];
+}
+
+// Force de frappe de cette attaque pour ce Pokémon (coup neutre).
+export function neutralDamage(move, pokemon, gen) {
+  const cat = moveCategory(move, gen);
+  if (cat === "status" || !move.power) return 0;
+  const stat = pokemon.stats[cat === "physical" ? 1 : 3];
+  const stab = pokemon.types.includes(move.type) ? 1.5 : 1;
+  return strikeForce(move.power, stat, stab, 1);
+}
+// Valeur offensive d'une attaque : force de frappe × précision.
+export function moveValue(move, pokemon, gen) {
+  if (!move.power || move.power <= 20) return 0;
+  return neutralDamage(move, pokemon, gen) * ((move.accuracy ?? 100) / 100);
+}
+
+const hitsHard = (moveType, gen) => typesOfGen(gen).filter(t => effectiveness(moveType, [t], gen) >= 2);
+
+// Build : une attaque par type du Pokémon, puis la meilleure couverture, puis un boost (ou une 2e couverture).
+export function defaultMoves(pokemon, gen) {
+  const pool = uniqueMoves(pokemon).filter(m => !AVOID.has(m.id));
+  const damaging = pool.filter(m => moveValue(m, pokemon, gen) > 0)
+    .sort((a, b) => moveValue(b, pokemon, gen) - moveValue(a, pokemon, gen));
+  const picked = [];
+  // 1. Attaques du même type que le Pokémon.
+  for (const t of pokemon.types) {
+    const best = damaging.find(m => m.type === t && !picked.includes(m));
+    if (best) picked.push(best);
+  }
+  const addCoverage = () => {
+    const covered = new Set(picked.flatMap(m => hitsHard(m.type, gen)));
+    const usedTypes = new Set(picked.map(m => m.type));
+    let best = null, bestScore = 0;
+    for (const m of damaging) {
+      if (picked.includes(m) || usedTypes.has(m.type)) continue;
+      const gain = hitsHard(m.type, gen).filter(t => !covered.has(t)).length;
+      const score = (gain + 0.5) * moveValue(m, pokemon, gen);
+      if (gain > 0 && score > bestScore) { best = m; bestScore = score; }
+    }
+    if (best) picked.push(best);
+    return !!best;
+  };
+  // 2. Couverture.
+  addCoverage();
+  if (picked.length < 3) addCoverage();
+  // 3. Boost dans la catégorie de ses attaques (physique ou spéciale), s'il en apprend un.
+  if (picked.length < 4) {
+    const phys = picked.filter(m => moveCategory(m, gen) === "physical").length;
+    const physical = phys * 2 > picked.length || (phys * 2 === picked.length && pokemon.stats[1] >= pokemon.stats[3]);
+    const ids = new Set(pool.map(m => m.id));
+    const boostId = (physical ? BOOST_PHYSICAL : BOOST_SPECIAL).find(id => ids.has(id));
+    if (boostId) picked.push(pool.find(m => m.id === boostId));
+  }
+  // 4. Compléter avec de la couverture, puis les plus fortes attaques restantes.
+  while (picked.length < 4 && addCoverage());
+  for (const m of damaging) {
+    if (picked.length >= 4) break;
+    if (!picked.includes(m) && !picked.some(p => p.type === m.type)) picked.push(m);
+  }
+  if (picked.length < 4) {
+    const util = UTILITY.map(id => pool.find(m => m.id === id)).find(Boolean);
+    if (util) picked.push(util);
+  }
+  for (const m of damaging) {
+    if (picked.length >= 4) break;
     if (!picked.includes(m)) picked.push(m);
   }
-  return picked;
+  return picked.slice(0, 4);
+}
+
+// Idées : pour chaque type que le jeu d'attaques ne touche pas fort, la meilleure attaque apprise qui le fait.
+export function coverageIdeas(pokemon, moves, gen, limit = 5) {
+  const covered = new Set(moves.flatMap(m => (moveCategory(m, gen) === "status" || !m.power ? [] : hitsHard(m.type, gen))));
+  const all = uniqueMoves(pokemon, new Set(["L", "M", "T", "E"])).filter(m => !AVOID.has(m.id) && !moves.some(x => x.id === m.id));
+  const ideas = new Map();
+  for (const m of all) {
+    const value = moveValue(m, pokemon, gen);
+    if (!value) continue;
+    const gain = hitsHard(m.type, gen).filter(t => !covered.has(t));
+    if (!gain.length) continue;
+    const prev = ideas.get(m.type);
+    if (!prev || value > prev.value) ideas.set(m.type, { move: m, gain, value });
+  }
+  return [...ideas.values()].sort((a, b) => b.gain.length * b.value - a.gain.length * a.value).slice(0, limit);
 }

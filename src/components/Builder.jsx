@@ -122,7 +122,7 @@ export default function Builder({ game, share, onLeave }) {
           <section className="panel">
             {tab === "dex" && <DexBrowser game={game} pokemon={data.pokemon} inTeam={inTeam} teamFull={filled === 6} onAdd={addPokemon} />}
             {tab === "weak" && <WeaknessView team={team} gen={game.gen} />}
-            {tab === "cover" && <CoverageView team={team} gen={game.gen} />}
+            {tab === "cover" && <CoverageView team={team} gen={game.gen} onChange={updateSlot} />}
             {tab === "suggest" && <Suggestions team={team} pool={data.pokemon} gen={game.gen} teamFull={filled === 6} onAdd={addPokemon} />}
           </section>
 

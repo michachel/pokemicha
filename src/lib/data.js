@@ -49,6 +49,40 @@ function expand(p, moves, abilities) {
   };
 }
 
+// [min, max] de puissance ; typical = valeur utilisée pour les calculs (sinon l'attaque est ignorée).
+// fixed = dégâts fixes, sans lien avec la puissance.
+const VARIABLE_POWER = {
+  216: { range: [1, 102], typical: 102, note: "Retour : selon l'amitié" },
+  218: { range: [1, 102] },
+  67: { range: [20, 120], typical: 60 },
+  447: { range: [20, 120], typical: 60 },
+  484: { range: [40, 120], typical: 60 },
+  535: { range: [40, 120], typical: 60 },
+  360: { range: [1, 150], typical: 60 },
+  486: { range: [40, 150], typical: 60 },
+  175: { range: [20, 200] },
+  179: { range: [20, 200] },
+  222: { range: [10, 150], typical: 70 },
+  217: { range: [40, 120] },
+  386: { range: [60, 200], typical: 60 },
+  378: { range: [1, 120] },
+  462: { range: [1, 120] },
+  376: { range: [40, 200], typical: 40 },
+  500: { range: [20, 860], typical: 20 },
+  681: { range: [20, 860], typical: 20 },
+  912: { range: [1, 100] },
+  854: { range: [50, 300], typical: 50 },
+  889: { range: [50, 350], typical: 50 },
+  69: { fixed: "Niveau du lanceur" },
+  101: { fixed: "Niveau du lanceur" },
+  82: { fixed: "40 PV" },
+  49: { fixed: "20 PV" },
+  149: { fixed: "Aléatoire" },
+  162: { fixed: "Moitié des PV" },
+  283: { fixed: "PV ramenés aux siens" },
+  68: { fixed: "Renvoie les dégâts" },
+};
+
 export function useGames() {
   const [games, setGames] = useState(null);
   const [error, setError] = useState(null);
@@ -73,6 +107,10 @@ export function useGameData(gameId) {
         for (const [id, [type, power, accuracy]] of Object.entries(game.moves || {})) {
           if (!moves[id]) continue;
           moves[id] = { ...moves[id], ...(type ? { type } : {}), ...(power !== null ? { power } : {}), ...(accuracy !== null ? { accuracy } : {}) };
+        }
+        // Attaques à puissance variable : on garde la fourchette pour l'affichage et une valeur typique pour les calculs.
+        for (const [id, v] of Object.entries(VARIABLE_POWER)) {
+          if (moves[id]) moves[id] = { ...moves[id], range: v.range, fixed: v.fixed, power: v.typical ?? moves[id].power };
         }
         const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
         const byId = new Map(pokemon.map(p => [p.id, p]));

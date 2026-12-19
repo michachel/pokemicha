@@ -1,4 +1,4 @@
-import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory } from "./types";
+import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory, strikeForce } from "./types";
 
 // team : [{ pokemon, ability, moves }] (emplacements vides = null)
 
@@ -71,23 +71,26 @@ export function starterConflicts(team, starterGroups) {
 }
 
 // Meilleure attaque de chaque membre contre chaque type, parmi ses attaques choisies.
-// Puissance effective = puissance × STAB (1,5, ou 2 avec Adaptabilité) × efficacité.
-// Le choix tient aussi compte de la précision et de la statistique d'attaque utilisée (Attaque ou Atq. Spé.).
+// Force de frappe (voir strikeForce), pondérée par la précision pour choisir.
 const ADAPTABILITY = 91;
+function hitOn(member, move, def, gen) {
+  const cat = moveCategory(move, gen);
+  if (cat === "status" || !move.power) return null;
+  const eff = effectiveness(move.type, [def], gen);
+  const stab = member.pokemon.types.includes(move.type) ? (member.ability === ADAPTABILITY ? 2 : 1.5) : 1;
+  const stat = member.pokemon.stats[cat === "physical" ? 1 : 3];
+  const force = strikeForce(move.power, stat, stab, eff);
+  return { move, eff, stab, force, score: force * ((move.accuracy ?? 100) / 100), stat, cat };
+}
+
 export function damageReport(team, gen) {
   const members = team.filter(Boolean);
   return typesOfGen(gen).map(def => {
     const per = members.map(m => {
       let best = null;
       for (const move of m.moves || []) {
-        const cat = moveCategory(move, gen);
-        if (cat === "status" || !move.power) continue;
-        const eff = effectiveness(move.type, [def], gen);
-        const stab = m.pokemon.types.includes(move.type) ? (m.ability === ADAPTABILITY ? 2 : 1.5) : 1;
-        const power = Math.round(move.power * stab * eff);
-        const stat = m.pokemon.stats[cat === "physical" ? 1 : 3];
-        const score = power * ((move.accuracy ?? 100) / 100) * stat;
-        if (!best || score > best.score) best = { move, eff, stab: stab > 1, power, score, stat, cat };
+        const h = hitOn(m, move, def, gen);
+        if (h && (!best || h.score > best.score)) best = h;
       }
       return best;
     });
@@ -95,4 +98,20 @@ export function damageReport(team, gen) {
     per.forEach((b, i) => { if (b && (top === -1 || b.score > per[top].score)) top = i; });
     return { type: def, per, top };
   });
+}
+
+// Les meilleures attaques que ce Pokémon peut apprendre dans le jeu contre un type donné.
+const METHOD_FR = { L: "Niv.", M: "CT/CS", T: "Tuteur", E: "Œuf" };
+export function bestMovesAgainst(member, def, gen, n = 3) {
+  const byMove = new Map();
+  for (const l of member.pokemon.learnset) {
+    const label = l.method === "L" ? `Niv. ${l.level || 1}` : METHOD_FR[l.method];
+    if (!byMove.has(l.move.id)) byMove.set(l.move.id, { move: l.move, how: [] });
+    byMove.get(l.move.id).how.push(label);
+  }
+  return [...byMove.values()]
+    .map(({ move, how }) => ({ ...hitOn(member, move, def, gen), how, known: member.moves.some(m => m.id === move.id) }))
+    .filter(h => h.move && h.force > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n);
 }
