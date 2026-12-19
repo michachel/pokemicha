@@ -1,4 +1,4 @@
-import { typesOfGen, defensiveMultiplier, effectiveness } from "./types";
+import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory } from "./types";
 
 // team : [{ pokemon, ability, moves }] (emplacements vides = null)
 
@@ -68,4 +68,31 @@ export function starterConflicts(team, starterGroups) {
     if (inTeam.length > 1) out.push(inTeam);
   }
   return out;
+}
+
+// Meilleure attaque de chaque membre contre chaque type, parmi ses attaques choisies.
+// Puissance effective = puissance × STAB (1,5, ou 2 avec Adaptabilité) × efficacité.
+// Le choix tient aussi compte de la précision et de la statistique d'attaque utilisée (Attaque ou Atq. Spé.).
+const ADAPTABILITY = 91;
+export function damageReport(team, gen) {
+  const members = team.filter(Boolean);
+  return typesOfGen(gen).map(def => {
+    const per = members.map(m => {
+      let best = null;
+      for (const move of m.moves || []) {
+        const cat = moveCategory(move, gen);
+        if (cat === "status" || !move.power) continue;
+        const eff = effectiveness(move.type, [def], gen);
+        const stab = m.pokemon.types.includes(move.type) ? (m.ability === ADAPTABILITY ? 2 : 1.5) : 1;
+        const power = Math.round(move.power * stab * eff);
+        const stat = m.pokemon.stats[cat === "physical" ? 1 : 3];
+        const score = power * ((move.accuracy ?? 100) / 100) * stat;
+        if (!best || score > best.score) best = { move, eff, stab: stab > 1, power, score, stat, cat };
+      }
+      return best;
+    });
+    let top = -1;
+    per.forEach((b, i) => { if (b && (top === -1 || b.score > per[top].score)) top = i; });
+    return { type: def, per, top };
+  });
 }

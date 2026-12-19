@@ -331,3 +331,17 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Couverture : meilleure attaque par type */
+.matrix.dmg td { vertical-align: top; text-align: left; min-width: 120px; }
+.dmg-cell .move-chip { font-size: 12px; max-width: 150px; }
+.dmg-power { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--ink-2); }
+.dmg-power .mult { font-family: var(--body); font-size: 12px; min-width: 0; }
+.dmg-power.m-good { color: var(--ok); }
+.dmg-power.m-resist-off, .dmg-power.m-immune { color: var(--bad); background: none; }
+.dmg-top { background: #eef6f1; box-shadow: inset 0 0 0 2px var(--ok); border-radius: 4px; }
+.dmg-top .dmg-power { color: var(--ink); }
+.dmg-top .dmg-power.m-good { color: var(--ok); }
+.eff-tag { font-family: var(--body); font-size: 12px; font-weight: 700; border-radius: 4px; padding: 0 4px; }
+.eff-up { background: #d6efdf; color: #17603a; }
+.eff-down { background: #f9d9d4; color: #9e1f12; }
