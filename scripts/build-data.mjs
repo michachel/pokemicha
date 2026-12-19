@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GAMES, SUPPLEMENTS } from "./games.config.mjs";
+import { loadBosses } from "./bosses.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE = path.join(ROOT, ".cache", "pokeapi-csv");
@@ -309,6 +310,29 @@ function obtainable(game, versionIds) {
   return { how, tradeBlocked };
 }
 
+// ── Adversaires (champions d'arène, Conseil des 4, Maître) ───────────────
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const speciesByNorm = new Map([...species.values()].map(sp => [norm(sp.identifier), sp.id]));
+const movesByNorm = new Map(T.moves.map(m => [norm(m.identifier), Number(m.id)]));
+const MOVE_ALIAS = { psychicm: "psychic", faintattack: "feintattack", hijumpkick: "highjumpkick", vicegrip: "visegrip",
+  conversion2: "conversion2", smellingsalt: "smellingsalts", selfdestruct: "selfdestruct" };
+const SPECIES_ALIAS = { nidoranf: "nidoranf", nidoranm: "nidoranm", mrmime: "mrmime", farfetchd: "farfetchd", hooh: "hooh" };
+const missing = new Set();
+function bossMon(raw, gen) {
+  const key = norm(raw.species);
+  const sid = speciesByNorm.get(SPECIES_ALIAS[key] ?? key);
+  if (!sid) { missing.add(`espèce ${raw.species}`); return null; }
+  const p = variantWithSuffix(sid, null, 999);
+  const moves = (raw.moves || []).map(m => {
+    const k = norm(m);
+    const id = movesByNorm.get(MOVE_ALIAS[k] ?? k);
+    if (!id) missing.add(`attaque ${m}`);
+    return id;
+  }).filter(Boolean);
+  moves.forEach(id => usedMoves.add(id));
+  return { id: p.id, s: sid, n: speciesName(sid), t: typesFor(p.id, gen), b: statsFor(p.id), lv: raw.level, m: moves };
+}
+
 // ── Génération ─────────────────────────────────────────────────────────────
 fs.mkdirSync(OUT, { recursive: true });
 const usedMoves = new Set();
@@ -412,7 +436,12 @@ for (const game of GAMES) {
     const past = pastMove(id, vg.order);
     if (past) movesThen[id] = past;
   }
-  fs.writeFileSync(path.join(OUT, `game-${game.id}.json`), JSON.stringify({ id: game.id, moves: movesThen, pokemon: entries }));
+  const bosses = (await loadBosses(game.id, path.join(ROOT, ".cache", "trainers")))
+    .map(b => ({ ...b, team: b.team.map(m => bossMon(m, gen)).filter(Boolean) }));
+  for (const b of bosses) for (const m of b.team) for (const id of m.m) {
+    if (!movesThen[id]) { const past = pastMove(id, vg.order); if (past) movesThen[id] = past; }
+  }
+  fs.writeFileSync(path.join(OUT, `game-${game.id}.json`), JSON.stringify({ id: game.id, moves: movesThen, pokemon: entries, bosses }));
   const count = entries.filter(e => e.st === "ok").length;
   console.log(`${game.id.padEnd(22)} ${entries.length} Pokémon, ${count} obtenables en solo`);
   gamesIndex.push({
@@ -434,4 +463,5 @@ for (const id of usedAbilities) abilities[id] = abilityName(id);
 fs.writeFileSync(path.join(OUT, "moves.json"), JSON.stringify(moves));
 fs.writeFileSync(path.join(OUT, "abilities.json"), JSON.stringify(abilities));
 fs.writeFileSync(path.join(OUT, "games.json"), JSON.stringify(gamesIndex, null, 1));
+if (missing.size) console.log("Non reconnus :", [...missing].join(", "));
 console.log(`OK : ${GAMES.length} jeux, ${Object.keys(moves).length} attaques, ${Object.keys(abilities).length} talents.`);

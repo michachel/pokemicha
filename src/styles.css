@@ -368,3 +368,29 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .sort-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
 .sort-button:hover { text-decoration: underline; }
 .boosted { display: block; font-size: 12px; color: var(--excl); font-weight: 600; margin-top: 1px; }
+
+/* Grands combats */
+.boss-group { margin-top: 18px; }
+.boss-group h3 { font-size: 26px; margin-bottom: 8px; }
+.boss-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.boss { border: 2px solid var(--line); border-radius: 8px; }
+.boss.open { border-color: var(--ink); }
+.boss-head { width: 100%; background: none; border: 0; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; text-align: left; }
+.boss-head:hover { background: #f4f6f9; }
+.boss-name { font-family: var(--display); font-size: 24px; font-weight: 700; min-width: 140px; }
+.boss-team { display: flex; gap: 2px; }
+.boss-team img { image-rendering: pixelated; }
+.boss-level { font-family: var(--display); font-size: 18px; color: var(--ink-2); }
+.boss-verdict { margin-left: auto; font-weight: 600; font-size: 14px; padding: 2px 10px; border-radius: 999px; background: #fff3dc; color: #7a4a00; }
+.boss-verdict.good { background: #d6efdf; color: #17603a; }
+.boss-verdict.bad { background: #f9d9d4; color: #9e1f12; }
+.boss-body { padding: 0 12px 12px; overflow-x: auto; }
+.boss-table td, .boss-table th { text-align: left; vertical-align: middle; }
+.foe { display: flex; align-items: center; gap: 8px; min-width: 190px; }
+.foe img, .foe-answer img { image-rendering: pixelated; }
+.foe .slot-types { justify-content: flex-start; margin-top: 2px; }
+.foe-answer { display: flex; align-items: center; gap: 6px; }
+.dmg-power.inline { display: inline; font-size: 18px; color: var(--ink); }
+.inline-chip { display: inline-block; margin: 2px 4px 2px 0; font-size: 12px; }
+.threat { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
+.good-text { color: var(--ok); font-weight: 600; }

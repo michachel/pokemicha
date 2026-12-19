@@ -76,7 +76,7 @@ const ADAPTABILITY = 91;
 function hitOn(member, move, def, gen) {
   const cat = moveCategory(move, gen);
   if (cat === "status" || !move.power) return null;
-  const eff = effectiveness(move.type, [def], gen);
+  const eff = effectiveness(move.type, Array.isArray(def) ? def : [def], gen);
   const stab = member.pokemon.types.includes(move.type) ? (member.ability === ADAPTABILITY ? 2 : 1.5) : 1;
   const stat = member.pokemon.stats[cat === "physical" ? 1 : 3];
   const force = strikeForce(move.power, stat, stab, eff);
@@ -137,4 +137,31 @@ export function boostFor(member, cat, gen) {
     if (!best || stages > best.stages) best = { move: m, stages, factor: STAGE[stages] };
   }
   return best;
+}
+
+// ── Grands combats ───────────────────────────────────────────────────────
+// Pour un Pokémon adverse : la meilleure attaque de l'équipe contre lui, et les membres qu'il menace.
+export function matchup(team, foe, gen) {
+  let best = null;
+  for (const [slot, m] of team.entries()) {
+    if (!m) continue;
+    for (const move of m.moves || []) {
+      const h = hitOn(m, move, foe.types, gen);
+      if (h && (!best || h.score > best.score)) best = { ...h, member: m, slot };
+    }
+  }
+  const attacks = foe.moves.filter(x => x.cls !== 1 && x.power && moveCategory(x, gen) !== "status");
+  const guessed = !attacks.length;
+  const attackTypes = guessed ? foe.types.map(t => ({ type: t, name: null })) : attacks.map(a => ({ type: a.type, name: a.name }));
+  const threats = [];
+  for (const [slot, m] of team.entries()) {
+    if (!m) continue;
+    let worst = null;
+    for (const a of attackTypes) {
+      const mult = defensiveMultiplier(a.type, m.pokemon.types, gen, m.ability);
+      if (!worst || mult > worst.mult) worst = { ...a, mult };
+    }
+    if (worst) threats.push({ member: m, slot, ...worst });
+  }
+  return { best, threats, guessed };
 }

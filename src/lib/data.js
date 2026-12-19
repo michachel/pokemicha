@@ -114,7 +114,14 @@ export function useGameData(gameId) {
         }
         const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
         const byId = new Map(pokemon.map(p => [p.id, p]));
-        setState({ loading: false, data: { pokemon, byId, moves }, error: null });
+        const bosses = (game.bosses || []).map(b => ({
+          ...b,
+          team: b.team.map(m => ({
+            id: m.id, species: m.s, name: m.n, types: m.t, stats: m.b, level: m.lv,
+            moves: m.m.map(id => moves[id]).filter(Boolean),
+          })),
+        }));
+        setState({ loading: false, data: { pokemon, byId, moves, bosses }, error: null });
       })
       .catch(e => alive && setState({ loading: false, data: null, error: e.message }));
     return () => { alive = false; };

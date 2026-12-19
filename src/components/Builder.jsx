@@ -9,12 +9,14 @@ import DexBrowser from "./DexBrowser";
 import WeaknessView from "./WeaknessView";
 import CoverageView from "./CoverageView";
 import Suggestions from "./Suggestions";
+import BossView from "./BossView";
 
 const TABS = [
   { key: "dex", label: "Pokédex" },
   { key: "weak", label: "Faiblesses" },
   { key: "cover", label: "Couverture" },
   { key: "suggest", label: "Suggestions" },
+  { key: "bosses", label: "Grands combats" },
 ];
 
 export default function Builder({ game, share, onLeave }) {
@@ -123,6 +125,7 @@ export default function Builder({ game, share, onLeave }) {
             {tab === "dex" && <DexBrowser game={game} pokemon={data.pokemon} inTeam={inTeam} teamFull={filled === 6} onAdd={addPokemon} />}
             {tab === "weak" && <WeaknessView team={team} gen={game.gen} />}
             {tab === "cover" && <CoverageView team={team} gen={game.gen} onChange={updateSlot} />}
+            {tab === "bosses" && <BossView bosses={data.bosses} team={team} gen={game.gen} gameName={game.name} />}
             {tab === "suggest" && <Suggestions team={team} pool={data.pokemon} gen={game.gen} teamFull={filled === 6} onAdd={addPokemon} />}
           </section>
 
