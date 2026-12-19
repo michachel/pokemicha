@@ -1,3 +1,4 @@
+import { AVOID } from "./team";
 import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory, strikeForce } from "./types";
 
 // team : [{ pokemon, ability, moves }] (emplacements vides = null)
@@ -102,7 +103,7 @@ export function damageReport(team, gen) {
 
 // Les meilleures attaques que ce Pokémon peut apprendre dans le jeu contre un type donné.
 const METHOD_FR = { L: "Niv.", M: "CT/CS", T: "Tuteur", E: "Œuf" };
-export function bestMovesAgainst(member, def, gen, n = 3) {
+export function bestMovesAgainst(member, def, gen, n = 5) {
   const byMove = new Map();
   for (const l of member.pokemon.learnset) {
     const label = l.method === "L" ? `Niv. ${l.level || 1}` : METHOD_FR[l.method];
@@ -111,7 +112,7 @@ export function bestMovesAgainst(member, def, gen, n = 3) {
   }
   return [...byMove.values()]
     .map(({ move, how }) => ({ ...hitOn(member, move, def, gen), how, known: member.moves.some(m => m.id === move.id) }))
-    .filter(h => h.move && h.force > 0)
+    .filter(h => h.move && h.force > 0 && !AVOID.has(h.move.id))
     .sort((a, b) => b.score - a.score)
     .slice(0, n);
 }

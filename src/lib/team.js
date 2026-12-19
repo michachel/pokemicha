@@ -44,7 +44,7 @@ export function decodeShare(str) {
 
 // ── Choix automatique des attaques ────────────────────────────────────────
 // Attaques à éviter par défaut : chargement/recharge, auto-K.O., conditions spéciales.
-const AVOID = new Set([63, 76, 416, 143, 130, 13, 307, 308, 338, 439, 459, 711, 794, 795, 153, 120, 138, 264,
+export const AVOID = new Set([63, 76, 416, 143, 130, 13, 307, 308, 338, 439, 459, 711, 794, 795, 153, 120, 138, 264,
   387, 485, 562, 252, 173, 796, 601, 669, 720, 744, 802, 248, 353]);
 // Attaques de boost, de la meilleure à la moins bonne.
 const BOOST_PHYSICAL = [14, 349, 504, 837, 489, 339, 882, 508, 468, 526, 336, 96, 159];
@@ -78,7 +78,24 @@ export function moveValue(move, pokemon, gen) {
 
 const hitsHard = (moveType, gen) => typesOfGen(gen).filter(t => effectiveness(moveType, [t], gen) >= 2);
 
-// Build : une attaque par type du Pokémon, puis la meilleure couverture, puis un boost (ou une 2e couverture).
+// Dégâts « attendus » d'une attaque contre un type : force de frappe × efficacité × précision.
+function expected(move, pokemon, def, gen) {
+  const v = moveValue(move, pokemon, gen);
+  return v ? v * effectiveness(move.type, [def], gen) : 0;
+}
+// Valeur d'un jeu d'attaques : pour chaque type adverse, la meilleure attaque du jeu ; on additionne.
+export function setValue(moves, pokemon, gen) {
+  return typesOfGen(gen).reduce((sum, def) => sum + Math.max(0, ...moves.map(m => expected(m, pokemon, def, gen))), 0);
+}
+// Attaques offensives qui ne sont la meilleure option contre aucun type (on pourrait les retirer sans rien perdre).
+export function uselessMoves(moves, pokemon, gen) {
+  const damaging = moves.filter(m => moveValue(m, pokemon, gen) > 0);
+  const total = setValue(damaging, pokemon, gen);
+  return damaging.filter(m => total - setValue(damaging.filter(x => x !== m), pokemon, gen) < total * 0.01);
+}
+
+// Build : une attaque par type du Pokémon, puis les attaques qui apportent le plus sur l'ensemble des types
+// (précision comprise), puis un boost ; une attaque qui n'apporte presque rien n'est pas retenue.
 export function defaultMoves(pokemon, gen) {
   const pool = uniqueMoves(pokemon).filter(m => !AVOID.has(m.id));
   const damaging = pool.filter(m => moveValue(m, pokemon, gen) > 0)
@@ -89,44 +106,40 @@ export function defaultMoves(pokemon, gen) {
     const best = damaging.find(m => m.type === t && !picked.includes(m));
     if (best) picked.push(best);
   }
-  const addCoverage = () => {
-    const covered = new Set(picked.flatMap(m => hitsHard(m.type, gen)));
-    const usedTypes = new Set(picked.map(m => m.type));
-    let best = null, bestScore = 0;
+  // Ajoute l'attaque qui fait le plus progresser la valeur du jeu, si le gain dépasse `minGain` (en part de la valeur).
+  const addBest = minGain => {
+    const base = setValue(picked, pokemon, gen);
+    let best = null, bestValue = base;
     for (const m of damaging) {
-      if (picked.includes(m) || usedTypes.has(m.type)) continue;
-      const gain = hitsHard(m.type, gen).filter(t => !covered.has(t)).length;
-      const score = (gain + 0.5) * moveValue(m, pokemon, gen);
-      if (gain > 0 && score > bestScore) { best = m; bestScore = score; }
+      if (picked.includes(m)) continue;
+      const v = setValue([...picked, m], pokemon, gen);
+      if (v > bestValue) { best = m; bestValue = v; }
     }
-    if (best) picked.push(best);
-    return !!best;
+    if (!best || bestValue - base < Math.max(base, 1) * minGain) return false;
+    picked.push(best);
+    return true;
   };
-  // 2. Couverture.
-  addCoverage();
-  if (picked.length < 3) addCoverage();
+  // 2. Couverture : jusqu'à 3 attaques offensives.
+  while (picked.length < 3 && addBest(0.05));
   // 3. Boost dans la catégorie de ses attaques (physique ou spéciale), s'il en apprend un.
   if (picked.length < 4) {
     const phys = picked.filter(m => moveCategory(m, gen) === "physical").length;
-    const physical = phys * 2 > picked.length || (phys * 2 === picked.length && pokemon.stats[1] >= pokemon.stats[3]);
+    // À égalité, on suit l'attaque la plus forte du jeu.
+    const strongest = [...picked].sort((a, b) => moveValue(b, pokemon, gen) - moveValue(a, pokemon, gen))[0];
+    const physical = phys * 2 > picked.length || (phys * 2 === picked.length && strongest && moveCategory(strongest, gen) === "physical");
     const ids = new Set(pool.map(m => m.id));
     const boostId = (physical ? BOOST_PHYSICAL : BOOST_SPECIAL).find(id => ids.has(id));
     if (boostId) picked.push(pool.find(m => m.id === boostId));
   }
-  // 4. Compléter avec de la couverture, puis les plus fortes attaques restantes.
-  while (picked.length < 4 && addCoverage());
-  for (const m of damaging) {
+  // 4. Dernière place : une attaque qui apporte vraiment quelque chose, sinon une attaque de statut utile.
+  while (picked.length < 4 && addBest(0.03));
+  for (const id of UTILITY) {
     if (picked.length >= 4) break;
-    if (!picked.includes(m) && !picked.some(p => p.type === m.type)) picked.push(m);
+    const util = pool.find(m => m.id === id);
+    if (util && !picked.includes(util)) picked.push(util);
+    if (picked.filter(m => UTILITY.includes(m.id)).length >= 2) break;
   }
-  if (picked.length < 4) {
-    const util = UTILITY.map(id => pool.find(m => m.id === id)).find(Boolean);
-    if (util) picked.push(util);
-  }
-  for (const m of damaging) {
-    if (picked.length >= 4) break;
-    if (!picked.includes(m)) picked.push(m);
-  }
+  // S'il reste une place, on la laisse libre plutôt que d'y mettre une attaque qui ne sert à rien.
   return picked.slice(0, 4);
 }
 

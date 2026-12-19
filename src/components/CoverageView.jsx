@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { damageReport, bestMovesAgainst, boostFor } from "../lib/analysis";
+import { uselessMoves } from "../lib/team";
 import { sprite } from "../lib/data";
 import { LEVEL, TYPE_FR } from "../lib/types";
 import { TypeBadge } from "./ui";
@@ -51,8 +52,9 @@ export default function CoverageView({ team, gen, onChange }) {
       <p className="muted small">
         Pour chaque type adverse, la meilleure des 4 attaques de chaque Pokémon et sa force de frappe : puissance de
         l'attaque × Attaque (ou Attaque Spéciale) du Pokémon au niveau {LEVEL} ÷ 100 × 1,5 si l'attaque est de son type ×
-        efficacité. Encadré en vert : le meilleur choix de l'équipe. Clique sur une case pour voir les 3 meilleures
-        attaques qu'il peut apprendre contre ce type. Si le Pokémon a une attaque de boost (Danse Lames, Danse Draco…), la
+        efficacité. Encadré en vert : le meilleur choix de l'équipe. Clique sur une case pour voir les 5 meilleures
+        attaques qu'il peut apprendre contre ce type. « Ne sert pas » : l'attaque n'est la meilleure contre aucun type, tu
+        peux la remplacer sans rien perdre. Si le Pokémon a une attaque de boost (Danse Lames, Danse Draco…), la
         force après une utilisation est indiquée en dessous.
       </p>
       {noMoves.length > 0 && (
@@ -63,11 +65,19 @@ export default function CoverageView({ team, gen, onChange }) {
           <thead>
             <tr>
               <th scope="col">Type adverse</th>
-              {members.map(m => (
-                <th key={m.slot} scope="col" title={m.pokemon.name}>
-                  <img src={sprite(m.pokemon.id)} alt={m.pokemon.name} width="40" height="40" />
-                </th>
-              ))}
+              {members.map(m => {
+                const useless = uselessMoves(m.moves, m.pokemon, gen);
+                return (
+                  <th key={m.slot} scope="col" title={m.pokemon.name}>
+                    <img src={sprite(m.pokemon.id)} alt={m.pokemon.name} width="40" height="40" />
+                    {useless.map(u => (
+                      <span key={u.id} className="useless" title="Cette attaque n'est la meilleure option contre aucun type : tu peux la remplacer sans rien perdre.">
+                        {u.name} ne sert pas
+                      </span>
+                    ))}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -111,16 +121,21 @@ function Row({ r, members, gen, missing, selected, pick, onChange }) {
 }
 
 function BestMoves({ member, type, gen, current, onUse }) {
-  const list = bestMovesAgainst(member, type, gen, 3);
+  const list = bestMovesAgainst(member, type, gen, 5);
   return (
     <div className="best-moves">
-      <p><strong>Meilleures attaques de {member.pokemon.name} contre le type {TYPE_FR[type]}</strong></p>
+      <p><strong>Meilleures attaques de {member.pokemon.name} contre le type {TYPE_FR[type]}</strong> <span className="muted small">(classées en tenant compte de la précision)</span></p>
       {!list.length && <p className="muted">Aucune attaque offensive apprise dans ce jeu.</p>}
       <ol>
         {list.map(h => (
           <li key={h.move.id}>
             <span className="move-chip" data-type={h.move.type}>{h.move.name}</span>
             <span className="dmg-power">{Math.round(h.force)}<EffTag eff={h.eff} /></span>
+            {(h.move.accuracy ?? 100) < 100 && (
+              <span className="acc-note" title="Force × précision : ce qu'elle fait en moyenne, ratés compris">
+                ≈ {Math.round(h.force * h.move.accuracy / 100)} en moyenne
+              </span>
+            )}
             <span className="muted small">
               {h.cat === "physical" ? "Physique" : "Spéciale"}, puissance {h.move.power}, précision{" "}
               {h.move.accuracy ? `${h.move.accuracy} %` : "—"}. Apprise : {h.how.join(", ")}

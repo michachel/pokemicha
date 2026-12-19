@@ -394,3 +394,5 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .inline-chip { display: inline-block; margin: 2px 4px 2px 0; font-size: 12px; }
 .threat { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
 .good-text { color: var(--ok); font-weight: 600; }
+.useless { display: block; font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--trade); white-space: nowrap; }
+.acc-note { font-size: 13px; color: var(--ink-2); }
