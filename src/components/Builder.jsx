@@ -1,0 +1,142 @@
+import { useEffect, useMemo, useState } from "react";
+import { useGameData } from "../lib/data";
+import { EMPTY_TEAM, loadTeam, saveTeam, decodeShare, deserialize, encodeShare, defaultMoves } from "../lib/team";
+import { starterConflicts } from "../lib/analysis";
+import { inkOn } from "./ui";
+import TeamSlot from "./TeamSlot";
+import SlotEditor from "./SlotEditor";
+import DexBrowser from "./DexBrowser";
+import WeaknessView from "./WeaknessView";
+import CoverageView from "./CoverageView";
+import Suggestions from "./Suggestions";
+
+const TABS = [
+  { key: "dex", label: "Pokédex" },
+  { key: "weak", label: "Faiblesses" },
+  { key: "cover", label: "Couverture" },
+  { key: "suggest", label: "Suggestions" },
+];
+
+export default function Builder({ game, share, onLeave }) {
+  const { loading, data, error } = useGameData(game.id);
+  const [team, setTeam] = useState(EMPTY_TEAM);
+  const [ready, setReady] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [tab, setTab] = useState("dex");
+  const [copied, setCopied] = useState(false);
+
+  // Équipe partagée par lien, sinon équipe sauvegardée sur cet appareil.
+  useEffect(() => {
+    if (!data) return;
+    setTeam(share ? deserialize(decodeShare(share), data) : loadTeam(game.id, data));
+    setReady(true);
+    if (share) history.replaceState(null, "", `#/${game.id}`);
+  }, [data, game.id, share]);
+
+  useEffect(() => { if (ready) saveTeam(game.id, team); }, [ready, game.id, team]);
+
+  const filled = team.filter(Boolean).length;
+  const inTeam = useMemo(() => new Set(team.filter(Boolean).map(m => m.pokemon.id)), [team]);
+  const conflicts = data ? starterConflicts(team, game.starters) : [];
+
+  function addPokemon(pokemon) {
+    const slot = team.findIndex(m => !m);
+    if (slot === -1) return false;
+    const next = [...team];
+    next[slot] = { pokemon, ability: pokemon.abilities[0]?.id ?? null, moves: defaultMoves(pokemon, game.gen) };
+    setTeam(next);
+    return true;
+  }
+  function updateSlot(i, member) {
+    const next = [...team];
+    next[i] = member;
+    setTeam(next);
+  }
+  function shareLink() {
+    const url = `${location.origin}${location.pathname}#/${game.id}/${encodeShare(team)}`;
+    navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  }
+
+  const style = { "--v": game.color, "--v-ink": inkOn(game.color) };
+
+  return (
+    <div className="builder" style={style}>
+      <header className="game-bar">
+        <button className="link-button" onClick={onLeave}>Changer de version</button>
+        <div className="game-title">
+          <span className="brand">PokéBuilder</span>
+          <h1>{game.name}</h1>
+        </div>
+        <div className="game-actions">
+          <button className="ghost-button" onClick={shareLink} disabled={!filled}>
+            {copied ? "Lien copié" : "Copier le lien de l'équipe"}
+          </button>
+        </div>
+      </header>
+
+      {game.approx && (
+        <p className="notice">
+          Pour ce jeu, les lieux de capture ne sont pas connus : la disponibilité est estimée à partir du Pokédex
+          {game.counterpart ? " et de la liste des exclusifs" : ""}. Certains Pokémon peuvent demander une vérification.
+        </p>
+      )}
+
+      {error && <p className="page-message">Les données de {game.name} n'ont pas pu être chargées : {error}.</p>}
+      {loading && <p className="page-message">Chargement du Pokédex de {game.name}…</p>}
+
+      {data && (
+        <>
+          <section className="team" aria-label="Équipe">
+            <div className="team-head">
+              <h2>Équipe <span className="count">{filled}/6</span></h2>
+              {filled > 0 && (
+                <button className="link-button" onClick={() => setTeam(EMPTY_TEAM)}>Vider l'équipe</button>
+              )}
+            </div>
+            {conflicts.length > 0 && (
+              <p className="warning">
+                Tu ne peux choisir qu'un seul Pokémon de départ en solo :{" "}
+                {conflicts.map(c => c.map(id => data.pokemon.find(p => p.species === id)?.name).join(" et ")).join(" ; ")}.
+              </p>
+            )}
+            <div className="team-grid">
+              {team.map((m, i) => (
+                <TeamSlot
+                  key={i}
+                  member={m}
+                  gen={game.gen}
+                  onOpen={() => (m ? setEditing(i) : setTab("dex"))}
+                />
+              ))}
+            </div>
+          </section>
+
+          <nav className="tabs" role="tablist">
+            {TABS.map(t => (
+              <button key={t.key} role="tab" aria-selected={tab === t.key} className="tab" onClick={() => setTab(t.key)}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
+
+          <section className="panel">
+            {tab === "dex" && <DexBrowser game={game} pokemon={data.pokemon} inTeam={inTeam} teamFull={filled === 6} onAdd={addPokemon} />}
+            {tab === "weak" && <WeaknessView team={team} gen={game.gen} />}
+            {tab === "cover" && <CoverageView team={team} gen={game.gen} />}
+            {tab === "suggest" && <Suggestions team={team} pool={data.pokemon} gen={game.gen} teamFull={filled === 6} onAdd={addPokemon} />}
+          </section>
+
+          {editing !== null && team[editing] && (
+            <SlotEditor
+              member={team[editing]}
+              game={game}
+              onChange={m => updateSlot(editing, m)}
+              onRemove={() => { updateSlot(editing, null); setEditing(null); }}
+              onClose={() => setEditing(null)}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

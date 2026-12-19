@@ -1,0 +1,678 @@
+[
+ {
+  "id": "red",
+  "name": "Rouge",
+  "gen": 1,
+  "color": "#E3350D",
+  "series": "Génération I",
+  "counterpart": "Bleu",
+  "approx": false,
+  "breeding": false,
+  "starters": [
+   [
+    1,
+    4,
+    7
+   ]
+  ],
+  "art": 6
+ },
+ {
+  "id": "blue",
+  "name": "Bleu",
+  "gen": 1,
+  "color": "#3B5BDB",
+  "series": "Génération I",
+  "counterpart": "Rouge",
+  "approx": false,
+  "breeding": false,
+  "starters": [
+   [
+    1,
+    4,
+    7
+   ]
+  ],
+  "art": 9
+ },
+ {
+  "id": "yellow",
+  "name": "Jaune",
+  "gen": 1,
+  "color": "#F5C518",
+  "series": "Génération I",
+  "counterpart": null,
+  "approx": false,
+  "breeding": false,
+  "starters": [],
+  "art": 25
+ },
+ {
+  "id": "gold",
+  "name": "Or",
+  "gen": 2,
+  "color": "#C9A227",
+  "series": "Génération II",
+  "counterpart": "Argent",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    152,
+    155,
+    158
+   ]
+  ],
+  "art": 250
+ },
+ {
+  "id": "silver",
+  "name": "Argent",
+  "gen": 2,
+  "color": "#A7B1BE",
+  "series": "Génération II",
+  "counterpart": "Or",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    152,
+    155,
+    158
+   ]
+  ],
+  "art": 249
+ },
+ {
+  "id": "crystal",
+  "name": "Cristal",
+  "gen": 2,
+  "color": "#4FC3D9",
+  "series": "Génération II",
+  "counterpart": null,
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    152,
+    155,
+    158
+   ]
+  ],
+  "art": 245
+ },
+ {
+  "id": "ruby",
+  "name": "Rubis",
+  "gen": 3,
+  "color": "#C8102E",
+  "series": "Génération III",
+  "counterpart": "Saphir",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    252,
+    255,
+    258
+   ]
+  ],
+  "art": 383
+ },
+ {
+  "id": "sapphire",
+  "name": "Saphir",
+  "gen": 3,
+  "color": "#1F4FB5",
+  "series": "Génération III",
+  "counterpart": "Rubis",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    252,
+    255,
+    258
+   ]
+  ],
+  "art": 382
+ },
+ {
+  "id": "emerald",
+  "name": "Émeraude",
+  "gen": 3,
+  "color": "#159947",
+  "series": "Génération III",
+  "counterpart": null,
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    252,
+    255,
+    258
+   ]
+  ],
+  "art": 384
+ },
+ {
+  "id": "firered",
+  "name": "Rouge Feu",
+  "gen": 3,
+  "color": "#E8531C",
+  "series": "Génération III",
+  "counterpart": "Vert Feuille",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    1,
+    4,
+    7
+   ]
+  ],
+  "art": 6
+ },
+ {
+  "id": "leafgreen",
+  "name": "Vert Feuille",
+  "gen": 3,
+  "color": "#4CA64C",
+  "series": "Génération III",
+  "counterpart": "Rouge Feu",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    1,
+    4,
+    7
+   ]
+  ],
+  "art": 3
+ },
+ {
+  "id": "diamond",
+  "name": "Diamant",
+  "gen": 4,
+  "color": "#5B8BD9",
+  "series": "Génération IV",
+  "counterpart": "Perle",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    387,
+    390,
+    393
+   ]
+  ],
+  "art": 483
+ },
+ {
+  "id": "pearl",
+  "name": "Perle",
+  "gen": 4,
+  "color": "#D98BB0",
+  "series": "Génération IV",
+  "counterpart": "Diamant",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    387,
+    390,
+    393
+   ]
+  ],
+  "art": 484
+ },
+ {
+  "id": "platinum",
+  "name": "Platine",
+  "gen": 4,
+  "color": "#8E8E9C",
+  "series": "Génération IV",
+  "counterpart": null,
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    387,
+    390,
+    393
+   ]
+  ],
+  "art": 487
+ },
+ {
+  "id": "heartgold",
+  "name": "Or HeartGold",
+  "gen": 4,
+  "color": "#D4A017",
+  "series": "Génération IV",
+  "counterpart": "Argent SoulSilver",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    152,
+    155,
+    158
+   ]
+  ],
+  "art": 250
+ },
+ {
+  "id": "soulsilver",
+  "name": "Argent SoulSilver",
+  "gen": 4,
+  "color": "#9AA5B4",
+  "series": "Génération IV",
+  "counterpart": "Or HeartGold",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    152,
+    155,
+    158
+   ]
+  ],
+  "art": 249
+ },
+ {
+  "id": "black",
+  "name": "Noir",
+  "gen": 5,
+  "color": "#3A3A3A",
+  "series": "Génération V",
+  "counterpart": "Blanc",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    495,
+    498,
+    501
+   ]
+  ],
+  "art": 643
+ },
+ {
+  "id": "white",
+  "name": "Blanc",
+  "gen": 5,
+  "color": "#D8D8D8",
+  "series": "Génération V",
+  "counterpart": "Noir",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    495,
+    498,
+    501
+   ]
+  ],
+  "art": 644
+ },
+ {
+  "id": "black-2",
+  "name": "Noir 2",
+  "gen": 5,
+  "color": "#2F3A4A",
+  "series": "Génération V",
+  "counterpart": "Blanc 2",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    495,
+    498,
+    501
+   ]
+  ],
+  "art": 646
+ },
+ {
+  "id": "white-2",
+  "name": "Blanc 2",
+  "gen": 5,
+  "color": "#E5E2DA",
+  "series": "Génération V",
+  "counterpart": "Noir 2",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    495,
+    498,
+    501
+   ]
+  ],
+  "art": 646
+ },
+ {
+  "id": "x",
+  "name": "X",
+  "gen": 6,
+  "color": "#1E63C4",
+  "series": "Génération VI",
+  "counterpart": "Y",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    650,
+    653,
+    656
+   ],
+   [
+    1,
+    4,
+    7
+   ]
+  ],
+  "art": 716
+ },
+ {
+  "id": "y",
+  "name": "Y",
+  "gen": 6,
+  "color": "#D0213A",
+  "series": "Génération VI",
+  "counterpart": "X",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    650,
+    653,
+    656
+   ],
+   [
+    1,
+    4,
+    7
+   ]
+  ],
+  "art": 717
+ },
+ {
+  "id": "omega-ruby",
+  "name": "Rubis Oméga",
+  "gen": 6,
+  "color": "#B3122E",
+  "series": "Génération VI",
+  "counterpart": "Saphir Alpha",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    252,
+    255,
+    258
+   ]
+  ],
+  "art": 383
+ },
+ {
+  "id": "alpha-sapphire",
+  "name": "Saphir Alpha",
+  "gen": 6,
+  "color": "#1F55B8",
+  "series": "Génération VI",
+  "counterpart": "Rubis Oméga",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    252,
+    255,
+    258
+   ]
+  ],
+  "art": 382
+ },
+ {
+  "id": "sun",
+  "name": "Soleil",
+  "gen": 7,
+  "color": "#F29A1F",
+  "series": "Génération VII",
+  "counterpart": "Lune",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    722,
+    725,
+    728
+   ]
+  ],
+  "art": 791
+ },
+ {
+  "id": "moon",
+  "name": "Lune",
+  "gen": 7,
+  "color": "#6A4FB3",
+  "series": "Génération VII",
+  "counterpart": "Soleil",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    722,
+    725,
+    728
+   ]
+  ],
+  "art": 792
+ },
+ {
+  "id": "ultra-sun",
+  "name": "Ultra-Soleil",
+  "gen": 7,
+  "color": "#F26B1F",
+  "series": "Génération VII",
+  "counterpart": "Ultra-Lune",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    722,
+    725,
+    728
+   ]
+  ],
+  "art": 800
+ },
+ {
+  "id": "ultra-moon",
+  "name": "Ultra-Lune",
+  "gen": 7,
+  "color": "#4B3FA8",
+  "series": "Génération VII",
+  "counterpart": "Ultra-Soleil",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    722,
+    725,
+    728
+   ]
+  ],
+  "art": 800
+ },
+ {
+  "id": "lets-go-pikachu",
+  "name": "Let's Go, Pikachu",
+  "gen": 7,
+  "color": "#F5C518",
+  "series": "Génération VII",
+  "counterpart": "Let's Go, Évoli",
+  "approx": false,
+  "breeding": false,
+  "starters": [],
+  "art": 25
+ },
+ {
+  "id": "lets-go-eevee",
+  "name": "Let's Go, Évoli",
+  "gen": 7,
+  "color": "#B57A3E",
+  "series": "Génération VII",
+  "counterpart": "Let's Go, Pikachu",
+  "approx": false,
+  "breeding": false,
+  "starters": [],
+  "art": 133
+ },
+ {
+  "id": "sword",
+  "name": "Épée (+ DLC)",
+  "gen": 8,
+  "color": "#2A8CD8",
+  "series": "Génération VIII",
+  "counterpart": "Bouclier (+ DLC)",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    810,
+    813,
+    816
+   ]
+  ],
+  "art": 888
+ },
+ {
+  "id": "shield",
+  "name": "Bouclier (+ DLC)",
+  "gen": 8,
+  "color": "#D8325A",
+  "series": "Génération VIII",
+  "counterpart": "Épée (+ DLC)",
+  "approx": false,
+  "breeding": true,
+  "starters": [
+   [
+    810,
+    813,
+    816
+   ]
+  ],
+  "art": 889
+ },
+ {
+  "id": "brilliant-diamond",
+  "name": "Diamant Étincelant",
+  "gen": 8,
+  "color": "#4F8FE0",
+  "series": "Génération VIII",
+  "counterpart": "Perle Scintillante",
+  "approx": true,
+  "breeding": true,
+  "starters": [
+   [
+    387,
+    390,
+    393
+   ]
+  ],
+  "art": 483
+ },
+ {
+  "id": "shining-pearl",
+  "name": "Perle Scintillante",
+  "gen": 8,
+  "color": "#E08FB8",
+  "series": "Génération VIII",
+  "counterpart": "Diamant Étincelant",
+  "approx": true,
+  "breeding": true,
+  "starters": [
+   [
+    387,
+    390,
+    393
+   ]
+  ],
+  "art": 484
+ },
+ {
+  "id": "legends-arceus",
+  "name": "Légendes Pokémon : Arceus",
+  "gen": 8,
+  "color": "#C9B27C",
+  "series": "Génération VIII",
+  "counterpart": null,
+  "approx": true,
+  "breeding": false,
+  "starters": [
+   [
+    722,
+    155,
+    501
+   ]
+  ],
+  "art": 493
+ },
+ {
+  "id": "scarlet",
+  "name": "Écarlate",
+  "gen": 9,
+  "color": "#D93A2B",
+  "series": "Génération IX",
+  "counterpart": "Violet",
+  "approx": true,
+  "breeding": true,
+  "starters": [
+   [
+    906,
+    909,
+    912
+   ]
+  ],
+  "art": 1007
+ },
+ {
+  "id": "violet",
+  "name": "Violet",
+  "gen": 9,
+  "color": "#7A3FB8",
+  "series": "Génération IX",
+  "counterpart": "Écarlate",
+  "approx": true,
+  "breeding": true,
+  "starters": [
+   [
+    906,
+    909,
+    912
+   ]
+  ],
+  "art": 1008
+ },
+ {
+  "id": "legends-za",
+  "name": "Légendes Pokémon : Z-A",
+  "gen": 9,
+  "color": "#2FB89A",
+  "series": "Génération IX",
+  "counterpart": null,
+  "approx": true,
+  "breeding": false,
+  "starters": [
+   [
+    152,
+    498,
+    158
+   ]
+  ],
+  "art": 716
+ }
+]

@@ -1,0 +1,27 @@
+import { artwork } from "../lib/data";
+import { TypeBadge } from "./ui";
+
+export default function TeamSlot({ member, onOpen }) {
+  if (!member) {
+    return (
+      <button className="slot slot-empty" onClick={onOpen}>
+        <span className="slot-plus" aria-hidden="true">+</span>
+        <span>Ajouter depuis le Pokédex</span>
+      </button>
+    );
+  }
+  const { pokemon, ability, moves } = member;
+  const abilityName = pokemon.abilities.find(a => a.id === ability)?.name;
+  return (
+    <button className="slot" onClick={onOpen} aria-label={`Modifier ${pokemon.name}`}>
+      <img className="slot-sprite" src={artwork(pokemon.id)} alt="" width="96" height="96" />
+      <span className="slot-name">{pokemon.name}</span>
+      <span className="slot-types">{pokemon.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
+      {abilityName && <span className="slot-ability">{abilityName}</span>}
+      <span className="slot-moves">
+        {moves.length ? moves.map(m => <span key={m.id} className="move-chip" data-type={m.type}>{m.name}</span>)
+          : <span className="muted">Aucune attaque choisie</span>}
+      </span>
+    </button>
+  );
+}
