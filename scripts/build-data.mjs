@@ -226,6 +226,7 @@ function obtainable(game, versionIds) {
   const vg = vgById.get(game.vg);
   const regions = new Set((vgRegions.get(game.vg) || []).map(r => Number(r.region_id)));
   const how = new Map(); // pokemon id -> {loc:Set, from, evo, breed}
+  const availLevel = new Map(); // pokemon id -> niveau
   const add = (pid, info) => {
     if (!how.has(pid)) { how.set(pid, { loc: new Map(), ...info }); return true; }
     return false;
@@ -236,6 +237,8 @@ function obtainable(game, versionIds) {
       const p = pokemon.get(pid);
       if (!p || species.get(p.species).gen > vg.gen) continue;
       add(pid, {});
+      const lv = Number(e.min_level) || null;
+      if (lv && (!availLevel.has(pid) || lv < availLevel.get(pid))) availLevel.set(pid, lv);
       const loc = locName(areaLoc.get(Number(e.location_area_id)));
       if (loc) {
         const m = how.get(pid).loc;
@@ -264,6 +267,7 @@ function obtainable(game, versionIds) {
   }
 
   const tradeBlocked = new Map(); // pokemon id -> texte
+  const edges = []; // [de, vers, niveau minimum] pour calculer le niveau d'obtention
   const evoOk = e => {
     const rowVg = vgById.get(e.vg);
     if (!rowVg || rowVg.order > vg.order) return false;
@@ -291,6 +295,7 @@ function obtainable(game, versionIds) {
         if (!target) continue;
         const solo = rows.filter(e => e.trigger !== 2 || game.tradeFree);
         if (solo.length) {
+          edges.push([pid, target.id, Math.min(...solo.map(e => e.level || 0))]);
           if (add(target.id, { from: p.species, evo: evoText(solo[0]) })) changed = true;
         } else if (!tradeBlocked.has(target.id)) {
           tradeBlocked.set(target.id, `${speciesName(p.species)} → ${evoText(rows[0])}`);
@@ -302,12 +307,23 @@ function obtainable(game, versionIds) {
         while (s.from && species.get(s.from).gen <= vg.gen) {
           s = species.get(s.from);
           const base = variantWithSuffix(s.id, suffix, vg.order);
+          if (base) edges.push([pid, base.id, 0]);
           if (base && add(base.id, { breed: true, from: p.species })) changed = true;
         }
       }
     }
   }
-  return { how, tradeBlocked };
+  // Niveau à partir duquel on peut l'avoir : rencontre la plus basse, puis évolutions (niveau requis).
+  let relaxed = true;
+  while (relaxed) {
+    relaxed = false;
+    for (const [from, to, lvl] of edges) {
+      if (!availLevel.has(from)) continue;
+      const v = Math.max(availLevel.get(from), lvl);
+      if (!availLevel.has(to) || v < availLevel.get(to)) { availLevel.set(to, v); relaxed = true; }
+    }
+  }
+  return { how, tradeBlocked, availLevel };
 }
 
 // ── Adversaires (champions d'arène, Conseil des 4, Maître) ───────────────
@@ -409,6 +425,8 @@ for (const game of GAMES) {
           ...(h.breed ? { r: speciesName(h.from) } : {}),
           ...(h.note ? { x: h.note } : {}),
         } } : {}),
+        ...(h && mine.availLevel.has(p.id) ? { av: mine.availLevel.get(p.id) } : {}),
+        ...(sp.from && species.get(sp.from).gen <= gen ? { pf: variantWithSuffix(sp.from, suffixOf(p), vg.order)?.id } : {}),
         m: learn,
       });
     }

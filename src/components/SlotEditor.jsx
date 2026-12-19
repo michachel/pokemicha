@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { artwork } from "../lib/data";
 import { moveCategory, TYPE_FR } from "../lib/types";
-import { TypeBadge } from "./ui";
+import { TypeBadge, Grade } from "./ui";
+import { soloRating, levelUpAttacks } from "../lib/rating";
+import { matchup } from "../lib/analysis";
 import { defaultMoves, coverageIdeas, neutralDamage } from "../lib/team";
 
 const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
 const CATEGORY = { physical: "Physique", special: "Spéciale", status: "Statut" };
 
-export default function SlotEditor({ member, game, onChange, onRemove, onClose }) {
+export default function SlotEditor({ member, game, bosses = [], onChange, onRemove, onClose }) {
   const { pokemon, ability, moves } = member;
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("all");
@@ -102,6 +104,8 @@ export default function SlotEditor({ member, game, onChange, onRemove, onClose }
               <div className="stat total"><dt>Total</dt><dd><span className="stat-value">{pokemon.bst}</span></dd></div>
             </dl>
 
+            <SoloInfo pokemon={pokemon} gen={game.gen} />
+            <BossInfo member={member} bosses={bosses} gen={game.gen} />
             {pokemon.abilities.length > 0 && (
               <>
                 <h3>Talent</h3>
@@ -223,5 +227,58 @@ export function HowToGet({ pokemon }) {
       {h.breeding && <p><strong>Œuf :</strong> en faisant se reproduire {h.breeding}</p>}
       {h.note && <p>{h.note}</p>}
     </div>
+  );
+}
+
+function SoloInfo({ pokemon, gen }) {
+  const rating = soloRating(pokemon, gen);
+  const natural = levelUpAttacks(pokemon, gen);
+  return (
+    <>
+      {rating && (
+        <>
+          <h3>Pour une partie solo</h3>
+          <div className="solo-box">
+            <Grade rating={rating} large />
+            <ul className="reasons">{rating.reasons.map((r, k) => <li key={k} data-sign={r[0]}>{r[1]}</li>)}</ul>
+          </div>
+        </>
+      )}
+      <h3>Attaques apprises sans CT</h3>
+      {natural.length ? (
+        <ul className="natural">
+          {natural.map(l => (
+            <li key={l.move.id}>
+              <span className="muted">{l.level || 1}</span> {l.move.name}
+              {l.from && <span className="muted"> ({l.from})</span>}
+              {pokemon.types.includes(l.move.type) ? <strong title="Attaque de son type"> ★</strong> : null}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="muted small">Aucune attaque offensive apprise par niveau.</p>}
+    </>
+  );
+}
+
+function BossInfo({ member, bosses, gen }) {
+  const main = bosses.filter(b => b.role !== "Après la Ligue");
+  if (!main.length) return null;
+  const team = [member];
+  const strong = [], danger = [];
+  for (const b of main) {
+    const rows = b.team.map(foe => matchup(team, foe, gen));
+    const hits = rows.filter(r => r.best && r.best.eff >= 2).length;
+    const threatened = rows.filter(r => r.threats.some(t => t.mult >= 2)).length;
+    const label = b.note ? `${b.name} (${b.note.replace("Si tu as choisi ", "")})` : b.name;
+    if (hits * 2 >= b.team.length) strong.push(`${label} ${hits}/${b.team.length}`);
+    if (threatened * 2 >= b.team.length) danger.push(label);
+  }
+  return (
+    <>
+      <h3>Contre les champions</h3>
+      <p className="boss-mini"><strong>Efficace contre :</strong>{strong.length ? strong.join(", ") : "personne en particulier"}</p>
+      <p className="boss-mini"><strong>En danger contre :</strong>{danger.length ? danger.join(", ") : "personne en particulier"}</p>
+      <p className="muted small">Avec ses 4 attaques actuelles. « Efficace » : super efficace sur au moins la moitié de l'équipe adverse.</p>
+    </>
   );
 }

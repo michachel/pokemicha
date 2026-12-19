@@ -37,6 +37,8 @@ function expand(p, moves, abilities) {
     mythical: !!p.my,
     mega: !!p.mg,
     final: !p.nf,
+    avail: p.av ?? null,
+    prevo: p.pf ?? null,
     chain: p.ch,
     abilities: (p.a || []).map(([id, hidden]) => ({ id, name: abilities[id] ?? `#${id}`, hidden: !!hidden })),
     how: p.h ? {
@@ -114,6 +116,7 @@ export function useGameData(gameId) {
         }
         const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
         const byId = new Map(pokemon.map(p => [p.id, p]));
+        for (const p of pokemon) if (p.prevo) p.prevoRef = byId.get(p.prevo) || null;
         const bosses = (game.bosses || []).map(b => ({
           ...b,
           team: b.team.map(m => ({

@@ -14,7 +14,9 @@ function loadShown() {
   try { return { ...DEFAULT_SHOWN, ...JSON.parse(localStorage.getItem(SHOWN_KEY)) }; } catch { return DEFAULT_SHOWN; }
 }
 import { typesOfGen, TYPE_FR } from "../lib/types";
-import { TypeBadge, StatusBadge } from "./ui";
+import { TypeBadge, StatusBadge, Grade } from "./ui";
+import { soloRating } from "../lib/rating";
+import Compare from "./Compare";
 
 function summary(p) {
   const h = p.how;
@@ -39,6 +41,10 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
   }
   const [finalOnly, setFinalOnly] = useState(false);
   const [open, setOpen] = useState(null);
+  const [order, setOrder] = useState("dex");
+  const [compare, setCompare] = useState([]);
+  const ratings = useMemo(() => new Map(pokemon.map(p => [p.id, soloRating(p, game.gen)])), [pokemon, game.gen]);
+  const toggleCompare = p => setCompare(c => c.includes(p) ? c.filter(x => x !== p) : c.length >= 3 ? c : [...c, p]);
 
   const counts = useMemo(() => {
     const c = { ok: 0, trade: 0, exclusive: 0, unavailable: 0 };
@@ -60,6 +66,9 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
     (!type || p.types.includes(type)) &&
     (!finalOnly || p.final) &&
     (!q || p.name.toLowerCase().includes(q) || String(p.dex) === q || String(p.species) === q));
+  if (order === "grade") list.sort((a, b) => (ratings.get(b.id)?.total ?? -1) - (ratings.get(a.id)?.total ?? -1) || b.bst - a.bst);
+  if (order === "early") list.sort((a, b) => (a.avail ?? 999) - (b.avail ?? 999) || b.bst - a.bst);
+  if (order === "bst") list.sort((a, b) => b.bst - a.bst);
 
   return (
     <div className="dex">
@@ -74,6 +83,12 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
         <select value={type} onChange={e => setType(e.target.value)} aria-label="Type">
           <option value="">Tous les types</option>
           {typesOfGen(game.gen).map(t => <option key={t} value={t}>{TYPE_FR[t]}</option>)}
+        </select>
+        <select value={order} onChange={e => setOrder(e.target.value)} aria-label="Ordre">
+          <option value="dex">Ordre du Pokédex</option>
+          <option value="grade">Meilleure note solo</option>
+          <option value="early">Obtenables le plus tôt</option>
+          <option value="bst">Meilleures statistiques</option>
         </select>
         <label className="check">
           <input type="checkbox" checked={finalOnly} onChange={e => setFinalOnly(e.target.checked)} />
@@ -102,6 +117,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
           ))}
       </fieldset>
 
+      {compare.length > 0 && <Compare list={compare} gen={game.gen} onRemove={toggleCompare} onClear={() => setCompare([])} />}
       <ul className="dex-list">
         {list.map(p => {
           const isOpen = open === p.id;
@@ -119,6 +135,13 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
                 {p.legendary && <span className="status-badge st-legend">Légendaire</span>}
                 {p.mythical && <span className="status-badge st-legend">Fabuleux</span>}
                 {p.mega && <span className="status-badge st-mega">Méga</span>}
+                <Grade rating={ratings.get(p.id)} />
+                {p.avail != null && p.status === "ok" && <span className="avail">dès niv. {p.avail}</span>}
+                <label className="check compare-check">
+                  <input type="checkbox" checked={compare.includes(p)} onChange={() => toggleCompare(p)}
+                    disabled={!compare.includes(p) && compare.length >= 3} />
+                  Comparer
+                </label>
                 <span className="dex-how">{summary(p)}</span>
                 {isOpen && p.how && p.how.locations.length > 3 && (
                   <span className="dex-how">{p.how.locations.slice(3).map(([pl, m]) => `${pl} (${m})`).join(", ")}</span>

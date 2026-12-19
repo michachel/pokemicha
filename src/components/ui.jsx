@@ -33,3 +33,12 @@ export function Mult({ value }) {
   const cls = value === 0 ? "m-immune" : value < 1 ? "m-resist" : value > 1 ? (value >= 4 ? "m-quad" : "m-weak") : "m-neutral";
   return <span className={`mult ${cls}`}>{label ? `×${label}` : "·"}</span>;
 }
+
+export function Grade({ rating, large }) {
+  if (!rating) return null;
+  return (
+    <span className={`grade grade-${rating.grade}${large ? " large" : ""}`} title={rating.reasons.map(r => r[1]).join("\n")}>
+      {rating.grade}
+    </span>
+  );
+}

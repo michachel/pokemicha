@@ -133,6 +133,7 @@ export default function Builder({ game, share, onLeave }) {
             <SlotEditor
               member={team[editing]}
               game={game}
+              bosses={data.bosses}
               onChange={m => updateSlot(editing, m)}
               onRemove={() => { updateSlot(editing, null); setEditing(null); }}
               onClose={() => setEditing(null)}
