@@ -115,3 +115,26 @@ export function bestMovesAgainst(member, def, gen, n = 3) {
     .sort((a, b) => b.score - a.score)
     .slice(0, n);
 }
+
+// Attaques de boost : [catégorie boostée, nombre de niveaux]. Un niveau = ×1,5, deux niveaux = ×2.
+const BOOSTS = {
+  14: ["physical", 2], 349: ["physical", 1], 339: ["physical", 1], 468: ["physical", 1], 336: ["physical", 1],
+  96: ["physical", 1], 159: ["physical", 1], 489: ["physical", 1], 837: ["physical", 1], 882: ["physical", 1],
+  508: ["physical", 1], 417: ["special", 2], 347: ["special", 1], 483: ["special", 1], 294: ["special", 2],
+  504: ["both", 2], 526: ["both", 1], 74: ["both", 1],
+};
+const STAGE = { 1: 1.5, 2: 2, 3: 2.5 };
+// Le boost que ce membre peut utiliser pour cette catégorie d'attaque (le plus fort).
+export function boostFor(member, cat, gen) {
+  let best = null;
+  for (const m of member.moves || []) {
+    const b = BOOSTS[m.id];
+    if (!b) continue;
+    let [what, stages] = b;
+    if (m.id === 74 && gen === 1) what = "special"; // Croissance en Gen 1 : Spécial seulement
+    if (m.id === 294 && gen >= 5) stages = 3; // Lumi-Queue : +3 dès la Gen 5
+    if (what !== cat && what !== "both") continue;
+    if (!best || stages > best.stages) best = { move: m, stages, factor: STAGE[stages] };
+  }
+  return best;
+}

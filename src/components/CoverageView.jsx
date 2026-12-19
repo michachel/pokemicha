@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { damageReport, bestMovesAgainst } from "../lib/analysis";
+import { damageReport, bestMovesAgainst, boostFor } from "../lib/analysis";
 import { sprite } from "../lib/data";
 import { LEVEL, TYPE_FR } from "../lib/types";
 import { TypeBadge } from "./ui";
@@ -11,7 +11,7 @@ function EffTag({ eff }) {
   return <span className={`eff-tag ${eff > 1 ? "eff-up" : "eff-down"}`}>×{EFF_LABEL[eff] ?? eff}</span>;
 }
 
-function Cell({ best, highlight, selected, onSelect }) {
+function Cell({ best, boost, highlight, selected, onSelect }) {
   if (!best) return <td className="dmg-cell muted">–</td>;
   const cls = best.eff === 0 ? "m-immune" : best.eff < 1 ? "m-resist-off" : best.eff > 1 ? "m-good" : "";
   return (
@@ -20,6 +20,11 @@ function Cell({ best, highlight, selected, onSelect }) {
         title="Voir les meilleures attaques possibles contre ce type">
         <span className="move-chip" data-type={best.move.type}>{best.move.name}</span>
         <span className={`dmg-power ${cls}`}>{Math.round(best.force)}<EffTag eff={best.eff} /></span>
+        {boost && best.force > 0 && (
+          <span className="boosted" title={`Après une utilisation de ${boost.move.name}`}>
+            {Math.round(best.force * boost.factor)} après {boost.move.name}
+          </span>
+        )}
       </button>
     </td>
   );
@@ -47,7 +52,8 @@ export default function CoverageView({ team, gen, onChange }) {
         Pour chaque type adverse, la meilleure des 4 attaques de chaque Pokémon et sa force de frappe : puissance de
         l'attaque × Attaque (ou Attaque Spéciale) du Pokémon au niveau {LEVEL} ÷ 100 × 1,5 si l'attaque est de son type ×
         efficacité. Encadré en vert : le meilleur choix de l'équipe. Clique sur une case pour voir les 3 meilleures
-        attaques qu'il peut apprendre contre ce type.
+        attaques qu'il peut apprendre contre ce type. Si le Pokémon a une attaque de boost (Danse Lames, Danse Draco…), la
+        force après une utilisation est indiquée en dessous.
       </p>
       {noMoves.length > 0 && (
         <p className="muted small">Sans attaque offensive choisie : {noMoves.map(m => m.pokemon.name).join(", ")}.</p>
@@ -83,7 +89,7 @@ function Row({ r, members, gen, missing, selected, pick, onChange }) {
       <tr className={missing ? "row-alert" : ""}>
         <th scope="row"><TypeBadge type={r.type} /></th>
         {r.per.map((b, i) => (
-          <Cell key={members[i].slot} best={b} highlight={i === r.top}
+          <Cell key={members[i].slot} best={b} boost={b && boostFor(members[i], b.cat, gen)} highlight={i === r.top}
             selected={open?.slot === members[i].slot} onSelect={() => pick(members[i].slot, r.type)} />
         ))}
       </tr>
