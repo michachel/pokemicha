@@ -7,6 +7,8 @@
   "series": "Génération I",
   "counterpart": "Bleu",
   "approx": false,
+  "native": 1,
+  "badges": true,
   "megas": false,
   "breeding": false,
   "starters": [
@@ -26,6 +28,8 @@
   "series": "Génération I",
   "counterpart": "Rouge",
   "approx": false,
+  "native": 1,
+  "badges": true,
   "megas": false,
   "breeding": false,
   "starters": [
@@ -45,6 +49,8 @@
   "series": "Génération I",
   "counterpart": null,
   "approx": false,
+  "native": 1,
+  "badges": true,
   "megas": false,
   "breeding": false,
   "starters": [],
@@ -58,6 +64,8 @@
   "series": "Génération II",
   "counterpart": "Argent",
   "approx": false,
+  "native": 2,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -77,6 +85,8 @@
   "series": "Génération II",
   "counterpart": "Or",
   "approx": false,
+  "native": 2,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -96,6 +106,8 @@
   "series": "Génération II",
   "counterpart": null,
   "approx": false,
+  "native": 2,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -115,6 +127,8 @@
   "series": "Génération III",
   "counterpart": "Saphir",
   "approx": false,
+  "native": 3,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -134,6 +148,8 @@
   "series": "Génération III",
   "counterpart": "Rubis",
   "approx": false,
+  "native": 3,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -153,6 +169,8 @@
   "series": "Génération III",
   "counterpart": null,
   "approx": false,
+  "native": 3,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -172,6 +190,8 @@
   "series": "Génération III",
   "counterpart": "Vert Feuille",
   "approx": false,
+  "native": 1,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -191,6 +211,8 @@
   "series": "Génération III",
   "counterpart": "Rouge Feu",
   "approx": false,
+  "native": 1,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -210,6 +232,8 @@
   "series": "Génération IV",
   "counterpart": "Perle",
   "approx": false,
+  "native": 4,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -229,6 +253,8 @@
   "series": "Génération IV",
   "counterpart": "Diamant",
   "approx": false,
+  "native": 4,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -248,6 +274,8 @@
   "series": "Génération IV",
   "counterpart": null,
   "approx": false,
+  "native": 4,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -267,6 +295,8 @@
   "series": "Génération IV",
   "counterpart": "Argent SoulSilver",
   "approx": false,
+  "native": 2,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -286,6 +316,8 @@
   "series": "Génération IV",
   "counterpart": "Or HeartGold",
   "approx": false,
+  "native": 2,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -305,6 +337,8 @@
   "series": "Génération V",
   "counterpart": "Blanc",
   "approx": false,
+  "native": 5,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -324,6 +358,8 @@
   "series": "Génération V",
   "counterpart": "Noir",
   "approx": false,
+  "native": 5,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -343,6 +379,8 @@
   "series": "Génération V",
   "counterpart": "Blanc 2",
   "approx": false,
+  "native": 5,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -362,6 +400,8 @@
   "series": "Génération V",
   "counterpart": "Noir 2",
   "approx": false,
+  "native": 5,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -381,6 +421,8 @@
   "series": "Génération VI",
   "counterpart": "Y",
   "approx": false,
+  "native": 6,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -405,6 +447,8 @@
   "series": "Génération VI",
   "counterpart": "X",
   "approx": false,
+  "native": 6,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -429,6 +473,8 @@
   "series": "Génération VI",
   "counterpart": "Saphir Alpha",
   "approx": false,
+  "native": 3,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -448,6 +494,8 @@
   "series": "Génération VI",
   "counterpart": "Rubis Oméga",
   "approx": false,
+  "native": 3,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -467,6 +515,8 @@
   "series": "Génération VII",
   "counterpart": "Lune",
   "approx": false,
+  "native": 7,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -486,6 +536,8 @@
   "series": "Génération VII",
   "counterpart": "Soleil",
   "approx": false,
+  "native": 7,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -505,6 +557,8 @@
   "series": "Génération VII",
   "counterpart": "Ultra-Lune",
   "approx": false,
+  "native": 7,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -524,6 +578,8 @@
   "series": "Génération VII",
   "counterpart": "Ultra-Soleil",
   "approx": false,
+  "native": 7,
+  "badges": false,
   "megas": true,
   "breeding": true,
   "starters": [
@@ -543,6 +599,8 @@
   "series": "Génération VII",
   "counterpart": "Let's Go, Évoli",
   "approx": false,
+  "native": 1,
+  "badges": false,
   "megas": true,
   "breeding": false,
   "starters": [],
@@ -556,6 +614,8 @@
   "series": "Génération VII",
   "counterpart": "Let's Go, Pikachu",
   "approx": false,
+  "native": 1,
+  "badges": false,
   "megas": true,
   "breeding": false,
   "starters": [],
@@ -569,6 +629,8 @@
   "series": "Génération VIII",
   "counterpart": "Bouclier (+ DLC)",
   "approx": false,
+  "native": 8,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -588,6 +650,8 @@
   "series": "Génération VIII",
   "counterpart": "Épée (+ DLC)",
   "approx": false,
+  "native": 8,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -607,6 +671,8 @@
   "series": "Génération VIII",
   "counterpart": "Perle Scintillante",
   "approx": true,
+  "native": 4,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -626,6 +692,8 @@
   "series": "Génération VIII",
   "counterpart": "Diamant Étincelant",
   "approx": true,
+  "native": 4,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -645,6 +713,8 @@
   "series": "Génération VIII",
   "counterpart": null,
   "approx": true,
+  "native": 8,
+  "badges": false,
   "megas": false,
   "breeding": false,
   "starters": [
@@ -664,6 +734,8 @@
   "series": "Génération IX",
   "counterpart": "Violet",
   "approx": true,
+  "native": 9,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -683,6 +755,8 @@
   "series": "Génération IX",
   "counterpart": "Écarlate",
   "approx": true,
+  "native": 9,
+  "badges": false,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -702,6 +776,8 @@
   "series": "Génération IX",
   "counterpart": null,
   "approx": true,
+  "native": 9,
+  "badges": false,
   "megas": true,
   "breeding": false,
   "starters": [
