@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GAMES, SUPPLEMENTS } from "./games.config.mjs";
 import { loadBosses } from "./bosses.mjs";
+import { badgesFor, PROGRESS } from "./progress.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE = path.join(ROOT, ".cache", "pokeapi-csv");
@@ -17,7 +18,7 @@ const EN = 9;
 const FILES = [
   "pokemon_species", "pokemon_species_names", "pokemon", "pokemon_types", "pokemon_types_past",
   "pokemon_forms", "pokemon_dex_numbers", "pokedex_version_groups", "versions", "version_groups",
-  "version_group_regions", "encounters", "encounter_slots", "pokemon_evolution", "moves", "move_names",
+  "version_group_regions", "encounters", "encounter_slots", "encounter_condition_value_map", "encounter_condition_values", "pokemon_evolution", "moves", "move_names",
   "pokemon_moves", "abilities", "ability_names", "pokemon_abilities", "locations", "location_areas",
   "location_names", "item_names", "pokemon_stats", "pokemon_egg_groups", "move_changelog", "pokemon_form_names",
 ];
@@ -92,6 +93,7 @@ const vgRegions = groupBy(T.version_group_regions, r => Number(r.version_group_i
 const locRegion = new Map(T.locations.map(l => [Number(l.id), num(l.region_id)]));
 const areaLoc = new Map(T.location_areas.map(a => [Number(a.id), Number(a.location_id)]));
 const locName = namesIn(T.location_names, "location_id");
+const locIdent = new Map(T.locations.map(l => [Number(l.id), l.identifier]));
 const itemName = namesIn(T.item_names, "item_id");
 const speciesName = namesIn(T.pokemon_species_names, "pokemon_species_id");
 const moveName = namesIn(T.move_names, "move_id");
@@ -193,6 +195,13 @@ function evoText(e) {
 }
 
 const encounterSlots = new Map(T.encounter_slots.map(s => [Number(s.id), Number(s.encounter_method_id)]));
+const conditionIdent = new Map(T.encounter_condition_values.map(c => [Number(c.id), c.identifier]));
+const encounterConditions = new Map();
+for (const r of T.encounter_condition_value_map) {
+  const id = Number(r.encounter_id);
+  if (!encounterConditions.has(id)) encounterConditions.set(id, []);
+  encounterConditions.get(id).push(conditionIdent.get(Number(r.encounter_condition_value_id)));
+}
 const encountersByVersion = groupBy(T.encounters, r => Number(r.version_id));
 const METHOD_FR = {
   1: "Herbes", 2: "Canne", 3: "Super Canne", 4: "Méga Canne", 5: "Surf", 6: "Éclate-Roc", 7: "Coup d'Boule",
@@ -227,6 +236,7 @@ function obtainable(game, versionIds) {
   const regions = new Set((vgRegions.get(game.vg) || []).map(r => Number(r.region_id)));
   const how = new Map(); // pokemon id -> {loc:Set, from, evo, breed}
   const availLevel = new Map(); // pokemon id -> niveau
+  const availBadge = new Map(); // pokemon id -> badges nécessaires (jeux où on le sait)
   const add = (pid, info) => {
     if (!how.has(pid)) { how.set(pid, { loc: new Map(), ...info }); return true; }
     return false;
@@ -239,6 +249,8 @@ function obtainable(game, versionIds) {
       add(pid, {});
       const lv = Number(e.min_level) || null;
       if (lv && (!availLevel.has(pid) || lv < availLevel.get(pid))) availLevel.set(pid, lv);
+      const bd = badgesFor(game.id, locIdent.get(areaLoc.get(Number(e.location_area_id))), encounterSlots.get(Number(e.encounter_slot_id)), encounterConditions.get(Number(e.id)));
+      if (bd != null && (!availBadge.has(pid) || bd < availBadge.get(pid))) availBadge.set(pid, bd);
       const loc = locName(areaLoc.get(Number(e.location_area_id)));
       if (loc) {
         const m = how.get(pid).loc;
@@ -321,9 +333,12 @@ function obtainable(game, versionIds) {
       if (!availLevel.has(from)) continue;
       const v = Math.max(availLevel.get(from), lvl);
       if (!availLevel.has(to) || v < availLevel.get(to)) { availLevel.set(to, v); relaxed = true; }
+      if (availBadge.has(from) && (!availBadge.has(to) || availBadge.get(from) < availBadge.get(to))) {
+        availBadge.set(to, availBadge.get(from)); relaxed = true;
+      }
     }
   }
-  return { how, tradeBlocked, availLevel };
+  return { how, tradeBlocked, availLevel, availBadge };
 }
 
 // ── Adversaires (champions d'arène, Conseil des 4, Maître) ───────────────
@@ -426,6 +441,9 @@ for (const game of GAMES) {
           ...(h.note ? { x: h.note } : {}),
         } } : {}),
         ...(h && mine.availLevel.has(p.id) ? { av: mine.availLevel.get(p.id) } : {}),
+        ...(h && mine.availBadge.has(p.id) ? { bd: mine.availBadge.get(p.id) } : {}),
+        ...(h && other && !other.how.has(p.id) ? { vx: 1 } : {}),
+        g: sp.gen,
         ...(sp.from && species.get(sp.from).gen <= gen ? { pf: variantWithSuffix(sp.from, suffixOf(p), vg.order)?.id } : {}),
         m: learn,
       });
@@ -465,6 +483,8 @@ for (const game of GAMES) {
   gamesIndex.push({
     id: game.id, name: game.name, gen, color: game.color, series: game.series,
     counterpart: game.counterpart?.name ?? null, approx: !!(game.dexFallback || game.approx),
+    native: game.dexFallback ? gen : species.get(SUPPLEMENTS[game.id]?.starters?.[0]?.[0] ?? game.dexSpecies[0])?.gen ?? gen,
+    badges: !!PROGRESS[game.id],
     megas: !!game.megas, breeding: game.breeding, starters: SUPPLEMENTS[game.id]?.starters ?? [], art: game.art,
   });
 }

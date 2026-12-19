@@ -3,7 +3,7 @@ import { damageReport, bestMovesAgainst, boostFor } from "../lib/analysis";
 import { uselessMoves } from "../lib/team";
 import { sprite } from "../lib/data";
 import { LEVEL, TYPE_FR } from "../lib/types";
-import { TypeBadge } from "./ui";
+import { TypeBadge, AccuracyChoice } from "./ui";
 
 const EFF_LABEL = { 0: "0", 0.25: "¼", 0.5: "½", 2: "2", 4: "4" };
 
@@ -57,6 +57,7 @@ export default function CoverageView({ team, gen, onChange }) {
         peux la remplacer sans rien perdre. Si le Pokémon a une attaque de boost (Danse Lames, Danse Draco…), la
         force après une utilisation est indiquée en dessous.
       </p>
+      <p className="muted small accuracy-line">Pour choisir les attaques : <AccuracyChoice /></p>
       {noMoves.length > 0 && (
         <p className="muted small">Sans attaque offensive choisie : {noMoves.map(m => m.pokemon.name).join(", ")}.</p>
       )}

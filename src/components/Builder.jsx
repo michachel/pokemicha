@@ -3,6 +3,7 @@ import { useGameData } from "../lib/data";
 import { EMPTY_TEAM, loadTeam, saveTeam, decodeShare, deserialize, encodeShare, defaultMoves } from "../lib/team";
 import { starterConflicts } from "../lib/analysis";
 import { inkOn } from "./ui";
+import { usePrefs, challengeFilter } from "../lib/prefs";
 import TeamSlot from "./TeamSlot";
 import SlotEditor from "./SlotEditor";
 import DexBrowser from "./DexBrowser";
@@ -26,6 +27,8 @@ export default function Builder({ game, share, onLeave }) {
   const [editing, setEditing] = useState(null);
   const [tab, setTab] = useState("dex");
   const [copied, setCopied] = useState(false);
+  const prefs = usePrefs();
+  const pool = useMemo(() => data ? data.pokemon.filter(challengeFilter(game, prefs.challenge)) : [], [data, game, prefs.challenge]);
 
   // Équipe partagée par lien, sinon équipe sauvegardée sur cet appareil.
   useEffect(() => {
@@ -126,7 +129,7 @@ export default function Builder({ game, share, onLeave }) {
             {tab === "weak" && <WeaknessView team={team} gen={game.gen} />}
             {tab === "cover" && <CoverageView team={team} gen={game.gen} onChange={updateSlot} />}
             {tab === "bosses" && <BossView bosses={data.bosses} team={team} gen={game.gen} gameName={game.name} />}
-            {tab === "suggest" && <Suggestions team={team} pool={data.pokemon} gen={game.gen} teamFull={filled === 6} onAdd={addPokemon} />}
+            {tab === "suggest" && <Suggestions team={team} pool={pool} accuracy={prefs.accuracy} gen={game.gen} teamFull={filled === 6} onAdd={addPokemon} />}
           </section>
 
           {editing !== null && team[editing] && (

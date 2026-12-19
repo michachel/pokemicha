@@ -15,8 +15,11 @@ function loadShown() {
 }
 import { typesOfGen, TYPE_FR } from "../lib/types";
 import { TypeBadge, StatusBadge, Grade } from "./ui";
-import { soloRating } from "../lib/rating";
+import { soloRating, whenText } from "../lib/rating";
+
+const earlyKey = r => r ? (r.badges ?? 99) * 1000 + (r.start ?? 999) : 1e9;
 import Compare from "./Compare";
+import { usePrefs, setPref, challengeFilter } from "../lib/prefs";
 
 function summary(p) {
   const h = p.how;
@@ -40,6 +43,9 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
     try { localStorage.setItem(SHOWN_KEY, JSON.stringify(next)); } catch { /* stockage indisponible */ }
   }
   const [finalOnly, setFinalOnly] = useState(false);
+  const { challenge } = usePrefs();
+  const inChallenge = challengeFilter(game, challenge);
+  const toggleChallenge = k => setPref("challenge", { ...challenge, [k]: !challenge[k] });
   const [open, setOpen] = useState(null);
   const [order, setOrder] = useState("dex");
   const [compare, setCompare] = useState([]);
@@ -53,13 +59,15 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
       c[p.status]++;
       if (p.legendary) c.legendary = (c.legendary || 0) + 1;
       if (p.mythical) c.mythical = (c.mythical || 0) + 1;
+      if (p.status === "ok" && p.versionExclusive) c.versionOnly = (c.versionOnly || 0) + 1;
+      if (p.status === "ok" && p.gen === game.native) c.genOnly = (c.genOnly || 0) + 1;
     }
     return c;
-  }, [pokemon]);
+  }, [pokemon, game.native]);
 
   const q = query.trim().toLowerCase();
   const list = pokemon.filter(p =>
-    shown[p.status] &&
+    shown[p.status] && inChallenge(p) &&
     (shown.legendary || !p.legendary) &&
     (shown.mythical || !p.mythical) &&
     (shown.mega || !p.mega) &&
@@ -67,7 +75,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
     (!finalOnly || p.final) &&
     (!q || p.name.toLowerCase().includes(q) || String(p.dex) === q || String(p.species) === q));
   if (order === "grade") list.sort((a, b) => (ratings.get(b.id)?.total ?? -1) - (ratings.get(a.id)?.total ?? -1) || b.bst - a.bst);
-  if (order === "early") list.sort((a, b) => (a.avail ?? 999) - (b.avail ?? 999) || b.bst - a.bst);
+  if (order === "early") list.sort((a, b) => earlyKey(ratings.get(a.id)) - earlyKey(ratings.get(b.id)) || b.bst - a.bst);
   if (order === "bst") list.sort((a, b) => b.bst - a.bst);
 
   return (
@@ -117,6 +125,20 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
           ))}
       </fieldset>
 
+      <fieldset className="status-filters">
+        <legend>Défi</legend>
+        {[
+          ...(game.counterpart ? [["versionOnly", `Seulement les exclusifs à ${game.name}`]] : []),
+          ["genOnly", `Seulement les Pokémon de la ${game.native === 1 ? "1re" : `${game.native}e`} génération`],
+        ].filter(([k]) => counts[k] > 0).map(([k, label]) => (
+          <label key={k} className="check">
+            <input type="checkbox" checked={!!challenge[k]} onChange={() => toggleChallenge(k)} />
+            {label} <span className="muted">({counts[k]})</span>
+          </label>
+        ))}
+        {(challenge.versionOnly || challenge.genOnly) && <span className="muted small">Les suggestions suivent aussi ce défi.</span>}
+      </fieldset>
+
       {compare.length > 0 && <Compare list={compare} gen={game.gen} onRemove={toggleCompare} onClear={() => setCompare([])} />}
       <ul className="dex-list">
         {list.map(p => {
@@ -136,7 +158,9 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
                 {p.mythical && <span className="status-badge st-legend">Fabuleux</span>}
                 {p.mega && <span className="status-badge st-mega">Méga</span>}
                 <Grade rating={ratings.get(p.id)} />
-                {p.avail != null && p.status === "ok" && <span className="avail">dès niv. {p.avail}</span>}
+                {whenText(ratings.get(p.id)) && (
+                  <span className="avail">{whenText(ratings.get(p.id))}{ratings.get(p.id).startFrom && ` (${ratings.get(p.id).startFrom})`}</span>
+                )}
                 <label className="check compare-check">
                   <input type="checkbox" checked={compare.includes(p)} onChange={() => toggleCompare(p)}
                     disabled={!compare.includes(p) && compare.length >= 3} />

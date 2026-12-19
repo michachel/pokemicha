@@ -1,5 +1,5 @@
 import { sprite } from "../lib/data";
-import { soloRating, naturalStab, levelUpAttacks } from "../lib/rating";
+import { soloRating, naturalStab, levelUpAttacks, whenText } from "../lib/rating";
 import { TypeBadge, Grade } from "./ui";
 
 const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
@@ -8,7 +8,8 @@ export default function Compare({ list, gen, onRemove, onClear }) {
   const ratings = list.map(p => soloRating(p, gen));
   const best = values => Math.max(...values);
   const bstBest = best(list.map(p => p.bst));
-  const availBest = Math.min(...list.map(p => p.avail ?? 999));
+  const key = r => r ? (r.badges ?? 99) * 1000 + (r.start ?? 999) : 1e9;
+  const availBest = Math.min(...ratings.map(key));
   return (
     <section className="compare" aria-label="Comparaison">
       <div className="compare-head">
@@ -31,8 +32,13 @@ export default function Compare({ list, gen, onRemove, onClear }) {
           <tr><th>Types</th>{list.map(p => <td key={p.id}>{p.types.map(t => <TypeBadge key={t} type={t} small />)}</td>)}</tr>
           <tr><th>Note solo</th>{list.map((p, i) => <td key={p.id}><Grade rating={ratings[i]} /></td>)}</tr>
           <tr>
-            <th>Obtenable dès</th>
-            {list.map(p => <td key={p.id} className={p.avail === availBest ? "best" : ""}>{p.avail != null ? `niv. ${p.avail}` : "?"}</td>)}
+            <th>Obtenable</th>
+            {list.map((p, i) => (
+              <td key={p.id} className={key(ratings[i]) === availBest ? "best" : ""}>
+                {whenText(ratings[i]) ?? "?"}
+                {ratings[i]?.startFrom && <span className="muted"> ({ratings[i].startFrom}), forme finale niv. {p.avail}</span>}
+              </td>
+            ))}
           </tr>
           {STAT_NAMES.map((n, k) => {
             const top = best(list.map(p => p.stats[k]));

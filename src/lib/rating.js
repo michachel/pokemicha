@@ -27,7 +27,9 @@ export function naturalStab(pokemon, gen, upTo = 50) {
     if ((l.level || 1) > upTo) continue;
     const m = l.move;
     if (!m.power || moveCategory(m, gen) === "status" || !pokemon.types.includes(m.type)) continue;
-    if (!best || m.power > best.move.power || (m.power === best.move.power && l.level < best.level)) best = { move: m, level: l.level || 1, from: l.from };
+    // On compare puissance × la bonne statistique (Hydro-Queue physique avant Hydrocanon spécial pour Léviator).
+    const value = m.power * pokemon.stats[moveCategory(m, gen) === "physical" ? 1 : 3];
+    if (!best || value > best.value || (value === best.value && l.level < best.level)) best = { move: m, level: l.level || 1, from: l.from, value };
   }
   return best;
 }
@@ -44,14 +46,36 @@ export function levelUpAttacks(pokemon, gen) {
 export function soloRating(pokemon, gen) {
   if (pokemon.status !== "ok") return null;
   const reasons = [];
-  // Disponibilité
+  // Disponibilité : on regarde quand on obtient la famille (ex. Héricendre dès le départ),
+  // puis on retire un peu si l'évolution finale arrive vraiment tard.
   let a;
   const av = pokemon.avail;
-  if (av == null) { a = 1.5; reasons.push(["?", "Moment d'obtention inconnu pour ce jeu"]); }
-  else if (av <= 15) { a = 3; reasons.push(["+", `Obtenable très tôt (dès le niveau ${av} environ)`]); }
-  else if (av <= 25) { a = 2; reasons.push(["+", `Obtenable assez tôt (niveau ${av} environ)`]); }
-  else if (av <= 40) { a = 1; reasons.push(["-", `Obtenable en milieu d'aventure (niveau ${av} environ)`]); }
-  else { a = 0; reasons.push(["-", `Obtenable tard (niveau ${av} environ)`]); }
+  // Forme la plus précoce de la famille (on prend la pré-évolution si on l'a plus tôt).
+  const key = q => q.badges ?? q.avail ?? 999;
+  // (seulement s'il s'obtient bien en la faisant évoluer : Steelix demande un échange, on ne regarde pas Onix).
+  let first = pokemon, cur = pokemon;
+  while (cur.how?.evolution && cur.prevoRef?.status === "ok") {
+    cur = cur.prevoRef;
+    if (key(cur) <= key(first)) first = cur;
+  }
+  const who = first !== pokemon ? ` (${first.name})` : "";
+  const badges = first.badges;
+  const start = first.avail ?? av;
+  if (badges != null) {
+    a = badges <= 1 ? 3 : badges <= 3 ? 2 : badges <= 6 ? 1 : 0;
+    reasons.push([a >= 2 ? "+" : "-", `Obtenable ${badgeText(badges)}${who}`]);
+  } else if (start == null) { a = 1.5; reasons.push(["?", "Moment d'obtention inconnu pour ce jeu"]); }
+  else {
+    a = start <= 15 ? 3 : start <= 25 ? 2 : start <= 40 ? 1 : 0;
+    const label = start <= 15 ? "très tôt" : start <= 25 ? "assez tôt" : start <= 40 ? "en milieu d'aventure" : "tard";
+    reasons.push([a >= 2 ? "+" : "-", `Obtenable ${label} : dès le niveau ${start} environ${who}`]);
+  }
+  // L'évolution finale qui arrive vraiment tard (niveau 55 pour Dracolosse) retire un peu.
+  if (first !== pokemon && av != null && (badges != null || start != null)) {
+    const late = av > 50 ? 2 : av > 40 ? 1 : 0;
+    a = Math.max(0, a - late);
+    reasons.push([late ? "-" : "+", `Atteint sa forme finale au niveau ${av}${late ? ", c'est tard" : ", sans problème"}`]);
+  }
   // Statistiques
   const bst = pokemon.bst;
   const s = bst >= 520 ? 3 : bst >= 470 ? 2 : bst >= 400 ? 1 : 0;
@@ -64,5 +88,20 @@ export function soloRating(pokemon, gen) {
     : ["-", "Aucune attaque de son type sans CT avant le niveau 50 : risque d'être bloqué"]);
   const total = a + s + n;
   const grade = total >= 7 ? "A" : total >= 5 ? "B" : total >= 3 ? "C" : "D";
-  return { grade, total, reasons, stab };
+  return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
+}
+
+// « dès le départ », « après 3 badges », « après la Ligue »…
+export function badgeText(b) {
+  if (b === 0) return "dès le départ";
+  if (b >= 10) return "tout à la fin du jeu";
+  if (b === 9) return "après la Ligue";
+  return `après ${b} badge${b > 1 ? "s" : ""}`;
+}
+
+// Texte court pour la liste : « dès le départ », « 3 badges », « dès niv. 15 ».
+export function whenText(r) {
+  if (!r) return null;
+  if (r.badges != null) return r.badges === 0 ? "dès le départ" : r.badges >= 9 ? badgeText(r.badges) : `après ${r.badges} badge${r.badges > 1 ? "s" : ""}`;
+  return r.start != null ? `dès niv. ${r.start}` : null;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { artwork } from "../lib/data";
 import { moveCategory, TYPE_FR } from "../lib/types";
-import { TypeBadge, Grade } from "./ui";
+import { TypeBadge, Grade, AccuracyChoice } from "./ui";
+import { usePrefs } from "../lib/prefs";
 import { soloRating, levelUpAttacks } from "../lib/rating";
 import { matchup } from "../lib/analysis";
 import { defaultMoves, coverageIdeas, neutralDamage } from "../lib/team";
@@ -44,7 +45,8 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
     });
   }, [pokemon, game.gen]);
 
-  const ideas = useMemo(() => coverageIdeas(pokemon, moves, game.gen, 4), [pokemon, moves, game.gen]);
+  const { accuracy } = usePrefs();
+  const ideas = useMemo(() => coverageIdeas(pokemon, moves, game.gen, 4), [pokemon, moves, game.gen, accuracy]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = query.trim().toLowerCase();
   const SORTS = {
     name: r => r.move.name, type: r => TYPE_FR[r.move.type], cat: r => r.cat,
@@ -129,6 +131,7 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
               <button className="ghost-button small-button" onClick={() => onChange({ ...member, moves: defaultMoves(pokemon, game.gen) })}>
                 Proposer un build
               </button>
+              <AccuracyChoice />
             </div>
             <div className="chosen-moves">
               {moves.map(m => (

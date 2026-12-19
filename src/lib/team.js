@@ -1,4 +1,5 @@
 // Équipe : sauvegarde locale, lien de partage et choix automatique des attaques.
+import { accuracyFactor } from "./prefs";
 import { moveCategory, effectiveness, typesOfGen, strikeForce } from "./types";
 
 const KEY = id => `pokebuilder:team:${id}`;
@@ -73,7 +74,7 @@ export function neutralDamage(move, pokemon, gen) {
 // Valeur offensive d'une attaque : force de frappe × précision.
 export function moveValue(move, pokemon, gen) {
   if (!move.power || move.power <= 20) return 0;
-  return neutralDamage(move, pokemon, gen) * ((move.accuracy ?? 100) / 100);
+  return neutralDamage(move, pokemon, gen) * accuracyFactor(move);
 }
 
 const hitsHard = (moveType, gen) => typesOfGen(gen).filter(t => effectiveness(moveType, [t], gen) >= 2);

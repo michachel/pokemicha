@@ -4,9 +4,9 @@ import { sprite } from "../lib/data";
 import { TypeBadge } from "./ui";
 import { HowToGet } from "./SlotEditor";
 
-export default function Suggestions({ team, pool, gen, teamFull, onAdd }) {
+export default function Suggestions({ team, pool, gen, accuracy, teamFull, onAdd }) {
   const [legendary, setLegendary] = useState(false);
-  const list = useMemo(() => suggest(team, pool, gen, { allowLegendary: legendary }), [team, pool, gen, legendary]);
+  const list = useMemo(() => suggest(team, pool, gen, { allowLegendary: legendary }), [team, pool, gen, legendary, accuracy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!team.some(Boolean)) {
     return <p className="muted empty">Commence ton équipe avec un ou deux Pokémon, les suggestions viendront compléter ses faiblesses.</p>;

@@ -1,3 +1,4 @@
+import { usePrefs, setPref, ACCURACY_MODES } from "../lib/prefs";
 import { TYPE_COLORS, TYPE_FR } from "../lib/types";
 import { STATUS } from "../lib/data";
 
@@ -40,5 +41,16 @@ export function Grade({ rating, large }) {
     <span className={`grade grade-${rating.grade}${large ? " large" : ""}`} title={rating.reasons.map(r => r[1]).join("\n")}>
       {rating.grade}
     </span>
+  );
+}
+
+// Choix du poids de la précision (partagé entre la fiche et la couverture).
+export function AccuracyChoice() {
+  const prefs = usePrefs();
+  return (
+    <select className="accuracy-choice" value={prefs.accuracy} onChange={e => setPref("accuracy", e.target.value)}
+      aria-label="Poids de la précision" title="Pour choisir les attaques : une attaque qui rate fait perdre un tour">
+      {ACCURACY_MODES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+    </select>
   );
 }
