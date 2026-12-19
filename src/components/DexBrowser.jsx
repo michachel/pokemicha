@@ -1,5 +1,18 @@
 import { useMemo, useState } from "react";
-import { sprite, STATUS } from "../lib/data";
+import { sprite } from "../lib/data";
+
+const STATUS_ORDER = ["ok", "trade", "exclusive", "unavailable"];
+const FILTER_LABEL = {
+  ok: "Obtenables en solo",
+  trade: "Évolutions par échange",
+  exclusive: "Exclusifs à l'autre version",
+  unavailable: "Non obtenables dans ce jeu",
+};
+const SHOWN_KEY = "pokebuilder:filtres";
+const DEFAULT_SHOWN = { ok: true, legendary: true, mythical: true, mega: false };
+function loadShown() {
+  try { return { ...DEFAULT_SHOWN, ...JSON.parse(localStorage.getItem(SHOWN_KEY)) }; } catch { return DEFAULT_SHOWN; }
+}
 import { typesOfGen, TYPE_FR } from "../lib/types";
 import { TypeBadge, StatusBadge } from "./ui";
 
@@ -18,19 +31,32 @@ function summary(p) {
 export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
-  const [show, setShow] = useState("ok");
+  const [shown, setShown] = useState(loadShown);
+  function toggleStatus(status) {
+    const next = { ...shown, [status]: !shown[status] };
+    setShown(next);
+    try { localStorage.setItem(SHOWN_KEY, JSON.stringify(next)); } catch { /* stockage indisponible */ }
+  }
   const [finalOnly, setFinalOnly] = useState(false);
   const [open, setOpen] = useState(null);
 
   const counts = useMemo(() => {
     const c = { ok: 0, trade: 0, exclusive: 0, unavailable: 0 };
-    for (const p of pokemon) c[p.status]++;
+    for (const p of pokemon) {
+      if (p.mega) { c.mega = (c.mega || 0) + 1; continue; }
+      c[p.status]++;
+      if (p.legendary) c.legendary = (c.legendary || 0) + 1;
+      if (p.mythical) c.mythical = (c.mythical || 0) + 1;
+    }
     return c;
   }, [pokemon]);
 
   const q = query.trim().toLowerCase();
   const list = pokemon.filter(p =>
-    (show === "all" || p.status === show) &&
+    shown[p.status] &&
+    (shown.legendary || !p.legendary) &&
+    (shown.mythical || !p.mythical) &&
+    (shown.mega || !p.mega) &&
     (!type || p.types.includes(type)) &&
     (!finalOnly || p.final) &&
     (!q || p.name.toLowerCase().includes(q) || String(p.dex) === q || String(p.species) === q));
@@ -49,23 +75,37 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
           <option value="">Tous les types</option>
           {typesOfGen(game.gen).map(t => <option key={t} value={t}>{TYPE_FR[t]}</option>)}
         </select>
-        <select value={show} onChange={e => setShow(e.target.value)} aria-label="Disponibilité">
-          <option value="ok">Obtenables en solo</option>
-          {counts.exclusive > 0 && <option value="exclusive">{STATUS.exclusive.label}</option>}
-          {counts.trade > 0 && <option value="trade">{STATUS.trade.label}</option>}
-          {counts.unavailable > 0 && <option value="unavailable">{STATUS.unavailable.label}</option>}
-          <option value="all">Tout le Pokédex</option>
-        </select>
         <label className="check">
           <input type="checkbox" checked={finalOnly} onChange={e => setFinalOnly(e.target.checked)} />
-          Stades finaux uniquement
+          Seulement les stades finaux
         </label>
       </div>
+      <fieldset className="status-filters">
+        <legend>Afficher</legend>
+        {STATUS_ORDER.filter(st => st === "ok" || counts[st] > 0).map(st => (
+          <label key={st} className={`check status-check sc-${st}`}>
+            <input type="checkbox" checked={!!shown[st]} onChange={() => toggleStatus(st)} />
+            {st === "exclusive" && game.counterpart ? `Exclusifs à ${game.counterpart}` : FILTER_LABEL[st]}
+            <span className="muted">({counts[st]})</span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="status-filters">
+        <legend>Inclure</legend>
+        {[["legendary", "Légendaires"], ["mythical", "Fabuleux"], ...(game.megas ? [["mega", "Méga-Évolutions"]] : [])]
+          .filter(([k]) => counts[k] > 0)
+          .map(([k, label]) => (
+            <label key={k} className="check">
+              <input type="checkbox" checked={!!shown[k]} onChange={() => toggleStatus(k)} />
+              {label} <span className="muted">({counts[k]})</span>
+            </label>
+          ))}
+      </fieldset>
 
       <ul className="dex-list">
         {list.map(p => {
           const isOpen = open === p.id;
-          const disabled = p.status !== "ok" || inTeam.has(p.id) || teamFull;
+          const disabled = inTeam.has(p.id) || teamFull;
           return (
             <li key={p.id} className={`dex-row st-row-${p.status}`}>
               <span className="dex-num">{p.dex ? String(p.dex).padStart(3, "0") : "—"}</span>
@@ -77,6 +117,8 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
                 <span className="dex-types">{p.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
                 <StatusBadge status={p.status} why={p.why} />
                 {p.legendary && <span className="status-badge st-legend">Légendaire</span>}
+                {p.mythical && <span className="status-badge st-legend">Fabuleux</span>}
+                {p.mega && <span className="status-badge st-mega">Méga</span>}
                 <span className="dex-how">{summary(p)}</span>
                 {isOpen && p.how && p.how.locations.length > 3 && (
                   <span className="dex-how">{p.how.locations.slice(3).map(([pl, m]) => `${pl} (${m})`).join(", ")}</span>

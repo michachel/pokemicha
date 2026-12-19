@@ -37,7 +37,7 @@ export function suggest(team, pool, gen, { allowLegendary = false, limit = 8 } =
   const teamTypes = new Set(members.flatMap(m => m.pokemon.types));
 
   return pool
-    .filter(p => p.status === "ok" && p.final && !taken.has(p.chain) && (allowLegendary || !p.legendary))
+    .filter(p => p.status === "ok" && p.final && !p.mega && !taken.has(p.chain) && (allowLegendary || (!p.legendary && !p.mythical)))
     .map(p => {
       let score = 0;
       const fixes = [], hurts = [];

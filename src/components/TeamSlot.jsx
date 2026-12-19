@@ -1,5 +1,5 @@
 import { artwork } from "../lib/data";
-import { TypeBadge } from "./ui";
+import { TypeBadge, StatusBadge } from "./ui";
 
 export default function TeamSlot({ member, onOpen }) {
   if (!member) {
@@ -16,6 +16,7 @@ export default function TeamSlot({ member, onOpen }) {
     <button className="slot" onClick={onOpen} aria-label={`Modifier ${pokemon.name}`}>
       <img className="slot-sprite" src={artwork(pokemon.id)} alt="" width="96" height="96" />
       <span className="slot-name">{pokemon.name}</span>
+      <StatusBadge status={pokemon.status} why={pokemon.why} />
       <span className="slot-types">{pokemon.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
       {abilityName && <span className="slot-ability">{abilityName}</span>}
       <span className="slot-moves">

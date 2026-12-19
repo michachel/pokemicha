@@ -153,6 +153,7 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .st-exclusive { background: var(--excl); }
 .st-unavailable { background: var(--gone); }
 .st-legend { background: var(--ink); }
+.st-mega { background: linear-gradient(90deg, #e0457b, #f0a030); }
 
 .tabs { display: flex; gap: 4px; margin-top: 32px; border-bottom: 2px solid var(--ink); overflow-x: auto; }
 .tab {
@@ -179,6 +180,12 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .filters input[type="search"] { flex: 1 1 220px; }
 .filters input:focus, .filters select:focus { border-color: var(--ink); }
 .check { display: inline-flex; gap: 6px; align-items: center; font-size: 15px; }
+.status-filters { border: 0; margin: -4px 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.status-filters legend { float: left; font-weight: 600; margin-right: 4px; padding: 0; }
+.status-check { border-left: 4px solid var(--ok); padding-left: 8px; }
+.sc-trade { border-color: var(--trade); }
+.sc-exclusive { border-color: var(--excl); }
+.sc-unavailable { border-color: var(--gone); }
 
 .dex-intro { margin: 0 0 14px; font-size: 17px; }
 .dex-list { list-style: none; margin: 0; padding: 0; }

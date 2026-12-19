@@ -18,7 +18,7 @@ const FILES = [
   "pokemon_forms", "pokemon_dex_numbers", "pokedex_version_groups", "versions", "version_groups",
   "version_group_regions", "encounters", "encounter_slots", "pokemon_evolution", "moves", "move_names",
   "pokemon_moves", "abilities", "ability_names", "pokemon_abilities", "locations", "location_areas",
-  "location_names", "item_names", "pokemon_stats", "pokemon_egg_groups", "move_changelog",
+  "location_names", "item_names", "pokemon_stats", "pokemon_egg_groups", "move_changelog", "pokemon_form_names",
 ];
 
 // ── CSV ────────────────────────────────────────────────────────────────────
@@ -111,6 +111,14 @@ const formIntro = new Map(); // pokemon id -> version group introduced
 for (const f of T.pokemon_forms) {
   const pid = Number(f.pokemon_id);
   if (!formIntro.has(pid)) formIntro.set(pid, Number(f.introduced_in_version_group_id));
+}
+// Méga-Évolutions (et Primo-Résurgences) : pokemon id -> { intro, nameFr }
+const megaForms = new Map();
+const formNameFr = new Map(T.pokemon_form_names.filter(r => r.local_language_id === "5").map(r => [Number(r.pokemon_form_id), r.pokemon_name]));
+for (const f of T.pokemon_forms) {
+  if (f.is_mega === "1" || f.form_identifier === "primal") {
+    megaForms.set(Number(f.pokemon_id), { intro: Number(f.introduced_in_version_group_id), name: formNameFr.get(Number(f.id)) });
+  }
 }
 const REGIONAL = ["alola", "galar", "hisui", "paldea"];
 const suffixOf = p => REGIONAL.find(r => p.identifier.endsWith("-" + r) || p.identifier.includes("-" + r + "-")) ?? null;
@@ -367,7 +375,8 @@ for (const game of GAMES) {
         d: order ? order[1] : null, di: order ? order[0] : 99,
         b: statsFor(p.id),
         ...(abilities.length ? { a: abilities } : {}),
-        ...(sp.legendary || sp.mythical ? { lg: 1 } : {}),
+        ...(sp.legendary ? { lg: 1 } : {}),
+        ...(sp.mythical ? { my: 1 } : {}),
         ...(notFinal.has(sid) ? { nf: 1 } : {}),
         ch: chainBase(sid),
         ...(h ? { h: {
@@ -378,6 +387,23 @@ for (const game of GAMES) {
         } } : {}),
         m: learn,
       });
+    }
+  }
+  // Méga-Évolutions : même disponibilité que le Pokémon de base, avec sa Méga-Gemme.
+  if (game.megas) {
+    for (const base of [...entries]) {
+      if (base.nf) continue;
+      for (const p of pokemonBySpecies.get(base.s) || []) {
+        const mega = megaForms.get(p.id);
+        if (!mega || vgById.get(mega.intro)?.order > vg.order) continue;
+        const abilities = (abilitiesBy.get(p.id) || []).map(a => [Number(a.ability_id), 0]);
+        abilities.forEach(a => usedAbilities.add(a[0]));
+        entries.push({
+          ...base, id: p.id, n: mega.name || `Méga-${base.n}`, t: typesFor(p.id, gen), b: statsFor(p.id),
+          a: abilities, mg: 1,
+          h: base.st === "ok" ? { x: `Méga-Évolution de ${base.n} en combat${p.identifier.endsWith("primal") ? "" : ", avec sa Méga-Gemme"}` } : base.h,
+        });
+      }
     }
   }
   entries.sort((a, b) => a.di - b.di || (a.d ?? 9999) - (b.d ?? 9999) || a.s - b.s || a.id - b.id);
@@ -392,7 +418,7 @@ for (const game of GAMES) {
   gamesIndex.push({
     id: game.id, name: game.name, gen, color: game.color, series: game.series,
     counterpart: game.counterpart?.name ?? null, approx: !!(game.dexFallback || game.approx),
-    breeding: game.breeding, starters: SUPPLEMENTS[game.id]?.starters ?? [], art: game.art,
+    megas: !!game.megas, breeding: game.breeding, starters: SUPPLEMENTS[game.id]?.starters ?? [], art: game.art,
   });
 }
 

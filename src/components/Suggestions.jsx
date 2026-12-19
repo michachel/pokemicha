@@ -17,7 +17,7 @@ export default function Suggestions({ team, pool, gen, teamFull, onAdd }) {
         <p className="analysis-summary">Pokémon obtenables en solo qui couvrent le mieux les faiblesses de ton équipe.</p>
         <label className="check">
           <input type="checkbox" checked={legendary} onChange={e => setLegendary(e.target.checked)} />
-          Inclure les légendaires
+          Inclure les légendaires et fabuleux
         </label>
       </div>
       {!list.length && <p className="muted empty">Rien à suggérer : ton équipe n'a pas de faiblesse marquée.</p>}

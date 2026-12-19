@@ -34,6 +34,8 @@ function expand(p, moves, abilities) {
     stats: p.b,
     bst: p.b.reduce((a, b) => a + b, 0),
     legendary: !!p.lg,
+    mythical: !!p.my,
+    mega: !!p.mg,
     final: !p.nf,
     chain: p.ch,
     abilities: (p.a || []).map(([id, hidden]) => ({ id, name: abilities[id] ?? `#${id}`, hidden: !!hidden })),
