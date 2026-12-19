@@ -7,6 +7,7 @@
   "series": "Génération I",
   "counterpart": "Bleu",
   "approx": false,
+  "megas": false,
   "breeding": false,
   "starters": [
    [
@@ -25,6 +26,7 @@
   "series": "Génération I",
   "counterpart": "Rouge",
   "approx": false,
+  "megas": false,
   "breeding": false,
   "starters": [
    [
@@ -43,6 +45,7 @@
   "series": "Génération I",
   "counterpart": null,
   "approx": false,
+  "megas": false,
   "breeding": false,
   "starters": [],
   "art": 25
@@ -55,6 +58,7 @@
   "series": "Génération II",
   "counterpart": "Argent",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -73,6 +77,7 @@
   "series": "Génération II",
   "counterpart": "Or",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -91,6 +96,7 @@
   "series": "Génération II",
   "counterpart": null,
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -109,6 +115,7 @@
   "series": "Génération III",
   "counterpart": "Saphir",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -127,6 +134,7 @@
   "series": "Génération III",
   "counterpart": "Rubis",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -145,6 +153,7 @@
   "series": "Génération III",
   "counterpart": null,
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -163,6 +172,7 @@
   "series": "Génération III",
   "counterpart": "Vert Feuille",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -181,6 +191,7 @@
   "series": "Génération III",
   "counterpart": "Rouge Feu",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -199,6 +210,7 @@
   "series": "Génération IV",
   "counterpart": "Perle",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -217,6 +229,7 @@
   "series": "Génération IV",
   "counterpart": "Diamant",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -235,6 +248,7 @@
   "series": "Génération IV",
   "counterpart": null,
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -253,6 +267,7 @@
   "series": "Génération IV",
   "counterpart": "Argent SoulSilver",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -271,6 +286,7 @@
   "series": "Génération IV",
   "counterpart": "Or HeartGold",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -289,6 +305,7 @@
   "series": "Génération V",
   "counterpart": "Blanc",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -307,6 +324,7 @@
   "series": "Génération V",
   "counterpart": "Noir",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -325,6 +343,7 @@
   "series": "Génération V",
   "counterpart": "Blanc 2",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -343,6 +362,7 @@
   "series": "Génération V",
   "counterpart": "Noir 2",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -361,6 +381,7 @@
   "series": "Génération VI",
   "counterpart": "Y",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -384,6 +405,7 @@
   "series": "Génération VI",
   "counterpart": "X",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -407,6 +429,7 @@
   "series": "Génération VI",
   "counterpart": "Saphir Alpha",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -425,6 +448,7 @@
   "series": "Génération VI",
   "counterpart": "Rubis Oméga",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -443,6 +467,7 @@
   "series": "Génération VII",
   "counterpart": "Lune",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -461,6 +486,7 @@
   "series": "Génération VII",
   "counterpart": "Soleil",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -479,6 +505,7 @@
   "series": "Génération VII",
   "counterpart": "Ultra-Lune",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -497,6 +524,7 @@
   "series": "Génération VII",
   "counterpart": "Ultra-Soleil",
   "approx": false,
+  "megas": true,
   "breeding": true,
   "starters": [
    [
@@ -515,6 +543,7 @@
   "series": "Génération VII",
   "counterpart": "Let's Go, Évoli",
   "approx": false,
+  "megas": true,
   "breeding": false,
   "starters": [],
   "art": 25
@@ -527,6 +556,7 @@
   "series": "Génération VII",
   "counterpart": "Let's Go, Pikachu",
   "approx": false,
+  "megas": true,
   "breeding": false,
   "starters": [],
   "art": 133
@@ -539,6 +569,7 @@
   "series": "Génération VIII",
   "counterpart": "Bouclier (+ DLC)",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -557,6 +588,7 @@
   "series": "Génération VIII",
   "counterpart": "Épée (+ DLC)",
   "approx": false,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -575,6 +607,7 @@
   "series": "Génération VIII",
   "counterpart": "Perle Scintillante",
   "approx": true,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -593,6 +626,7 @@
   "series": "Génération VIII",
   "counterpart": "Diamant Étincelant",
   "approx": true,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -611,6 +645,7 @@
   "series": "Génération VIII",
   "counterpart": null,
   "approx": true,
+  "megas": false,
   "breeding": false,
   "starters": [
    [
@@ -629,6 +664,7 @@
   "series": "Génération IX",
   "counterpart": "Violet",
   "approx": true,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -647,6 +683,7 @@
   "series": "Génération IX",
   "counterpart": "Écarlate",
   "approx": true,
+  "megas": false,
   "breeding": true,
   "starters": [
    [
@@ -665,6 +702,7 @@
   "series": "Génération IX",
   "counterpart": null,
   "approx": true,
+  "megas": true,
   "breeding": false,
   "starters": [
    [
