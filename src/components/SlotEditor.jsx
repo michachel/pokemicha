@@ -3,7 +3,7 @@ import { artwork } from "../lib/data";
 import { moveCategory, TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, Grade, AccuracyChoice, inkOn } from "./ui";
 import { usePrefs } from "../lib/prefs";
-import { soloRating, levelUpAttacks } from "../lib/rating";
+import { soloRating } from "../lib/rating";
 import { matchup } from "../lib/analysis";
 import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage } from "../lib/team";
 
@@ -246,7 +246,6 @@ export function HowToGet({ pokemon }) {
 
 function SoloInfo({ pokemon, gen }) {
   const rating = soloRating(pokemon, gen);
-  const natural = levelUpAttacks(pokemon, gen);
   return (
     <>
       {rating && (
@@ -258,18 +257,6 @@ function SoloInfo({ pokemon, gen }) {
           </div>
         </>
       )}
-      <h3>Attaques apprises sans CT</h3>
-      {natural.length ? (
-        <ul className="natural">
-          {natural.map(l => (
-            <li key={l.move.id}>
-              <span className="muted">{l.level || 1}</span> {l.move.name}
-              {l.from && <span className="muted"> ({l.from})</span>}
-              {pokemon.types.includes(l.move.type) ? <strong title="Attaque de son type"> ★</strong> : null}
-            </li>
-          ))}
-        </ul>
-      ) : <p className="muted small">Aucune attaque offensive apprise par niveau.</p>}
     </>
   );
 }
