@@ -1,6 +1,7 @@
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
+import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves } from "./team";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
 // où on obtient ce Pokémon). `from` indique sous quelle forme elle s'apprend.
@@ -20,6 +21,9 @@ export function naturalLearnset(pokemon) {
   return out;
 }
 
+// Pour ne pas être bloqué, une attaque avec un défaut dépanne quand même : on la compte un peu moins seulement.
+const softFlaw = m => Math.max(0.85, drawbackFactor(m) * lowAccuracyFactor(m));
+
 // Meilleure attaque de son type apprise par niveau (sans CT) avant le niveau `upTo`.
 export function naturalStab(pokemon, gen, upTo = 50) {
   let best = null;
@@ -28,7 +32,7 @@ export function naturalStab(pokemon, gen, upTo = 50) {
     const m = l.move;
     if (!m.power || moveCategory(m, gen) === "status" || !pokemon.types.includes(m.type)) continue;
     // On compare puissance × la bonne statistique (Hydro-Queue physique avant Hydrocanon spécial pour Léviator).
-    const value = m.power * pokemon.stats[moveCategory(m, gen) === "physical" ? 1 : 3];
+    const value = m.power * pokemon.stats[moveCategory(m, gen) === "physical" ? 1 : 3] * softFlaw(m);
     if (!best || value > best.value || (value === best.value && l.level < best.level)) best = { move: m, level: l.level || 1, from: l.from, value };
   }
   return best;
@@ -41,7 +45,7 @@ export function bestNatural(pokemon, gen, upTo = 50) {
   for (const l of naturalLearnset(pokemon)) {
     const m = l.move;
     if ((l.level || 1) > upTo || !m.power || SKIP.has(m.id) || moveCategory(m, gen) === "status") continue;
-    const score = m.power * (pokemon.types.includes(m.type) ? 1.5 : 1) * Math.min(1, (m.accuracy ?? 100) / 100);
+    const score = m.power * (pokemon.types.includes(m.type) ? 1.5 : 1) * Math.min(1, (m.accuracy ?? 100) / 100) * softFlaw(m);
     if (!best || score > best.score) best = { move: m, level: l.level || 1, score };
   }
   return best;
@@ -120,8 +124,16 @@ export function soloRating(pokemon, gen) {
   else reasons.push(["-", "Aucune attaque de son type sans CT avant le niveau 50 : risque d'être bloqué"]);
   if (best && (!stab || best.move.id !== stab.move.id) && best.score > (stab ? stab.move.power * 1.5 : 0))
     reasons.push(["+", `Mais ${best.move.name} (niv. ${best.level}, puissance ${best.move.power}) sans CT dépanne bien`]);
+  // Si le build proposé doit garder une attaque avec un défaut (Close Combat, Rapace…) faute de mieux,
+  // il s'affaiblit en combattant : petit malus.
+  let m = 0;
+  const flawed = defaultMoves(pokemon, gen).filter(mv => mv.power && (drawbackFactor(mv) < 1 || lowAccuracyFactor(mv) < 1));
+  if (flawed.length) {
+    m = -1;
+    reasons.push(["-", `Doit compter sur ${flawed.map(mv => `${mv.name} (${drawbackNote(mv) ?? "peu précise"})`).join(", ")} faute de mieux : il s'affaiblit en combattant`]);
+  }
   // Sur 13 : disponibilité 3, attaque 3, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
-  const total = a + o + v + r + s + w + n;
+  const total = a + o + v + r + s + w + n + m;
   const grade = total >= 10 ? "A" : total >= 7 ? "B" : total >= 5 ? "C" : "D";
   return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
 }
