@@ -536,11 +536,18 @@ fs.writeFileSync(path.join(OUT, "abilities.json"), JSON.stringify(abilities));
 fs.writeFileSync(path.join(OUT, "games.json"), JSON.stringify(gamesIndex, null, 1));
 
 // « Mon top » : chaque Pokémon rangé dans la génération où il est apparu, avec ses types actuels.
-// [id, nom, types, 1 légendaire / 2 fabuleux / 3 Chimère / 4 Paradoxe, génération, sorte : "" | "mega" | "primal" | "gmax" | "form"]
+// [id, nom, types, 1 légendaire / 2 fabuleux / 3 Chimère / 4 Paradoxe / 5 légendaire mineur, génération, sorte : "" | "mega" | "primal" | "gmax" | "form"]
 // Formes alternatives (Motisma Lavage, Terapagos Téracristal, Superdofin Super…) : génération de leur apparition.
 // Méga-Évolutions et Gigamax : génération de l'espèce (Méga-Dracaufeu avec la 1re génération).
 const TOP_REGIONS = { alola: [7, "Alola"], galar: [8, "Galar"], hisui: [8, "Hisui"], paldea: [9, "Paldea"] };
 const ULTRA_BEASTS = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806]);
+// Légendaires « mineurs » : trios et groupes (oiseaux, chiens, Regi, lacs, épées, Tokos, Trésors du Fléau, Loyaux…),
+// à part des légendaires de jaquette ou d'histoire (Mewtwo, Lugia, Dialga…).
+const SUB_LEGENDARY = new Set([
+  144, 145, 146, 243, 244, 245, 377, 378, 379, 380, 381, 480, 481, 482, 485, 486, 488,
+  638, 639, 640, 641, 642, 645, 772, 773, 785, 786, 787, 788, 891, 892, 894, 895, 896, 897, 905,
+  1001, 1002, 1003, 1004, 1014, 1015, 1016, 1017,
+]);
 // Pokémon Paradoxe (Écarlate / Violet et leurs extensions), y compris ceux classés légendaires.
 const PARADOX = new Set([984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995, 1005, 1006, 1009, 1010, 1020, 1021, 1022, 1023]);
 // Formes sans intérêt pour un classement : variantes de couleur, de taille, de sexe, totems, casquettes de Pikachu…
@@ -558,7 +565,7 @@ for (const p of pokemon.values()) {
   const name = formFr.get(p.id) || (speciesName(p.species) + (reg ? ` (${TOP_REGIONS[reg][1]})` : ""));
   if (top.some(t => t[1] === name) || / Normal$/.test(name)) continue;
   const types = (typesNow.get(p.id) || []).slice().sort((a, b) => a.slot - b.slot).map(r => TYPE_IDS[Number(r.type_id)]);
-  const rank = PARADOX.has(p.species) ? 4 : ULTRA_BEASTS.has(p.species) ? 3 : sp.mythical ? 2 : sp.legendary ? 1 : 0;
+  const rank = PARADOX.has(p.species) ? 4 : ULTRA_BEASTS.has(p.species) ? 3 : sp.mythical ? 2 : SUB_LEGENDARY.has(p.species) ? 5 : sp.legendary ? 1 : 0;
   top.push([p.id, name, types, rank, gen, kind]);
 }
 top.sort((a, b) => a[4] - b[4] || (a[0] > 10000) - (b[0] > 10000) || a[0] - b[0]);

@@ -4,7 +4,7 @@ import { inkOn } from "../components/ui";
 import { genLabel, slotLabel, slotColor } from "../components/MyTop";
 
 const W = 1080, PAD = 48, COLS = 6;
-const SHORT = { legend: "Légendaire" };
+const SHORT = { legend: "Légendaire", sublegend: "Légendaire mineur" };
 const CELL_W = (W - PAD * 2) / COLS, CELL_H = 178;
 const PAPER = "#edf0f4", INK = "#141821", INK2 = "#566072", GOLD = "#b8902a";
 const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif', BODY = '"Barlow", system-ui, sans-serif';

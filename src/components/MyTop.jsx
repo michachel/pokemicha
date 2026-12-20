@@ -15,6 +15,8 @@ export const genLabel = g => (g === 1 ? "1re génération" : `${g}e génération
 // Sections spéciales (une case chacune), en plus des types.
 export const SPECIAL = {
   legend: { label: "Légendaire", color: "#b8902a", test: p => p.rank === 1 && !/mega|primal|gmax/.test(p.kind) },
+  // Trios et groupes : les 3 oiseaux, les 3 chiens, les Regi, les Tokos, les Trésors du Fléau…
+  sublegend: { label: "Légendaire mineur", color: "#8a7a3a", test: p => p.rank === 5 && !/mega|primal|gmax/.test(p.kind) },
   mythical: { label: "Fabuleux", color: "#d0679d", test: p => p.rank === 2 && !/mega|primal|gmax/.test(p.kind) },
   mega: { label: "Méga-Évolution", color: "#7b3fa0", test: p => p.kind === "mega" },
   // Primo-Résurgence : Kyogre et Groudon avec leur Orbe, pas de Méga-Gemme ni de bracelet.
@@ -59,8 +61,10 @@ export default function MyTop({ onLeave }) {
       const next = { ...t };
       for (const g of GENS) {
         const id = t[g]?.legend;
-        if (id != null && byId.get(id)?.rank === 2 && t[g].mythical == null) {
-          next[g] = { ...t[g], mythical: id };
+        // Ancien légendaire devenu fabuleux ou légendaire mineur : on le range dans la bonne case.
+        const to = id == null ? null : byId.get(id)?.rank === 2 ? "mythical" : byId.get(id)?.rank === 5 ? "sublegend" : null;
+        if (to && t[g][to] == null) {
+          next[g] = { ...t[g], [to]: id };
           delete next[g].legend;
           changed = true;
         }
@@ -146,7 +150,7 @@ export default function MyTop({ onLeave }) {
       <header className="mytop-head">
         <button className="link-button" onClick={onLeave}>← Choisir une version</button>
         <h1>Mon top</h1>
-        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ton fabuleux, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax, ta Chimère et ton Paradoxe, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
+        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ton légendaire mineur (trios, chiens…), ton fabuleux, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax, ta Chimère et ton Paradoxe, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
       </header>
 
       <nav className="mytop-gens" aria-label="Génération">
