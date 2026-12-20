@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { sprite } from "../lib/data";
+import { REGIONS } from "../lib/pixelScene";
 
 // Quelques Pokémon animés (sprites pixel art) qui se baladent sur le décor de la page.
 // Le type suit le décor : volcan → Feu, océan → Eau, etc.
@@ -8,6 +9,8 @@ export const SCENE_TYPES = {
   volcano: ["fire"], snow: ["ice"], desert: ["ground"], night: ["dark", "ghost"], cave: ["rock", "ground"],
 };
 const COUNT = 5;
+// Décors où il y a de la mer : les nageurs y vont.
+const SEA = new Set(["ocean", "hoenn", "alola"]);
 // Sprites animés pixel art façon Noir et Blanc (aussi faits pour les générations suivantes).
 const animated = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${id}.gif`;
 
@@ -27,15 +30,17 @@ const hash = str => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 21474
 function lane(p, kind, r, i) {
   if (flies(p) || kind === "sky") return { mode: "fly", top: 6 + r() * 26 };
   if (kind === "night" && p.types.includes("ghost")) return { mode: "fly", top: 10 + r() * 40 };
-  if (kind === "ocean" && swims(p)) return { mode: "swim", top: 50 + r() * 22, jump: i % 2 === 0 };
+  if (SEA.has(kind) && swims(p)) return { mode: "swim", top: 50 + r() * 22, jump: i % 2 === 0 };
   return { mode: "walk", bottom: kind === "ocean" ? 4 + r() * 5 : 2 + r() * 3 };
 }
 
 function choose(pool, favorites, kind, type) {
+  // Décor de région : des Pokémon de cette génération, de tous les types.
+  const region = REGIONS[kind]?.[0];
   const types = kind === "type" ? [type || "normal"] : SCENE_TYPES[kind];
-  if (!types) return [];
-  // Hors de l'océan, pas de poissons qui marchent.
-  const fits = p => p.types.some(t => types.includes(t)) && (kind === "ocean" || !SWIMS.has(p.shape));
+  if (!types && !region) return [];
+  // Hors de la mer, pas de poissons qui marchent.
+  const fits = p => (region ? p.gen === region : p.types.some(t => types.includes(t))) && (SEA.has(kind) || !SWIMS.has(p.shape));
   const r = rng(hash(kind + (type || "")));
   const mine = favorites.filter(fits).slice(0, 3);
   const others = pool.filter(p => p.rank === 0 && !p.kind && fits(p) && !mine.includes(p));
@@ -46,11 +51,11 @@ function choose(pool, favorites, kind, type) {
     }
   };
   const picks = [...mine];
-  if (kind === "ocean") {
+  if (SEA.has(kind)) {
     // Un peu de tout : des nageurs dans l'eau et des Pokémon sur la plage.
     const beach = p => !swims(p) && !flies(p);
-    take(others.filter(swims), 3 - picks.filter(swims).length, picks);
-    take(others.filter(beach), 2 - picks.filter(beach).length, picks);
+    take(others.filter(swims), (kind === "ocean" ? 3 : 1) - picks.filter(swims).length, picks);
+    take(others.filter(beach), (kind === "ocean" ? 2 : 3) - picks.filter(beach).length, picks);
   }
   take(others.filter(p => !picks.includes(p)), COUNT - picks.length, picks);
   return picks.slice(0, COUNT).map((p, i) => {

@@ -1,6 +1,9 @@
 // Fonds à mettre derrière le préféré d'une génération, dessinés au canvas (pas d'image externe).
 // Le même dessin sert sur la page (en image de fond) et dans l'image exportée.
 import { TYPE_COLORS } from "./types";
+import { drawScene, REGIONS, W as SW, H as SH } from "./pixelScene";
+
+export { REGIONS };
 
 export const BACKDROPS = {
   none: "Aucun",
@@ -49,6 +52,7 @@ function dots(ctx, x, y, w, h, n, size, color, seed) {
 // Dessine le fond `kind` dans le rectangle donné. `type` : type principal du Pokémon (pour « Couleur de son type »).
 export function drawBackdrop(ctx, kind, x, y, w, h, type) {
   if (!kind || kind === "none") return;
+  if (REGIONS[kind]) { drawRegion(ctx, kind, x, y, w, h); return; }
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   switch (kind) {
@@ -104,6 +108,18 @@ export function drawBackdrop(ctx, kind, x, y, w, h, type) {
   ctx.restore();
 }
 
+// Décor de région : la première image du décor animé, agrandie sans lissage et recadrée.
+function drawRegion(ctx, kind, x, y, w, h) {
+  const c = document.createElement("canvas");
+  c.width = SW; c.height = SH;
+  drawScene(c.getContext("2d"), kind, 0);
+  const s = Math.max(w / SW, h / SH), sw = w / s, sh = h / s;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, (SW - sw) / 2, SH - sh, sw, sh, x, y, w, h);
+  ctx.restore();
+}
+
 // Version image de fond pour la page (mise en cache).
 const cache = new Map();
 export function backdropURL(kind, type) {
@@ -118,4 +134,4 @@ export function backdropURL(kind, type) {
   return cache.get(key);
 }
 // Fonds sombres : le texte posé dessus passe en blanc.
-export const DARK_BACKDROPS = new Set(["volcano", "night", "cave", "ocean"]);
+export const DARK_BACKDROPS = new Set(["volcano", "night", "cave", "ocean", "unova", "kalos"]);

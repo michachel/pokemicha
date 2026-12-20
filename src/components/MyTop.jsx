@@ -3,7 +3,8 @@ import { sprite, artwork } from "../lib/data";
 import { TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, inkOn } from "./ui";
 import { drawTopImage } from "../lib/topImage";
-import { BACKDROPS, backdropURL } from "../lib/backdrops";
+import { BACKDROPS, REGIONS, backdropURL } from "../lib/backdrops";
+import { regionOfGen } from "../lib/pixelScene";
 import PixelBackground from "./PixelBackground";
 import SceneParade from "./SceneParade";
 import ExportReveal from "./ExportReveal";
@@ -152,8 +153,9 @@ export default function MyTop({ onLeave }) {
   // Fond animé de la page : celui choisi ici, ou par défaut le fond du préféré de la génération affichée.
   const favorites = [...new Set(GENS.flatMap(picksOf))].map(id => byId.get(id)).filter(Boolean);
   const sceneChoice = top[ALL]?.scene || "auto";
-  const genBg = gen === ALL ? top[GENS.find(g => g === byId.get(podium[0])?.gen)]?.bg : mine.bg;
-  const scene = sceneChoice === "auto" ? (genBg && genBg !== "none" ? genBg : "meadow") : sceneChoice;
+  const sceneGen = gen === ALL ? byId.get(podium[0])?.gen : gen;
+  const genBg = top[sceneGen]?.bg;
+  const scene = sceneChoice === "auto" ? (genBg && genBg !== "none" ? genBg : regionOfGen(sceneGen) || "kanto") : sceneChoice;
   const sceneType = (gen === ALL ? byId.get(podium[0]) : best)?.types[0];
   const setScene = v => setTop(t => ({ ...t, [ALL]: { ...(t[ALL] || {}), scene: v } }));
   return (
@@ -166,8 +168,14 @@ export default function MyTop({ onLeave }) {
           <label className="backdrop-choice">
             Fond de la page
             <select value={sceneChoice} onChange={e => setScene(e.target.value)}>
-              <option value="auto">Celui de mon préféré</option>
-              {Object.entries(BACKDROPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <option value="auto">Automatique (fond du préféré, sinon la région)</option>
+              <option value="none">Aucun</option>
+              <optgroup label="Régions">
+                {Object.entries(REGIONS).map(([k, [g, v]]) => <option key={k} value={k}>{v} ({g}G)</option>)}
+              </optgroup>
+              <optgroup label="Décors">
+                {Object.entries(BACKDROPS).filter(([k]) => k !== "none").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </optgroup>
             </select>
           </label>
         </div>
@@ -231,7 +239,13 @@ export default function MyTop({ onLeave }) {
                   <label className="backdrop-choice">
                     Fond
                     <select value={mine.bg || "none"} onChange={e => setTop(t => ({ ...t, [gen]: { ...(t[gen] || {}), bg: e.target.value } }))}>
-                      {Object.entries(BACKDROPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      <option value="none">Aucun</option>
+                      <optgroup label="Régions">
+                        {Object.entries(REGIONS).map(([k, [g, v]]) => <option key={k} value={k}>{v} ({g}G)</option>)}
+                      </optgroup>
+                      <optgroup label="Décors">
+                        {Object.entries(BACKDROPS).filter(([k]) => k !== "none").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      </optgroup>
                     </select>
                   </label>
                 )}
