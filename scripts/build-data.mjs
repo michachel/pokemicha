@@ -8,6 +8,7 @@ import { GAMES, SUPPLEMENTS } from "./games.config.mjs";
 import { loadBosses } from "./bosses.mjs";
 import { badgesFor, PROGRESS, IGNORED_CONDITIONS } from "./progress.mjs";
 import { TM_BADGES } from "./tm-progress.mjs";
+const CASINO_PLACES = new Set(["celadon-city", "goldenrod-city"]);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE = path.join(ROOT, ".cache", "pokeapi-csv");
@@ -105,7 +106,7 @@ const abilityName = namesIn(T.ability_names, "ability_id");
 const species = new Map(T.pokemon_species.map(s => [Number(s.id), {
   id: Number(s.id), identifier: s.identifier, gen: Number(s.generation_id),
   from: num(s.evolves_from_species_id), legendary: s.is_legendary === "1", mythical: s.is_mythical === "1",
-  baby: s.is_baby === "1",
+  baby: s.is_baby === "1", slowGrowth: s.growth_rate_id === "1",
 }]));
 const noEggs = new Set(T.pokemon_egg_groups.filter(e => e.egg_group_id === "15").map(e => Number(e.species_id)));
 
@@ -240,6 +241,8 @@ function obtainable(game, versionIds) {
   const how = new Map(); // pokemon id -> {loc:Set, from, evo, breed}
   const availLevel = new Map(); // pokemon id -> niveau
   const availBadge = new Map(); // pokemon id -> badges nécessaires (jeux où on le sait)
+  // Première rencontre (badges les plus bas) : son niveau et si c'est un lot du casino (jetons à gagner).
+  const firstCatch = new Map(); // pokemon id -> { bd, lv, casino }
   const add = (pid, info) => {
     if (!how.has(pid)) { how.set(pid, { loc: new Map(), ...info }); return true; }
     return false;
@@ -256,6 +259,14 @@ function obtainable(game, versionIds) {
       if (lv && (!availLevel.has(pid) || lv < availLevel.get(pid))) availLevel.set(pid, lv);
       const bd = badgesFor(game.id, locIdent.get(areaLoc.get(Number(e.location_area_id))), encounterSlots.get(Number(e.encounter_slot_id)), conds);
       if (counts && bd != null && (!availBadge.has(pid) || bd < availBadge.get(pid))) availBadge.set(pid, bd);
+      if (counts && bd != null) {
+        const place = locIdent.get(areaLoc.get(Number(e.location_area_id)));
+        // Lots du casino de Céladopole / Doublonville (pas Évoli, cadeau de la même ville).
+        const casino = encounterSlots.get(Number(e.encounter_slot_id)) === 18 && CASINO_PLACES.has(place) && p.species !== 133;
+        const cur = firstCatch.get(pid), lvl = Number(e.max_level) || Number(e.min_level) || null;
+        const better = !cur || bd < cur.bd || (bd === cur.bd && cur.casino && !casino) || (bd === cur.bd && cur.casino === casino && (lvl ?? 0) > (cur.lv ?? 0));
+        if (better) firstCatch.set(pid, { bd, lv: lvl, casino });
+      }
       const loc = locName(areaLoc.get(Number(e.location_area_id)));
       if (loc) {
         const m = how.get(pid).loc;
@@ -343,7 +354,7 @@ function obtainable(game, versionIds) {
       }
     }
   }
-  return { how, tradeBlocked, availLevel, availBadge };
+  return { how, tradeBlocked, availLevel, availBadge, firstCatch };
 }
 
 // ── Adversaires (champions d'arène, Conseil des 4, Maître) ───────────────
@@ -447,6 +458,9 @@ for (const game of GAMES) {
         } } : {}),
         ...(h && mine.availLevel.has(p.id) ? { av: mine.availLevel.get(p.id) } : {}),
         ...(h && mine.availBadge.has(p.id) ? { bd: mine.availBadge.get(p.id) } : {}),
+        ...(h && mine.firstCatch.get(p.id)?.bd === mine.availBadge.get(p.id) && mine.firstCatch.get(p.id)?.lv ? { cl: mine.firstCatch.get(p.id).lv } : {}),
+        ...(h && mine.firstCatch.get(p.id)?.casino && mine.firstCatch.get(p.id).bd === mine.availBadge.get(p.id) ? { cs: 1 } : {}),
+        ...(sp.slowGrowth ? { sg: 1 } : {}),
         ...(h && other && !other.how.has(p.id) ? { vx: 1 } : {}),
         g: sp.gen,
         // Forme apparue dans cette génération (formes d'Alola, de Galar, de Hisui…), hors casquettes de Pikachu.

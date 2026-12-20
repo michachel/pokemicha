@@ -217,7 +217,18 @@ export function soloRating(pokemon, gen) {
     else if (prog.mean < 1) { pr = -1; reasons.push(["-", "En difficulté contre la plupart des champions, même avec les CT disponibles"]); }
     else if (prog.mean < 1.4) { pr = -0.5; reasons.push(["-", "Souvent en difficulté contre les champions"]); }
   }
-  const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr - lateRest;
+  // Ce qui coûte du temps de jeu : casino, retard de niveau à rattraper, courbe d'expérience lente (Minidraco, Lokhlass).
+  let cost = 0;
+  if (first.casino) { cost += 0.5; reasons.push(["-", `Le plus tôt, c'est au casino : il faut gagner beaucoup de jetons`]); }
+  if (badges != null && first.catchLevel) {
+    const teamLevel = Math.min(60, 12 + badges * 6);
+    if (teamLevel - first.catchLevel >= 10) {
+      cost += 0.5;
+      reasons.push(["-", `Arrive au niveau ${first.catchLevel} quand ton équipe est vers le niveau ${teamLevel} : il faut le faire remonter`]);
+    }
+  }
+  if (pokemon.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
+  const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr - lateRest - cost;
   let grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
   if (lateCap && grade === "A") {
     grade = "B";
