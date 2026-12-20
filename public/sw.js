@@ -1,7 +1,7 @@
 // PokéBuilder hors ligne : la page et ses fichiers sont gardés après la première visite.
 // Pages : réseau d'abord (pour avoir la dernière version), sinon la copie gardée.
 // Fichiers du site, données et images : la copie gardée d'abord, mise à jour en arrière-plan.
-const VERSION = "pb-v1";
+const VERSION = "pb-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon-192.png", "./data/games.json"];
 
 self.addEventListener("install", event => {
@@ -31,11 +31,16 @@ self.addEventListener("fetch", event => {
     );
     return;
   }
+  // Les images des autres sites sont toujours demandées en mode CORS : la même copie sert alors
+  // à l'affichage et au dessin de l'image exportée (sinon le dessin reçoit une copie illisible).
+  const cross = url.origin !== self.location.origin;
+  const get = () => (cross ? fetch(new Request(req.url, { mode: "cors", credentials: "omit" })).catch(() => fetch(req)) : fetch(req));
   event.respondWith(
     caches.open(VERSION).then(async cache => {
-      const hit = await cache.match(req);
-      const fresh = fetch(req).then(res => { if (res.ok || res.type === "opaque") cache.put(req, res.clone()); return res; }).catch(() => hit);
-      return hit || fresh;
+      const hit = await cache.match(req.url);
+      const fresh = get().then(res => { if (res.ok) cache.put(req.url, res.clone()); return res; });
+      if (hit) { fresh.catch(() => {}); return hit; }
+      return fresh;
     }),
   );
 });

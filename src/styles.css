@@ -555,7 +555,7 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .best-stage img { width: 200px; height: 200px; }
 
 /* Révélation de l'image exportée */
-.reveal { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d1026; color: #fff; overflow: clip; }
+.reveal { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d1026; color: #fff; overflow: clip; }
 .reveal::backdrop { background: #0d1026; }
 .reveal-podium { position: relative; height: 100%; display: grid; place-items: end center; overflow: hidden; cursor: pointer; }
 .reveal-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); align-items: end; gap: 12px; padding: 0 16px; }
@@ -576,8 +576,8 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 @keyframes step-up { to { opacity: 1; transform: none; } }
 @keyframes hop { 0% { transform: scale(.4); } 70% { transform: scale(1.1); } 100% { transform: scale(1); } }
 @keyframes fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: .9; transform: translateY(105vh) rotate(540deg); } }
-.reveal-image { height: 100%; display: grid; grid-template-rows: 1fr auto auto; gap: 16px; padding: 24px; animation: rise .5s ease-out both; }
-.reveal-image img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.reveal-image { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; overflow: auto; animation: rise .5s ease-out both; }
+.reveal-image img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); flex: 0 1 auto; min-height: 0; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
 .reveal-actions { display: flex; justify-content: center; align-items: center; gap: 20px; color: #fff; }
 .reveal-download { padding: 12px 22px; border: 0; border-radius: 10px; background: #f7c948; color: #141821; font-weight: 800; font-size: 18px; }
 @keyframes rise { from { opacity: 0; transform: translateY(30px) scale(.97); } to { opacity: 1; transform: none; } }
