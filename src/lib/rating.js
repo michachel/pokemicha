@@ -93,11 +93,16 @@ export function soloRating(pokemon, gen) {
     reasons.push([a >= 2 ? "+" : "-", `Obtenable ${label} : dès le niveau ${start} environ${who}`]);
   }
   // L'évolution finale qui arrive vraiment tard (niveau 55 pour Dracolosse) retire un peu.
+  let lateRest = 0, lateCap = false;
   if (first !== pokemon && av != null && (badges != null || start != null)) {
     const wait = waitBeforeEvolving(pokemon, gen);
     const finalLevel = wait ? Math.max(av, wait.level) : av;
     const late = finalLevel > 50 ? 2 : finalLevel > 40 ? 1 : finalLevel > 30 && wait ? 0.5 : 0;
+    // Le malus compte en entier, même s'il s'obtient tard (Draco après 3 badges, Dracolosse au niveau 55).
+    lateRest = Math.max(0, late - a);
     a = Math.max(0, a - late);
+    // Forme finale au niveau 50 ou plus : on joue presque toute l'aventure avec la pré-évolution.
+    if (finalLevel >= 50) lateCap = true;
     const evo = pokemon.how?.evolution;
     if (wait && wait.level > av) {
       reasons.push(["-", `Mieux vaut attendre le niveau ${wait.level} pour le faire évoluer : ${wait.from} apprend alors ${wait.move.name}, que ${pokemon.name} n'apprend pas tout seul`]);
@@ -212,8 +217,12 @@ export function soloRating(pokemon, gen) {
     else if (prog.mean < 1) { pr = -1; reasons.push(["-", "En difficulté contre la plupart des champions, même avec les CT disponibles"]); }
     else if (prog.mean < 1.4) { pr = -0.5; reasons.push(["-", "Souvent en difficulté contre les champions"]); }
   }
-  const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr;
-  const grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
+  const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr - lateRest;
+  let grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
+  if (lateCap && grade === "A") {
+    grade = "B";
+    reasons.push(["-", `Pas plus que B : on passe presque toute l'aventure avec ${first.name}, ${pokemon.name} n'arrive qu'à la fin`]);
+  }
   return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
 }
 
