@@ -7,7 +7,8 @@ import { avoided } from "./team";
 function chainOf(pokemon) {
   const chain = [pokemon];
   let p = pokemon;
-  while (p.how?.evolution && p.prevoRef?.status === "ok") { p = p.prevoRef; chain.unshift(p); }
+  // On remonte toute la famille : Nidorino sauvage existe, mais on peut aussi l'avoir en Nidoran dès le départ.
+  while (p.prevoRef?.status === "ok") { p = p.prevoRef; chain.unshift(p); }
   return chain;
 }
 
@@ -31,21 +32,17 @@ export function movesAt(form, level) {
       if (!out.has(l.move.id)) out.set(l.move.id, l.move);
     }
     const prev = stage.prevoRef;
-    if (!prev || !stage.how?.evolution) break;
+    if (!prev) break;
     cap = Math.min(cap, stage.avail ?? cap);
     stage = prev;
   }
   return [...out.values()];
 }
 
-// Ce que donne un combat contre un champion au niveau de son Pokémon le plus fort.
-export function bossCheck(pokemon, boss, gen) {
-  const level = Math.max(...boss.team.map(f => f.level || 0));
-  const form = formAt(pokemon, level);
-  if (!form) return { boss, level, form: null, verdict: "absent" };
-  const moves = movesAt(form, level).filter(m => moveCategory(m, gen) !== "status");
+// Combat contre l'équipe d'un champion avec cette forme et ces attaques.
+function evaluate(form, moves, boss, gen) {
   const ref = cat => strikeForce(60, form.stats[cat === "physical" ? 1 : 3], 1, 1);
-  let offense = 0, threatened = 0, bestMove = null;
+  let offense = 0, threatened = 0;
   const counts = new Map();
   for (const foe of boss.team) {
     let best = null;
@@ -64,11 +61,34 @@ export function bossCheck(pokemon, boss, gen) {
     if (Math.max(...types.map(t => defensiveMultiplier(t, form.types, gen))) >= 2) threatened++;
   }
   offense /= boss.team.length;
-  bestMove = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const bestMove = [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
   const danger = threatened * 2 >= boss.team.length;
   const verdict = offense >= 1.8 ? (danger ? "risky" : "strong") : offense < 0.9 || (danger && offense < 1.3) ? "hard" : "ok";
-  return { boss, level, form, bestMove, offense, danger, verdict };
+  return { offense, danger, verdict, bestMove };
 }
+
+// Ce que donne un combat contre un champion au niveau de son Pokémon le plus fort ; et la CT qui changerait tout
+// (Tunnel pour Nidoking contre Major Bob).
+export function bossCheck(pokemon, boss, gen) {
+  const level = Math.max(...boss.team.map(f => f.level || 0));
+  const form = formAt(pokemon, level);
+  if (!form) return { boss, level, form: null, verdict: "absent" };
+  const moves = movesAt(form, level).filter(m => moveCategory(m, gen) !== "status");
+  const res = evaluate(form, moves, boss, gen);
+  let tmHelp = null;
+  if (res.verdict !== "strong") {
+    const seen = new Set(moves.map(m => m.id));
+    for (const l of form.learnset) {
+      const m = l.move;
+      if (l.method !== "M" || seen.has(m.id) || !m.power || moveCategory(m, gen) === "status" || avoided(m, form)) continue;
+      seen.add(m.id);
+      const r = evaluate(form, [...moves, m], boss, gen);
+      if (RANK[r.verdict] > RANK[res.verdict] && (!tmHelp || r.offense > tmHelp.offense)) tmHelp = { move: m, ...r };
+    }
+  }
+  return { boss, level, form, ...res, tmHelp };
+}
+const RANK = { hard: 0, risky: 1, ok: 1.5, strong: 2 };
 
 const SCORE = { strong: 3, ok: 2, risky: 1.5, hard: 0 };
 export const VERDICT_FR = { strong: "Facile", ok: "Correct", risky: "Risqué", hard: "Difficile", absent: "Pas encore là" };
@@ -90,7 +110,9 @@ export function progression(pokemon, bosses, gen) {
     const present = items.filter(c => c.verdict !== "absent");
     if (!present.length) return { label, grade: null, items };
     // Absent à un combat de la période : ça compte comme une aide en moins.
-    const avg = items.reduce((s, c) => s + (SCORE[c.verdict] ?? 0.5), 0) / items.length;
+    // Une CT qui règle le combat compte presque autant (un demi-point de moins : il faut l'avoir et la lui donner).
+    const score = c => Math.max(SCORE[c.verdict] ?? 0.5, c.tmHelp ? SCORE[c.tmHelp.verdict] - 0.5 : 0);
+    const avg = items.reduce((s, c) => s + score(c), 0) / items.length;
     const grade = avg >= 2.4 ? "A" : avg >= 1.7 ? "B" : avg >= 1 ? "C" : "D";
     return { label, grade, items };
   });

@@ -180,6 +180,15 @@ export function soloRating(pokemon, gen) {
       }
     }
   }
+  // Move pool : combien de types d'attaques puissantes il peut apprendre (niveau ou CT/CS). Nidoking peut tout
+  // prendre (Séisme, Surf, Tonnerre, Laser Glace, Lance-Flammes…) : il s'adapte à n'importe quelle équipe.
+  const poolTypes = new Set(pokemon.learnset
+    .filter(l => usableLearn(l) && l.move.power >= 70 && moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon))
+    .map(l => l.move.type));
+  const mp = poolTypes.size >= 8 ? 1.5 : poolTypes.size >= 6 ? 0.5 : poolTypes.size <= 2 ? -0.5 : 0;
+  if (mp) reasons.push([mp > 0 ? "+" : "-", mp > 0
+    ? `Grand choix d'attaques : ${poolTypes.size} types d'attaques puissantes possibles (niveau ou CT)`
+    : `Peu de choix d'attaques : ${poolTypes.size} type${poolTypes.size > 1 ? "s" : ""} d'attaques puissantes seulement`]);
   // Variété : combien de types son build touche en super efficace. Raichu n'a presque que de l'Électrik.
   const built = defaultMoves(pokemon, gen).filter(mv => mv.power && moveCategory(mv, gen) !== "status");
   const superTypes = typesOfGen(gen).filter(t => built.some(mv => effectiveness(mv.type, [t], gen) >= 2)).length;
@@ -191,7 +200,10 @@ export function soloRating(pokemon, gen) {
     ? `Attaques variées : super efficace contre ${superTypes} types`
     : `Peu de variété : super efficace contre ${superTypes} types seulement${badTypes ? `, et ${badTypes} types lui résistent` : ""}`]);
   // Sur 13 : disponibilité 3, attaque 4 (celle de ses attaques de son type), total 1, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
-  const total = a + o + v + r + s + w + n + m + vr + st;
+  // Avec un très grand choix de CT, on ne reste pas bloqué même si ses attaques par niveau sont faibles.
+  const nEff = mp >= 1.5 && n < 1 ? 1 : n;
+  if (nEff > n) reasons.push(["+", "Ses CT compensent ses attaques apprises par niveau"]);
+  const total = a + o + v + r + s + w + nEff + m + vr + st + mp;
   const grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
   return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
 }

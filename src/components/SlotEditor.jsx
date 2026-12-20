@@ -323,12 +323,15 @@ function ProgressInfo({ pokemon, bosses, gen }) {
               {c.form ? <>{c.form.name}{c.bestMove ? `, ${c.bestMove.name}` : ", aucune attaque"}</> : <span className="muted">pas encore obtenable</span>}
             </span>
             <span className="pl-verdict">{VERDICT_FR[c.verdict]}</span>
+            {c.tmHelp && (
+              <span className="pl-tm">avec {c.tmHelp.move.name}{tmLabel(c.tmHelp.move.id) ? ` (${tmLabel(c.tmHelp.move.id)})` : ""} : {VERDICT_FR[c.tmHelp.verdict].toLowerCase()}</span>
+            )}
           </li>
         ))}
       </ul>
       <p className="muted small">
         Pour chaque champion : la forme qu'il a à ce niveau et sa meilleure attaque apprise en montant de niveau
-        (sans CT). « Risqué » : il frappe fort mais l'adversaire aussi.
+        (sans CT), puis la CT qui changerait le résultat. « Risqué » : il frappe fort mais l'adversaire aussi.
       </p>
     </>
   );
