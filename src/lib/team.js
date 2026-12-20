@@ -201,28 +201,44 @@ export function defaultMoves(pokemon, gen) {
 }
 
 // Idées : pour chaque type que le jeu d'attaques ne touche pas fort, la meilleure attaque apprise qui le fait.
+// Idées d'attaques : celles qui frappent nettement plus fort (au moins +30 %) des types que les attaques
+// actuelles touchent mal. Casse-Brique contre Normal fait à peine plus que Cascade : ça ne compte pas ;
+// Crocs Givre contre Plante fait plus du double : ça compte. Chaque idée doit apporter quelque chose de nouveau.
+const IDEA_MIN_GAIN = 1.3;
 export function coverageIdeas(pokemon, moves, gen, limit = 5) {
-  const covered = new Set(moves.flatMap(m => (moveCategory(m, gen) === "status" || !m.power ? [] : hitsHard(m.type, gen))));
-  const all = uniqueMoves(pokemon).filter(m => !avoided(m, pokemon) && !moves.some(x => x.id === m.id));
-  const ideas = new Map();
-  for (const m of all) {
-    const value = moveValue(m, pokemon, gen);
-    if (!value) continue;
-    const gain = hitsHard(m.type, gen).filter(t => !covered.has(t));
-    if (!gain.length) continue;
-    const prev = ideas.get(m.type);
-    if (!prev || value > prev.value) ideas.set(m.type, { move: m, gain, value });
+  const types = typesOfGen(gen);
+  const damaging = moves.filter(m => moveValue(m, pokemon, gen) > 0);
+  const force = (m, t) => neutralDamage(m, pokemon, gen) * effectiveness(m.type, [t], gen);
+  const cur = new Map(types.map(t => [t, {
+    force: Math.max(0, ...damaging.map(m => force(m, t))),
+    value: Math.max(0, ...damaging.map(m => expected(m, pokemon, t, gen))),
+  }]));
+  // Une seule candidate par type d'attaque : la plus forte.
+  const best = new Map();
+  for (const m of uniqueMoves(pokemon)) {
+    if (avoided(m, pokemon) || moves.some(x => x.id === m.id)) continue;
+    const v = moveValue(m, pokemon, gen);
+    if (v && (!best.has(m.type) || v > best.get(m.type).v)) best.set(m.type, { m, v });
   }
-  // Chaque idée doit apporter des types que les précédentes ne touchent pas déjà (pas Mâchouille + Ball'Ombre
-  // qui visent tous les deux Spectre et Psy).
-  const sorted = [...ideas.values()].sort((a, b) => b.gain.length * b.value - a.gain.length * a.value);
-  const picked = [], seen = new Set(covered);
-  for (const idea of sorted) {
-    const gain = idea.gain.filter(t => !seen.has(t));
-    if (!gain.length) continue;
-    gain.forEach(t => seen.add(t));
-    picked.push({ ...idea, gain, all: hitsHard(idea.move.type, gen) });
-    if (picked.length >= limit) break;
+  const picked = [];
+  while (picked.length < limit) {
+    let top = null;
+    for (const { m } of best.values()) {
+      if (picked.some(p => p.move.id === m.id)) continue;
+      const gains = [];
+      let score = 0;
+      for (const t of types) {
+        const val = expected(m, pokemon, t, gen), c = cur.get(t);
+        if (effectiveness(m.type, [t], gen) < 1 || val < c.value * IDEA_MIN_GAIN) continue;
+        const weight = effectiveness(t, pokemon.types, gen) >= 2 ? THREAT_WEIGHT : 1;
+        score += (val - c.value) * weight;
+        gains.push({ type: t, from: Math.round(c.force), to: Math.round(force(m, t)) });
+      }
+      if (gains.length && (!top || score > top.score)) top = { move: m, gains: gains.sort((x, y) => y.to / Math.max(1, y.from) - x.to / Math.max(1, x.from)), score };
+    }
+    if (!top) break;
+    picked.push(top);
+    for (const g of top.gains) cur.set(g.type, { force: g.to, value: expected(top.move, pokemon, g.type, gen) });
   }
   return picked;
 }
