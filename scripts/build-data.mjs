@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GAMES, SUPPLEMENTS } from "./games.config.mjs";
 import { loadBosses } from "./bosses.mjs";
-import { badgesFor, PROGRESS } from "./progress.mjs";
+import { badgesFor, PROGRESS, IGNORED_CONDITIONS } from "./progress.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE = path.join(ROOT, ".cache", "pokeapi-csv");
@@ -247,10 +247,12 @@ function obtainable(game, versionIds) {
       const p = pokemon.get(pid);
       if (!p || species.get(p.species).gen > vg.gen) continue;
       add(pid, {});
-      const lv = Number(e.min_level) || null;
+      const conds = encounterConditions.get(Number(e.id)) || [];
+      const counts = !conds.some(c => IGNORED_CONDITIONS.has(c));
+      const lv = counts ? Number(e.min_level) || null : null;
       if (lv && (!availLevel.has(pid) || lv < availLevel.get(pid))) availLevel.set(pid, lv);
-      const bd = badgesFor(game.id, locIdent.get(areaLoc.get(Number(e.location_area_id))), encounterSlots.get(Number(e.encounter_slot_id)), encounterConditions.get(Number(e.id)));
-      if (bd != null && (!availBadge.has(pid) || bd < availBadge.get(pid))) availBadge.set(pid, bd);
+      const bd = badgesFor(game.id, locIdent.get(areaLoc.get(Number(e.location_area_id))), encounterSlots.get(Number(e.encounter_slot_id)), conds);
+      if (counts && bd != null && (!availBadge.has(pid) || bd < availBadge.get(pid))) availBadge.set(pid, bd);
       const loc = locName(areaLoc.get(Number(e.location_area_id)));
       if (loc) {
         const m = how.get(pid).loc;

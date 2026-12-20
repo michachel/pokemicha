@@ -44,7 +44,7 @@ const JOHTO_METHODS = { 2: 1, 3: 4, 4: 9, 5: 4, 6: 3, 7: 2 }; // Canne, Super Ca
 
 const kanto = { places: KANTO, methods: KANTO_METHODS, other: 9 };
 // Sons de Hoenn / Sinnoh (carte d'extension de Lavanville) et essaims (HGSS) : après la Ligue.
-const JOHTO_CONDITIONS = { "radio-hoenn": 9, "radio-sinnoh": 9, "swarm-yes": 9 };
+const JOHTO_CONDITIONS = { "radio-hoenn": 9, "radio-sinnoh": 9, "swarm-yes": 9, "story-progress-zephyr-badge": 1 };
 const johto = { places: JOHTO, methods: JOHTO_METHODS, conditions: JOHTO_CONDITIONS, other: 9 }; // lieux de Kanto : après la Ligue
 
 export const PROGRESS = {
@@ -59,3 +59,6 @@ export function badgesFor(gameId, location, methodId, conditions = []) {
   const place = p.places[location] ?? p.other;
   return Math.max(place, p.methods[methodId] ?? 0, ...conditions.map(c => p.conditions?.[c] ?? 0));
 }
+
+// Rencontres qu'on ne compte pas pour dire « dès quand » : œufs de Primo (mot de passe calculé hors du jeu).
+export const IGNORED_CONDITIONS = new Set(["other-correct-password"]);

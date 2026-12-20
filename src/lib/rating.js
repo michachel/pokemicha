@@ -1,6 +1,6 @@
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
-// Trois critères notés de 0 à 3 : disponibilité, statistiques, attaques apprises sans CT.
-import { moveCategory } from "./types";
+// Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
+import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
 // où on obtient ce Pokémon). `from` indique sous quelle forme elle s'apprend.
@@ -30,6 +30,19 @@ export function naturalStab(pokemon, gen, upTo = 50) {
     // On compare puissance × la bonne statistique (Hydro-Queue physique avant Hydrocanon spécial pour Léviator).
     const value = m.power * pokemon.stats[moveCategory(m, gen) === "physical" ? 1 : 3];
     if (!best || value > best.value || (value === best.value && l.level < best.level)) best = { move: m, level: l.level || 1, from: l.from, value };
+  }
+  return best;
+}
+
+// Meilleure attaque offensive apprise sans CT avant le niveau `upTo` (puissance × 1,5 si de son type).
+const SKIP = new Set([63, 76, 120, 153, 416, 307, 308, 338, 459, 13, 130, 143]); // recharge, chargement, auto-K.O.
+export function bestNatural(pokemon, gen, upTo = 50) {
+  let best = null;
+  for (const l of naturalLearnset(pokemon)) {
+    const m = l.move;
+    if ((l.level || 1) > upTo || !m.power || SKIP.has(m.id) || moveCategory(m, gen) === "status") continue;
+    const score = m.power * (pokemon.types.includes(m.type) ? 1.5 : 1) * Math.min(1, (m.accuracy ?? 100) / 100);
+    if (!best || score > best.score) best = { move: m, level: l.level || 1, score };
   }
   return best;
 }
@@ -76,18 +89,40 @@ export function soloRating(pokemon, gen) {
     a = Math.max(0, a - late);
     reasons.push([late ? "-" : "+", `Atteint sa forme finale au niveau ${av}${late ? ", c'est tard" : ", sans problème"}`]);
   }
-  // Statistiques
+  // Statistiques : ce qui compte en solo, c'est frapper fort, frapper en premier et encaisser.
+  const [hp, atk, def, spa, spd, spe] = pokemon.stats;
+  const off = Math.max(atk, spa);
+  const o = off >= 110 ? 3 : off >= 90 ? 2 : off >= 75 ? 1 : 0;
+  reasons.push([o >= 2 ? "+" : "-", `${["Attaque faible", "Attaque moyenne", "Bonne attaque", "Très forte attaque"][o]} (${off} en ${atk >= spa ? "Attaque" : "Attaque Spéciale"})`]);
+  const v = spe >= 95 ? 2 : spe >= 70 ? 1 : spe >= 50 ? 0 : -1;
+  reasons.push([v >= 1 ? "+" : "-", `${["Très lent", "Plutôt lent", "Vitesse correcte", "Rapide"][v + 1]} (Vitesse ${spe})${v < 1 ? " : il prendra souvent le premier coup" : ""}`]);
+  const bulk = hp + def + spd;
+  const r = bulk >= 280 ? 1 : 0;
+  if (r) reasons.push(["+", `Encaisse bien (PV + Défenses = ${bulk})`]);
   const bst = pokemon.bst;
-  const s = bst >= 520 ? 3 : bst >= 470 ? 2 : bst >= 400 ? 1 : 0;
-  reasons.push([s >= 2 ? "+" : "-", `Statistiques ${["faibles", "moyennes", "bonnes", "excellentes"][s]} (total ${bst})`]);
-  // Attaques naturelles
+  const s = bst >= 520 ? 2 : bst >= 450 ? 1 : 0;
+  reasons.push([s >= 1 ? "+" : "-", `Statistiques ${["faibles", "correctes", "excellentes"][s]} (total ${bst})`]);
+  // Faiblesses (une double faiblesse ×4 compte pour deux).
+  let weak = 0, quad = [];
+  for (const t of typesOfGen(gen)) {
+    const e = effectiveness(t, pokemon.types, gen);
+    if (e >= 4) { weak += 2; quad.push(TYPE_FR[t]); } else if (e >= 2) weak += 1;
+  }
+  const w = weak <= 2 ? 1 : weak >= 5 ? -1 : 0;
+  if (w) reasons.push([w > 0 ? "+" : "-", w > 0 ? "Peu de faiblesses" : `Beaucoup de faiblesses${quad.length ? ` (dont ×4 contre ${quad.join(", ")})` : ""}`]);
+  // Attaques naturelles : la meilleure attaque apprise sans CT (×1,5 si elle est de son type),
+  // pour ne pas se retrouver bloqué sans CT. Mania (90) compte pour Nidoking même si elle n'est pas de son type.
   const stab = naturalStab(pokemon, gen);
-  const n = !stab ? 0 : stab.move.power >= 80 ? 3 : stab.move.power >= 60 ? 2 : 1;
-  reasons.push(stab
-    ? [n >= 2 ? "+" : "-", `Sans CT : ${stab.move.name} (niv. ${stab.level}${stab.from ? ` en tant que ${stab.from}` : ""}, puissance ${stab.move.power})${n < 2 ? ", un peu juste" : ""}`]
-    : ["-", "Aucune attaque de son type sans CT avant le niveau 50 : risque d'être bloqué"]);
-  const total = a + s + n;
-  const grade = total >= 7 ? "A" : total >= 5 ? "B" : total >= 3 ? "C" : "D";
+  const best = bestNatural(pokemon, gen);
+  const bp = best ? best.score : 0;
+  const n = bp >= 110 ? 2 : bp >= 75 ? 1 : 0;
+  if (stab) reasons.push([stab.move.power >= 60 ? "+" : "-", `Sans CT : ${stab.move.name} (niv. ${stab.level}${stab.from ? ` en tant que ${stab.from}` : ""}, puissance ${stab.move.power})${stab.move.power < 60 ? ", un peu juste" : ""}`]);
+  else reasons.push(["-", "Aucune attaque de son type sans CT avant le niveau 50 : risque d'être bloqué"]);
+  if (best && (!stab || best.move.id !== stab.move.id) && best.score > (stab ? stab.move.power * 1.5 : 0))
+    reasons.push(["+", `Mais ${best.move.name} (niv. ${best.level}, puissance ${best.move.power}) sans CT dépanne bien`]);
+  // Sur 13 : disponibilité 3, attaque 3, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
+  const total = a + o + v + r + s + w + n;
+  const grade = total >= 10 ? "A" : total >= 7 ? "B" : total >= 5 ? "C" : "D";
   return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
 }
 
