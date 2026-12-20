@@ -14,7 +14,8 @@ export const genLabel = g => (g === 1 ? "1re génération" : `${g}e génération
 
 // Sections spéciales (une case chacune), en plus des types.
 export const SPECIAL = {
-  legend: { label: "Légendaire ou fabuleux", color: "#b8902a", test: p => (p.rank === 1 || p.rank === 2) && !/mega|primal|gmax/.test(p.kind) },
+  legend: { label: "Légendaire", color: "#b8902a", test: p => p.rank === 1 && !/mega|primal|gmax/.test(p.kind) },
+  mythical: { label: "Fabuleux", color: "#d0679d", test: p => p.rank === 2 && !/mega|primal|gmax/.test(p.kind) },
   mega: { label: "Méga-Évolution", color: "#7b3fa0", test: p => p.kind === "mega" },
   // Primo-Résurgence : Kyogre et Groudon avec leur Orbe, pas de Méga-Gemme ni de bracelet.
   primal: { label: "Primo-Résurgence", color: "#1d7a74", test: p => p.kind === "primal" },
@@ -49,6 +50,23 @@ export default function MyTop({ onLeave }) {
   useEffect(() => { document.title = "Mon top · PokéBuilder"; }, []);
 
   const byId = useMemo(() => new Map((all || []).map(p => [p.id, p])), [all]);
+  // Ancien choix « Légendaire ou fabuleux » qui est un fabuleux (Mew…) : il passe dans la case Fabuleux.
+  useEffect(() => {
+    if (!all) return;
+    setTop(t => {
+      let changed = false;
+      const next = { ...t };
+      for (const g of GENS) {
+        const id = t[g]?.legend;
+        if (id != null && byId.get(id)?.rank === 2 && t[g].mythical == null) {
+          next[g] = { ...t[g], mythical: id };
+          delete next[g].legend;
+          changed = true;
+        }
+      }
+      return changed ? next : t;
+    });
+  }, [all, byId]);
   const slotsOf = useMemo(() => {
     const out = {};
     for (const g of GENS) {
@@ -124,7 +142,7 @@ export default function MyTop({ onLeave }) {
       <header className="mytop-head">
         <button className="link-button" onClick={onLeave}>← Choisir une version</button>
         <h1>Mon top</h1>
-        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax et ta Chimère, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
+        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ton fabuleux, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax et ta Chimère, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
       </header>
 
       <nav className="mytop-gens" aria-label="Génération">
