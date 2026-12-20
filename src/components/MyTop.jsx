@@ -5,6 +5,7 @@ import { TypeBadge, inkOn } from "./ui";
 import { drawTopImage } from "../lib/topImage";
 import { BACKDROPS, backdropURL } from "../lib/backdrops";
 import PixelBackground from "./PixelBackground";
+import SceneParade from "./SceneParade";
 import ExportReveal from "./ExportReveal";
 
 // « Mon top » : pour chaque génération, son préféré par type, son légendaire, sa Méga-Évolution, son Gigamax,
@@ -149,6 +150,7 @@ export default function MyTop({ onLeave }) {
   const best = byId.get(mine.best);
   const picked = gen === ALL ? 0 : picksOf(gen).length;
   // Fond animé de la page : celui choisi ici, ou par défaut le fond du préféré de la génération affichée.
+  const favorites = [...new Set(GENS.flatMap(picksOf))].map(id => byId.get(id)).filter(Boolean);
   const sceneChoice = top[ALL]?.scene || "auto";
   const genBg = gen === ALL ? top[GENS.find(g => g === byId.get(podium[0])?.gen)]?.bg : mine.bg;
   const scene = sceneChoice === "auto" ? (genBg && genBg !== "none" ? genBg : "meadow") : sceneChoice;
@@ -157,6 +159,7 @@ export default function MyTop({ onLeave }) {
   return (
     <div className={`mytop${scene !== "none" ? " with-scene" : ""}`}>
       {scene !== "none" && <PixelBackground kind={scene} type={sceneType} />}
+      {scene !== "none" && <SceneParade kind={scene} type={sceneType} pool={all} favorites={favorites} />}
       <header className="mytop-head">
         <div className="mytop-topbar">
           <button className="link-button" onClick={onLeave}>← Choisir une version</button>

@@ -592,3 +592,15 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .mytop.with-scene .mytop-head,
 .mytop.with-scene .podium-page { padding: 20px 24px; border-radius: 16px; background: rgba(255, 255, 255, .9); box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
 .mytop.with-scene .mytop-gens { padding: 4px 0 8px; }
+.parade { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.parade-mon { position: absolute; left: 0; animation: cross-left linear infinite; }
+.parade-mon.to-right { animation-name: cross-right; }
+.parade-mon.to-right img { transform: scaleX(-1); }
+.parade-mon img { display: block; image-rendering: pixelated; max-width: none; }
+.parade-mon.fly img, .parade-mon.swim img { animation: bob 2.4s ease-in-out infinite; }
+.parade-mon.to-right.fly img, .parade-mon.to-right.swim img { animation-name: bob-flip; }
+@keyframes cross-left { from { transform: translateX(calc(100vw + 40px)); } to { transform: translateX(-260px); } }
+@keyframes cross-right { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 40px)); } }
+@keyframes bob { 50% { transform: translateY(-12px); } }
+@keyframes bob-flip { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) { .parade-mon, .parade-mon img { animation: none !important; } }
