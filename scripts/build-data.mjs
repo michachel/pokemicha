@@ -535,21 +535,29 @@ fs.writeFileSync(path.join(OUT, "moves.json"), JSON.stringify(moves));
 fs.writeFileSync(path.join(OUT, "abilities.json"), JSON.stringify(abilities));
 fs.writeFileSync(path.join(OUT, "games.json"), JSON.stringify(gamesIndex, null, 1));
 
-// « Mon top » : chaque Pokémon rangé dans la génération où il est apparu (formes régionales comprises),
-// avec ses types actuels. [id, nom, types, 1 légendaire / 2 fabuleux, génération]
+// « Mon top » : chaque Pokémon rangé dans la génération où il est apparu, avec ses types actuels.
+// [id, nom, types, 1 légendaire / 2 fabuleux / 3 Chimère, génération, sorte : "" | "mega" | "gmax" | "form"]
+// Formes alternatives (Motisma Lavage, Terapagos Téracristal, Superdofin Super…) : génération de leur apparition.
+// Méga-Évolutions et Gigamax : génération de l'espèce (Méga-Dracaufeu avec la 1re génération).
 const TOP_REGIONS = { alola: [7, "Alola"], galar: [8, "Galar"], hisui: [8, "Hisui"], paldea: [9, "Paldea"] };
+const ULTRA_BEASTS = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806]);
+// Formes sans intérêt pour un classement : variantes de couleur, de taille, de sexe, totems, casquettes de Pikachu…
+const SKIP_FORM = /-totem|-cap$|-cosplay|-rock-star|-belle|-pop-star|-phd|-libre|-starter|power-construct|battle-bond|-busted|minior-|pumpkaboo-|gourgeist-|-build$|-mode$|cramorant-|magearna-original$|-plumage|maushold-|dudunsparce-|-female$|morpeko-hangry/;
+const formFr = new Map();
+for (const f of T.pokemon_forms) if (!formFr.has(Number(f.pokemon_id))) formFr.set(Number(f.pokemon_id), formNameFr.get(Number(f.id)));
 const top = [];
 for (const p of pokemon.values()) {
   const sp = species.get(p.species);
   if (!sp) continue;
   const reg = Object.keys(TOP_REGIONS).find(k => p.identifier.endsWith(`-${k}`) || p.identifier.includes(`-${k}-`));
-  if (!p.isDefault && !reg) continue;
-  if (reg && p.species === 25) continue; // casquettes de Pikachu
-  // Une seule forme régionale par espèce et par région (Tauros de Paldea a trois races : on garde la première).
-  const name = speciesName(p.species) + (reg ? ` (${TOP_REGIONS[reg][1]})` : "");
-  if (top.some(t => t[1] === name)) continue;
+  const kind = p.isDefault ? "" : /-gmax|eternamax/.test(p.identifier) ? "gmax" : megaForms.has(p.id) || /-mega/.test(p.identifier) ? "mega" : "form";
+  if (kind === "form" && (SKIP_FORM.test(p.identifier) || p.species === 25)) continue;
+  const gen = kind === "form" ? (reg ? TOP_REGIONS[reg][0] : vgById.get(formIntro.get(p.id))?.gen ?? sp.gen) : sp.gen;
+  const name = formFr.get(p.id) || (speciesName(p.species) + (reg ? ` (${TOP_REGIONS[reg][1]})` : ""));
+  if (top.some(t => t[1] === name) || / Normal$/.test(name)) continue;
   const types = (typesNow.get(p.id) || []).slice().sort((a, b) => a.slot - b.slot).map(r => TYPE_IDS[Number(r.type_id)]);
-  top.push([p.id, name, types, sp.mythical ? 2 : sp.legendary ? 1 : 0, reg ? TOP_REGIONS[reg][0] : sp.gen]);
+  const rank = ULTRA_BEASTS.has(p.species) ? 3 : sp.mythical ? 2 : sp.legendary ? 1 : 0;
+  top.push([p.id, name, types, rank, gen, kind]);
 }
 top.sort((a, b) => a[4] - b[4] || (a[0] > 10000) - (b[0] > 10000) || a[0] - b[0]);
 fs.writeFileSync(path.join(OUT, "top.json"), JSON.stringify(top));

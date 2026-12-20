@@ -2,14 +2,28 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { sprite, artwork } from "../lib/data";
 import { TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, inkOn } from "./ui";
+import { drawTopImage } from "../lib/topImage";
 
-// « Mon top » : son Pokémon préféré par type, son légendaire et son préféré de tous, pour chaque génération.
-// Les choix restent dans ce navigateur.
+// « Mon top » : pour chaque génération, son préféré par type, son légendaire, sa Méga-Évolution, son Gigamax,
+// sa Chimère, puis son préféré de la génération ; et un podium toutes générations. Les choix restent dans ce navigateur.
 const KEY = "pokebuilder:top";
 const GENS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const TYPES = Object.keys(TYPE_FR);
-const LEGEND = "legend";
-const genLabel = g => (g === 1 ? "1re génération" : `${g}e génération`);
+const ALL = "all";
+export const genLabel = g => (g === 1 ? "1re génération" : `${g}e génération`);
+
+// Sections spéciales (une case chacune), en plus des types.
+export const SPECIAL = {
+  legend: { label: "Légendaire ou fabuleux", color: "#b8902a", test: p => (p.rank === 1 || p.rank === 2) && !/mega|gmax/.test(p.kind) },
+  mega: { label: "Méga-Évolution", color: "#7b3fa0", test: p => p.kind === "mega" },
+  gmax: { label: "Gigamax", color: "#c0264a", test: p => p.kind === "gmax" },
+  ub: { label: "Chimère", color: "#2b5fa8", test: p => p.rank === 3 && !/mega|gmax/.test(p.kind) },
+};
+// Candidats d'un type : ni légendaire, ni Chimère, ni Méga, ni Gigamax (ils ont leur propre case).
+const inType = (p, t) => p.rank === 0 && (p.kind === "" || p.kind === "form") && p.types.includes(t);
+export const slotLabel = s => SPECIAL[s]?.label ?? TYPE_FR[s];
+export const slotColor = s => SPECIAL[s]?.color ?? TYPE_COLORS[s];
+const PLACES = ["1er", "2e", "3e"];
 
 function loadTop() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -20,44 +34,95 @@ export default function MyTop({ onLeave }) {
   const [error, setError] = useState(null);
   const [top, setTop] = useState(loadTop);
   const [gen, setGen] = useState(1);
-  const [picking, setPicking] = useState(null); // un type, LEGEND ou "best"
+  const [picking, setPicking] = useState(null); // un type, une section spéciale, "best" ou "podium:0..2"
+  const [imageState, setImageState] = useState(null);
 
   useEffect(() => {
     fetch((import.meta.env?.BASE_URL ?? "/") + "data/top.json")
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(rows => setAll(rows.map(([id, name, types, rank, g]) => ({ id, name, types, legendary: rank > 0, mythical: rank === 2, gen: g }))))
+      .then(rows => setAll(rows.map(([id, name, types, rank, g, kind]) => ({ id, name, types, rank, gen: g, kind: kind || "" }))))
       .catch(e => setError(String(e.message || e)));
   }, []);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(top)); } catch { /* stockage bloqué */ } }, [top]);
   useEffect(() => { document.title = "Mon top · PokéBuilder"; }, []);
 
   const byId = useMemo(() => new Map((all || []).map(p => [p.id, p])), [all]);
-  const ofGen = useMemo(() => (all || []).filter(p => p.gen === gen), [all, gen]);
-  // Types présents dans la génération (hors légendaires) : pas de case vide sans candidat.
-  const slots = useMemo(() => TYPES.filter(t => ofGen.some(p => !p.legendary && p.types.includes(t))), [ofGen]);
-  const mine = top[gen] || {};
-  const set = (slot, id) => setTop(t => {
+  const slotsOf = useMemo(() => {
+    const out = {};
+    for (const g of GENS) {
+      const list = (all || []).filter(p => p.gen === g);
+      out[g] = {
+        list,
+        slots: [
+          ...TYPES.filter(t => list.some(p => inType(p, t))),
+          ...Object.keys(SPECIAL).filter(k => list.some(SPECIAL[k].test)),
+        ],
+      };
+    }
+    return out;
+  }, [all]);
+
+  const picksOf = g => Object.entries(top[g] || {}).filter(([k]) => k !== "best").map(([, v]) => v);
+  const allPicks = [...new Set(GENS.flatMap(picksOf))];
+  const podium = top[ALL]?.podium || [];
+
+  const setGenSlot = (slot, id) => setTop(t => {
     const g = { ...(t[gen] || {}), [slot]: id };
     if (id == null) delete g[slot];
-    // Le préféré de tous doit rester un des favoris choisis.
     const picks = Object.entries(g).filter(([k]) => k !== "best").map(([, v]) => v);
     if (g.best != null && !picks.includes(g.best)) delete g.best;
     return { ...t, [gen]: g };
   });
+  const setPodium = (i, id) => setTop(t => {
+    const p = [...(t[ALL]?.podium || [])];
+    // Un même Pokémon ne peut pas être à deux places.
+    for (let j = 0; j < 3; j++) if (p[j] === id) p[j] = null;
+    p[i] = id;
+    return { ...t, [ALL]: { podium: p } };
+  });
 
-  const candidates = picking === LEGEND ? ofGen.filter(p => p.legendary)
-    : picking === "best" ? [...new Set(Object.entries(mine).filter(([k]) => k !== "best").map(([, v]) => v))].map(id => byId.get(id)).filter(Boolean)
-    : picking ? ofGen.filter(p => !p.legendary && p.types.includes(picking)) : [];
-  const picked = Object.entries(mine).filter(([k]) => k !== "best").length;
-  const best = byId.get(mine.best);
+  let candidates = [], title = "", current = null, onPick = null, onClear = null;
+  if (picking?.startsWith("podium:")) {
+    const i = Number(picking.slice(7));
+    candidates = allPicks.map(id => byId.get(id)).filter(Boolean);
+    title = `Mon podium, ${PLACES[i]} place`;
+    current = podium[i];
+    onPick = id => setPodium(i, id);
+    onClear = current != null ? () => setPodium(i, null) : null;
+  } else if (picking) {
+    const { list } = slotsOf[gen];
+    const mineNow = top[gen] || {};
+    candidates = picking === "best" ? [...new Set(picksOf(gen))].map(id => byId.get(id)).filter(Boolean)
+      : SPECIAL[picking] ? list.filter(SPECIAL[picking].test) : list.filter(p => inType(p, picking));
+    title = picking === "best" ? `Mon préféré de la ${genLabel(gen)}` : `${slotLabel(picking)}, ${genLabel(gen)}`;
+    current = mineNow[picking];
+    onPick = id => setGenSlot(picking, id);
+    onClear = current != null ? () => setGenSlot(picking, null) : null;
+  }
+
+  const makeImage = async () => {
+    setImageState("busy");
+    try {
+      const url = await drawTopImage({ top, byId, gens: GENS.map(g => ({ gen: g, slots: slotsOf[g].slots })), podium });
+      const a = document.createElement("a");
+      a.href = url; a.download = "mon-top-pokemon.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setImageState("done");
+    } catch (e) {
+      setImageState(`L'image n'a pas pu être créée (${e.message}). Réessaie.`);
+    }
+  };
 
   if (error) return <p className="page-message">La liste des Pokémon n'a pas pu être chargée ({error}). Recharge la page.</p>;
+  const mine = gen === ALL ? {} : top[gen] || {};
+  const best = byId.get(mine.best);
+  const picked = gen === ALL ? 0 : picksOf(gen).length;
   return (
     <div className="mytop">
       <header className="mytop-head">
         <button className="link-button" onClick={onLeave}>← Choisir une version</button>
         <h1>Mon top</h1>
-        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire ou fabuleux, puis ton préféré parmi tous ces favoris.</p>
+        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ta Méga-Évolution, ton Gigamax et ta Chimère, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
       </header>
 
       <nav className="mytop-gens" aria-label="Génération">
@@ -65,14 +130,42 @@ export default function MyTop({ onLeave }) {
           const champ = byId.get(top[g]?.best);
           return (
             <button key={g} className={`gen-tab${g === gen ? " on" : ""}`} aria-pressed={g === gen} onClick={() => setGen(g)}>
-              {champ ? <img src={sprite(champ.id)} alt="" width="48" height="48" /> : <span className="gen-num">{g}</span>}
+              {champ ? <Sprite p={champ} size={48} /> : <span className="gen-num">{g}</span>}
               <span>{genLabel(g)}</span>
             </button>
           );
         })}
+        <button className={`gen-tab podium-tab${gen === ALL ? " on" : ""}`} aria-pressed={gen === ALL} onClick={() => setGen(ALL)}>
+          <span className="gen-num">★</span><span>Podium</span>
+        </button>
       </nav>
 
-      {!all ? <p className="page-message">Chargement…</p> : (
+      {!all ? <p className="page-message">Chargement…</p> : gen === ALL ? (
+        <section className="podium-page">
+          <h2>Mon podium, toutes générations</h2>
+          <p className="muted">{allPicks.length ? `À choisir parmi tes ${allPicks.length} favoris.` : "Choisis d'abord des favoris dans les générations."}</p>
+          <div className="podium">
+            {[1, 0, 2].map(i => {
+              const p = byId.get(podium[i]);
+              return (
+                <button key={i} className={`podium-step step-${i + 1}`} disabled={!allPicks.length} onClick={() => setPicking(`podium:${i}`)}>
+                  {p ? <img src={artwork(p.id)} alt="" width="160" height="160" onError={e => { e.currentTarget.src = sprite(p.id); }} /> : <span className="top-slot-empty">+</span>}
+                  <span className="podium-name">{p ? p.name : "Choisir"}</span>
+                  <span className="podium-place">{PLACES[i]}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="image-export">
+            <button className="ghost-button" onClick={makeImage} disabled={!allPicks.length || imageState === "busy"}>
+              {imageState === "busy" ? "Création de l'image…" : "Télécharger l'image de ma sélection"}
+            </button>
+            <span className="muted small">
+              {imageState && imageState !== "busy" && imageState !== "done" ? imageState : "Une image en portrait avec ton podium et tous tes favoris, génération par génération."}
+            </span>
+          </div>
+        </section>
+      ) : (
         <>
           <section className={`mytop-best${best ? " has" : ""}`}>
             <div>
@@ -84,18 +177,18 @@ export default function MyTop({ onLeave }) {
                 {best ? "Changer" : "Choisir mon préféré"}
               </button>
             </div>
-            {best && <img src={artwork(best.id)} alt={best.name} width="200" height="200" />}
+            {best && <img src={artwork(best.id)} alt={best.name} width="200" height="200" onError={e => { e.currentTarget.src = sprite(best.id); }} />}
           </section>
 
           <div className="mytop-grid">
-            {[...slots, LEGEND].map(slot => {
+            {slotsOf[gen].slots.map(slot => {
               const p = byId.get(mine[slot]);
-              const color = slot === LEGEND ? "#b8902a" : TYPE_COLORS[slot];
+              const color = slotColor(slot);
               return (
-                <button key={slot} className={`top-slot${p ? " filled" : ""}${mine.best != null && mine.best === mine[slot] ? " champion" : ""}`}
+                <button key={slot} className={`top-slot${p ? " filled" : ""}${SPECIAL[slot] ? " special" : ""}${mine.best != null && mine.best === mine[slot] ? " champion" : ""}`}
                   style={{ "--t": color, "--t-ink": inkOn(color) }} onClick={() => setPicking(slot)}>
-                  <span className="top-slot-label">{slot === LEGEND ? "Légendaire ou fabuleux" : TYPE_FR[slot]}</span>
-                  {p ? <img src={sprite(p.id)} alt="" width="96" height="96" loading="lazy" /> : <span className="top-slot-empty">+</span>}
+                  <span className="top-slot-label">{slotLabel(slot)}</span>
+                  {p ? <Sprite p={p} size={96} /> : <span className="top-slot-empty">+</span>}
                   <span className="top-slot-name">{p ? p.name : "Choisir"}</span>
                 </button>
               );
@@ -105,17 +198,20 @@ export default function MyTop({ onLeave }) {
       )}
 
       {picking && (
-        <Chooser
-          title={picking === "best" ? `Mon préféré de la ${genLabel(gen)}` : picking === LEGEND ? `Légendaire ou fabuleux, ${genLabel(gen)}` : `Type ${TYPE_FR[picking]}, ${genLabel(gen)}`}
-          list={candidates}
-          current={mine[picking]}
-          onPick={id => { set(picking, id); setPicking(null); }}
-          onClear={mine[picking] != null ? () => { set(picking, null); setPicking(null); } : null}
-          onClose={() => setPicking(null)}
-        />
+        <Chooser title={title} list={candidates} current={current}
+          onPick={id => { onPick(id); setPicking(null); }}
+          onClear={onClear && (() => { onClear(); setPicking(null); })}
+          onClose={() => setPicking(null)} />
       )}
     </div>
   );
+}
+
+// Image du Pokémon ; si elle manque (formes très récentes), on affiche son initiale.
+function Sprite({ p, size }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return <span className="sprite-missing" style={{ width: size, height: size }}>{p.name.slice(0, 1)}</span>;
+  return <img src={sprite(p.id)} alt="" width={size} height={size} loading="lazy" onError={() => setBroken(true)} />;
 }
 
 function Chooser({ title, list, current, onPick, onClear, onClose }) {
@@ -135,7 +231,7 @@ function Chooser({ title, list, current, onPick, onClear, onClose }) {
         <div className="chooser-grid">
           {shown.map(p => (
             <button key={p.id} className={`chooser-item${p.id === current ? " on" : ""}`} aria-pressed={p.id === current} onClick={() => onPick(p.id)}>
-              <img src={sprite(p.id)} alt="" width="96" height="96" loading="lazy" />
+              <Sprite p={p} size={96} />
               <span className="chooser-name">{p.name}</span>
               <span className="chooser-types">{p.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
             </button>
