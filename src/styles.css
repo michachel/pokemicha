@@ -584,3 +584,11 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .reveal-image, .reveal-step, .reveal-step img { animation: none; opacity: 1; transform: none; }
 }
+
+/* Fond animé en pixel art de « Mon top » */
+.pixel-bg { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; object-fit: cover; image-rendering: pixelated; }
+.mytop-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.mytop.with-scene .mytop-head { max-width: 760px; }
+.mytop.with-scene .mytop-head,
+.mytop.with-scene .podium-page { padding: 20px 24px; border-radius: 16px; background: rgba(255, 255, 255, .9); box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
+.mytop.with-scene .mytop-gens { padding: 4px 0 8px; }

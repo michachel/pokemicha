@@ -4,6 +4,7 @@ import { TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, inkOn } from "./ui";
 import { drawTopImage } from "../lib/topImage";
 import { BACKDROPS, backdropURL } from "../lib/backdrops";
+import PixelBackground from "./PixelBackground";
 import ExportReveal from "./ExportReveal";
 
 // « Mon top » : pour chaque génération, son préféré par type, son légendaire, sa Méga-Évolution, son Gigamax,
@@ -109,7 +110,7 @@ export default function MyTop({ onLeave }) {
     // Un même Pokémon ne peut pas être à deux places.
     for (let j = 0; j < 3; j++) if (p[j] === id) p[j] = null;
     p[i] = id;
-    return { ...t, [ALL]: { podium: p } };
+    return { ...t, [ALL]: { ...(t[ALL] || {}), podium: p } };
   });
 
   let candidates = [], title = "", current = null, onPick = null, onClear = null;
@@ -147,10 +148,26 @@ export default function MyTop({ onLeave }) {
   const mine = gen === ALL ? {} : top[gen] || {};
   const best = byId.get(mine.best);
   const picked = gen === ALL ? 0 : picksOf(gen).length;
+  // Fond animé de la page : celui choisi ici, ou par défaut le fond du préféré de la génération affichée.
+  const sceneChoice = top[ALL]?.scene || "auto";
+  const genBg = gen === ALL ? top[GENS.find(g => g === byId.get(podium[0])?.gen)]?.bg : mine.bg;
+  const scene = sceneChoice === "auto" ? (genBg && genBg !== "none" ? genBg : "meadow") : sceneChoice;
+  const sceneType = (gen === ALL ? byId.get(podium[0]) : best)?.types[0];
+  const setScene = v => setTop(t => ({ ...t, [ALL]: { ...(t[ALL] || {}), scene: v } }));
   return (
-    <div className="mytop">
+    <div className={`mytop${scene !== "none" ? " with-scene" : ""}`}>
+      {scene !== "none" && <PixelBackground kind={scene} type={sceneType} />}
       <header className="mytop-head">
-        <button className="link-button" onClick={onLeave}>← Choisir une version</button>
+        <div className="mytop-topbar">
+          <button className="link-button" onClick={onLeave}>← Choisir une version</button>
+          <label className="backdrop-choice">
+            Fond de la page
+            <select value={sceneChoice} onChange={e => setScene(e.target.value)}>
+              <option value="auto">Celui de mon préféré</option>
+              {Object.entries(BACKDROPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        </div>
         <h1>Mon top</h1>
         <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ton légendaire mineur (trios, chiens…), ton fabuleux, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax, ta Chimère et ton Paradoxe, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
       </header>
