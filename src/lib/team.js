@@ -53,12 +53,15 @@ const BOOST_SPECIAL = [417, 483, 294, 347, 504, 74, 526];
 // Attaques de statut utiles (sommeil, paralysie, soin…), pour la dernière place si rien de mieux.
 const UTILITY = [147, 79, 86, 261, 105, 355, 135, 208, 235, 234, 236, 92, 73, 78];
 // Façons d'apprendre retenues pour le build par défaut (pas les attaques par reproduction).
-const DEFAULT_METHODS = new Set(["L", "M", "T"]);
+// Règle de Micha : seulement ce qu'on apprend en montant de niveau (avant la fin du jeu) ou par CT/CS ;
+// pas les attaques par reproduction, par tuteur ou apprises tout à la fin.
+export const LATE_LEVEL = 60;
+export const usableLearn = l => l.method === "M" || (l.method === "L" && (l.level || 1) <= LATE_LEVEL);
 
-function uniqueMoves(pokemon, methods = DEFAULT_METHODS) {
+function uniqueMoves(pokemon) {
   const seen = new Map();
   for (const l of pokemon.learnset) {
-    if (methods.has(l.method) && !seen.has(l.move.id)) seen.set(l.move.id, l.move);
+    if (usableLearn(l) && !seen.has(l.move.id)) seen.set(l.move.id, l.move);
   }
   return [...seen.values()];
 }
@@ -187,7 +190,7 @@ export function defaultMoves(pokemon, gen) {
 // Idées : pour chaque type que le jeu d'attaques ne touche pas fort, la meilleure attaque apprise qui le fait.
 export function coverageIdeas(pokemon, moves, gen, limit = 5) {
   const covered = new Set(moves.flatMap(m => (moveCategory(m, gen) === "status" || !m.power ? [] : hitsHard(m.type, gen))));
-  const all = uniqueMoves(pokemon, new Set(["L", "M", "T", "E"])).filter(m => !avoided(m, pokemon) && !moves.some(x => x.id === m.id));
+  const all = uniqueMoves(pokemon).filter(m => !avoided(m, pokemon) && !moves.some(x => x.id === m.id));
   const ideas = new Map();
   for (const m of all) {
     const value = moveValue(m, pokemon, gen);

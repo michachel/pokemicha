@@ -125,7 +125,7 @@ function BestMoves({ member, type, gen, current, onUse }) {
   const list = bestMovesAgainst(member, type, gen, 5);
   return (
     <div className="best-moves">
-      <p><strong>Meilleures attaques de {member.pokemon.name} contre le type {TYPE_FR[type]}</strong> <span className="muted small">(classées en tenant compte de la précision et des attaques qui affaiblissent le lanceur)</span></p>
+      <p><strong>Meilleures attaques de {member.pokemon.name} contre le type {TYPE_FR[type]}</strong> <span className="muted small">(apprises par niveau jusqu’au niveau 60 ou par CT/CS ; classées en tenant compte de la précision et des attaques qui affaiblissent le lanceur)</span></p>
       {!list.length && <p className="muted">Aucune attaque offensive apprise dans ce jeu.</p>}
       <ol>
         {list.map(h => (

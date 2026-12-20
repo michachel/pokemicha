@@ -1,5 +1,5 @@
 import { accuracyFactor } from "./prefs";
-import { avoided, drawbackFactor, lowAccuracyFactor } from "./team";
+import { avoided, drawbackFactor, lowAccuracyFactor, usableLearn } from "./team";
 import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory, strikeForce } from "./types";
 
 // team : [{ pokemon, ability, moves }] (emplacements vides = null)
@@ -107,6 +107,7 @@ const METHOD_FR = { L: "Niv.", M: "CT/CS", T: "Tuteur", E: "Œuf" };
 export function bestMovesAgainst(member, def, gen, n = 5) {
   const byMove = new Map();
   for (const l of member.pokemon.learnset) {
+    if (!usableLearn(l)) continue;
     const label = l.method === "L" ? `Niv. ${l.level || 1}` : METHOD_FR[l.method];
     if (!byMove.has(l.move.id)) byMove.set(l.move.id, { move: l.move, how: [] });
     byMove.get(l.move.id).how.push(label);
