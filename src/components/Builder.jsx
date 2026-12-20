@@ -25,6 +25,7 @@ export default function Builder({ game, share, onLeave }) {
   const [team, setTeam] = useState(EMPTY_TEAM);
   const [ready, setReady] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [preview, setPreview] = useState(null); // fiche d'un Pokémon du Pokédex, sans l'ajouter
   const [tab, setTab] = useState("dex");
   const [copied, setCopied] = useState(false);
   const prefs = usePrefs();
@@ -52,6 +53,14 @@ export default function Builder({ game, share, onLeave }) {
     setTeam(next);
     return true;
   }
+  function addMember(member) {
+    const slot = team.findIndex(m => !m);
+    if (slot === -1) return;
+    const next = [...team];
+    next[slot] = member;
+    setTeam(next);
+  }
+  const openPreview = pokemon => setPreview({ pokemon, ability: pokemon.abilities[0]?.id ?? null, moves: defaultMoves(pokemon, game.gen) });
   function updateSlot(i, member) {
     const next = [...team];
     next[i] = member;
@@ -125,7 +134,7 @@ export default function Builder({ game, share, onLeave }) {
           </nav>
 
           <section className="panel">
-            {tab === "dex" && <DexBrowser game={game} pokemon={data.pokemon} inTeam={inTeam} teamFull={filled === 6} onAdd={addPokemon} />}
+            {tab === "dex" && <DexBrowser game={game} pokemon={data.pokemon} inTeam={inTeam} teamFull={filled === 6} onAdd={addPokemon} onOpen={openPreview} />}
             {tab === "weak" && <WeaknessView team={team} gen={game.gen} />}
             {tab === "cover" && <CoverageView team={team} gen={game.gen} onChange={updateSlot} />}
             {tab === "bosses" && <BossView bosses={data.bosses} team={team} gen={game.gen} gameName={game.name} />}
@@ -140,6 +149,17 @@ export default function Builder({ game, share, onLeave }) {
               onChange={m => updateSlot(editing, m)}
               onRemove={() => { updateSlot(editing, null); setEditing(null); }}
               onClose={() => setEditing(null)}
+            />
+          )}
+          {preview && (
+            <SlotEditor
+              member={preview}
+              game={game}
+              bosses={data.bosses}
+              onChange={setPreview}
+              onAdd={inTeam.has(preview.pokemon.id) || filled === 6 ? null : () => { addMember(preview); setPreview(null); }}
+              addLabel={inTeam.has(preview.pokemon.id) ? "Déjà dans l'équipe" : filled === 6 ? "Équipe complète" : null}
+              onClose={() => setPreview(null)}
             />
           )}
         </>

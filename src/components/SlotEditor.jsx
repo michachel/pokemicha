@@ -11,7 +11,7 @@ const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "V
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
 const CATEGORY = { physical: "Physique", special: "Spéciale", status: "Statut" };
 
-export default function SlotEditor({ member, game, bosses = [], onChange, onRemove, onClose }) {
+export default function SlotEditor({ member, game, bosses = [], onChange, onRemove, onAdd, addLabel, onClose }) {
   const { pokemon, ability, moves } = member;
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("all");
@@ -122,7 +122,10 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
                 </div>
               </>
             )}
-            <button className="danger-button" onClick={onRemove}>Retirer de l'équipe</button>
+            {onRemove && <button className="danger-button" onClick={onRemove}>Retirer de l'équipe</button>}
+            {!onRemove && (
+              <button className="add-button" onClick={onAdd} disabled={!onAdd}>{addLabel ?? "Ajouter à l'équipe"}</button>
+            )}
           </div>
 
           <div className="editor-moves">

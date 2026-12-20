@@ -33,7 +33,7 @@ function summary(p) {
   return h.note || "Présent dans le Pokédex du jeu";
 }
 
-export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
+export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onOpen }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [shown, setShown] = useState(loadShown);
@@ -46,7 +46,6 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
   const { challenge } = usePrefs();
   const inChallenge = challengeFilter(game, challenge);
   const toggleChallenge = k => setPref("challenge", { ...challenge, [k]: !challenge[k] });
-  const [open, setOpen] = useState(null);
   const [order, setOrder] = useState("dex");
   const [compare, setCompare] = useState([]);
   const ratings = useMemo(() => new Map(pokemon.map(p => [p.id, soloRating(p, game.gen)])), [pokemon, game.gen]);
@@ -142,14 +141,13 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
       {compare.length > 0 && <Compare list={compare} gen={game.gen} onRemove={toggleCompare} onClear={() => setCompare([])} />}
       <ul className="dex-list">
         {list.map(p => {
-          const isOpen = open === p.id;
           const disabled = inTeam.has(p.id) || teamFull;
           return (
             <li key={p.id} className={`dex-row st-row-${p.status}`}>
               <span className="dex-num">{p.dex ? String(p.dex).padStart(3, "0") : "—"}</span>
               <img src={sprite(p.id)} alt="" width="56" height="56" loading="lazy" />
               <div className="dex-main">
-                <button className="dex-name" onClick={() => setOpen(isOpen ? null : p.id)} aria-expanded={isOpen}>
+                <button className="dex-name" onClick={() => onOpen(p)} title="Voir la fiche">
                   {p.name}
                 </button>
                 <span className="dex-types">{p.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
@@ -167,9 +165,6 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
                   Comparer
                 </label>
                 <span className="dex-how">{summary(p)}</span>
-                {isOpen && p.how && p.how.locations.length > 3 && (
-                  <span className="dex-how">{p.how.locations.slice(3).map(([pl, m]) => `${pl} (${m})`).join(", ")}</span>
-                )}
               </div>
               <span className="dex-bst" title="Total des statistiques de base">{p.bst}</span>
               <button className="add-button" disabled={disabled} onClick={() => onAdd(p)}>
