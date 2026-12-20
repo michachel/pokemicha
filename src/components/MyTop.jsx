@@ -21,6 +21,7 @@ export const SPECIAL = {
   primal: { label: "Primo-Résurgence", color: "#1d7a74", test: p => p.kind === "primal" },
   gmax: { label: "Gigamax", color: "#c0264a", test: p => p.kind === "gmax" },
   ub: { label: "Chimère", color: "#2b5fa8", test: p => p.rank === 3 && !/mega|primal|gmax/.test(p.kind) },
+  paradox: { label: "Paradoxe", color: "#5b4a8a", test: p => p.rank === 4 && !/mega|primal|gmax/.test(p.kind) },
 };
 // Candidats d'un type : ni légendaire, ni Chimère, ni Méga, ni Gigamax (ils ont leur propre case).
 const inType = (p, t) => p.rank === 0 && (p.kind === "" || p.kind === "form") && p.types.includes(t);
@@ -83,8 +84,11 @@ export default function MyTop({ onLeave }) {
   }, [all]);
 
   const picksOf = g => Object.entries(top[g] || {}).filter(([k]) => k !== "best").map(([, v]) => v);
-  const allPicks = [...new Set(GENS.flatMap(picksOf))];
-  const podium = top[ALL]?.podium || [];
+  // Le podium se fait entre les préférés de chaque génération.
+  const allPicks = [...new Set(GENS.map(g => top[g]?.best).filter(id => id != null))];
+  // Une place dont le Pokémon n'est plus le préféré de sa génération redevient libre.
+  const podium = (top[ALL]?.podium || []).map(id => (allPicks.includes(id) ? id : null));
+  const anyPick = GENS.some(g => picksOf(g).length);
 
   const setGenSlot = (slot, id) => setTop(t => {
     const g = { ...(t[gen] || {}), [slot]: id };
@@ -142,7 +146,7 @@ export default function MyTop({ onLeave }) {
       <header className="mytop-head">
         <button className="link-button" onClick={onLeave}>← Choisir une version</button>
         <h1>Mon top</h1>
-        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ton fabuleux, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax et ta Chimère, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
+        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ton fabuleux, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax, ta Chimère et ton Paradoxe, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
       </header>
 
       <nav className="mytop-gens" aria-label="Génération">
@@ -163,7 +167,7 @@ export default function MyTop({ onLeave }) {
       {!all ? <p className="page-message">Chargement…</p> : gen === ALL ? (
         <section className="podium-page">
           <h2>Mon podium, toutes générations</h2>
-          <p className="muted">{allPicks.length ? `À choisir parmi tes ${allPicks.length} favoris.` : "Choisis d'abord des favoris dans les générations."}</p>
+          <p className="muted">{allPicks.length ? `À choisir parmi tes préférés de chaque génération (${allPicks.length} pour l'instant).` : "Choisis d'abord ton préféré dans au moins une génération."}</p>
           <div className="podium">
             {[1, 0, 2].map(i => {
               const p = byId.get(podium[i]);
@@ -177,7 +181,7 @@ export default function MyTop({ onLeave }) {
             })}
           </div>
           <div className="image-export">
-            <button className="ghost-button" onClick={makeImage} disabled={!allPicks.length || imageState === "busy"}>
+            <button className="ghost-button" onClick={makeImage} disabled={!anyPick || imageState === "busy"}>
               {imageState === "busy" ? "Création de l'image…" : "Télécharger l'image de ma sélection"}
             </button>
             <span className="muted small">
