@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useGames } from "./lib/data";
 import GamePicker from "./components/GamePicker";
 import Builder from "./components/Builder";
+import MyTop from "./components/MyTop";
 
 // Adresse : #/<jeu> ou #/<jeu>/<équipe partagée>
 function readHash() {
@@ -27,6 +28,7 @@ export default function App() {
 
   if (error) return <p className="page-message">Les données du site n'ont pas pu être chargées : {error}. Recharge la page.</p>;
   if (!games) return <p className="page-message">Chargement…</p>;
+  if (route.gameId === "mon-top") return <MyTop onLeave={() => { window.location.hash = ""; }} />;
   if (!game) return <GamePicker games={games} onPick={id => { window.location.hash = `/${id}`; }} />;
   return (
     <Builder

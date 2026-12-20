@@ -458,3 +458,65 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 
 /* Fiche : un intertitre par type dans le tableau des attaques */
 .move-table tr.type-group td { padding-top: 0.7rem; border-bottom: none; background: transparent; }
+
+/* ── Mon top ─────────────────────────────────────────────────────────── */
+.mytop-link {
+  display: inline-grid; gap: 2px; margin-top: 24px; padding: 12px 18px; border-radius: 12px;
+  background: var(--ink); color: var(--paper); text-decoration: none; max-width: 52ch;
+}
+.mytop-link strong { font-family: var(--display); font-size: 24px; line-height: 1; }
+.mytop-link span { font-size: 14px; opacity: .85; }
+.mytop-link:hover { background: #2a3140; }
+
+.mytop { max-width: 1180px; margin: 0 auto; padding: 32px 24px 48px; }
+.mytop-head { display: grid; gap: 8px; margin-bottom: 24px; }
+.mytop-head h1 { font-size: clamp(44px, 7vw, 76px); font-weight: 800; }
+
+.mytop-gens { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 24px; }
+.gen-tab {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 6px 14px 6px 8px;
+  border: 2px solid var(--line); border-radius: 12px; background: var(--panel); font-weight: 600;
+}
+.gen-tab.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.gen-tab img { image-rendering: pixelated; }
+.gen-num { display: grid; place-items: center; width: 48px; height: 48px; font-family: var(--display); font-size: 30px; font-weight: 800; }
+
+.mytop-best {
+  display: flex; justify-content: space-between; align-items: center; gap: 24px;
+  padding: 24px 28px; margin-bottom: 24px; border-radius: 16px; background: var(--panel); border: 2px dashed var(--line);
+}
+.mytop-best.has { border: 2px solid #b8902a; background: linear-gradient(120deg, #fff8e6, var(--panel) 60%); }
+.mytop-best h2 { font-size: 34px; font-weight: 800; margin-bottom: 4px; }
+.mytop-best.has p { font-family: var(--display); font-size: 40px; font-weight: 800; color: var(--ink); margin: 0 0 12px; }
+.mytop-best img { width: 200px; height: 200px; }
+
+.mytop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.top-slot {
+  display: grid; justify-items: center; gap: 4px; padding: 0 0 12px; overflow: hidden;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center;
+}
+.top-slot:hover { border-color: var(--t); }
+.top-slot.filled { border-color: var(--t); }
+.top-slot.champion { box-shadow: 0 0 0 3px #b8902a; }
+.top-slot-label { width: 100%; padding: 6px 8px; background: var(--t); color: var(--t-ink); font-weight: 700; font-size: 14px; }
+.top-slot img { image-rendering: pixelated; }
+.top-slot-empty { display: grid; place-items: center; width: 96px; height: 96px; font-size: 40px; color: var(--line); }
+.top-slot-name { font-weight: 600; padding: 0 8px; }
+
+.chooser .editor-inner { min-height: 0; }
+.chooser-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 20px; border-bottom: 1px solid var(--line); }
+.chooser-head h2 { font-size: 30px; font-weight: 800; flex: 1 1 100%; }
+.chooser-head input { flex: 1 1 220px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.chooser-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; padding: 20px; overflow: auto; }
+.chooser-item { display: grid; justify-items: center; gap: 2px; padding: 8px; border: 2px solid transparent; border-radius: 12px; background: var(--paper); }
+.chooser-item:hover { border-color: var(--line); }
+.chooser-item.on { border-color: var(--ink); background: var(--panel); }
+.chooser-item img { image-rendering: pixelated; }
+.chooser-name { font-weight: 600; font-size: 14px; }
+.chooser-types { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 640px) {
+  .mytop-best { flex-direction: column-reverse; align-items: flex-start; }
+  .mytop-best img { width: 140px; height: 140px; }
+  .mytop-grid { grid-template-columns: repeat(2, 1fr); }
+}

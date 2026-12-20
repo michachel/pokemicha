@@ -12,6 +12,10 @@ export default function GamePicker({ games, onPick }) {
           Choisis ta version : seuls les Pokémon que tu peux vraiment obtenir seul te seront proposés,
           sans exclusifs de l'autre version ni évolutions par échange.
         </p>
+        <a className="mytop-link" href="#/mon-top">
+          <strong>Mon top</strong>
+          <span>Ton Pokémon préféré de chaque type, ton légendaire et ton favori, génération par génération</span>
+        </a>
       </header>
 
       <div className="picker-gens">
