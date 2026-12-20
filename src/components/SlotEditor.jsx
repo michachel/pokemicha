@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { artwork } from "../lib/data";
 import { moveCategory, TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, Grade, AccuracyChoice, inkOn } from "./ui";
@@ -18,7 +18,7 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
   const [method, setMethod] = useState("all");
   const [kind, setKind] = useState("offensive");
   const [sort, setSort] = useState({ key: "force", dir: -1 });
-  const [byType, setByType] = useState(false);
+  const [byType, setByType] = useState(true);
   const dialog = useRef(null);
 
   useEffect(() => {
@@ -58,11 +58,15 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
     const x = SORTS[key](a), y = SORTS[key](b);
     return (typeof x === "string" ? x.localeCompare(y, "fr") : x - y) * dir;
   };
-  const shown = learn.filter(l =>
+  const filtered = learn.filter(l =>
     (method === "all" || l.keys.includes(method)) &&
     (kind === "all" || (kind === "offensive" ? l.offensive : !l.offensive)) &&
-    (!q || l.move.name.toLowerCase().includes(q) || (TYPE_FR[l.move.type] || "").toLowerCase().includes(q)))
-    .sort((a, b) => (byType && cmp("type", 1)(a, b)) || cmp(sort.key, sort.dir)(a, b) || cmp("name", 1)(a, b));
+    (!q || l.move.name.toLowerCase().includes(q) || (TYPE_FR[l.move.type] || "").toLowerCase().includes(q)));
+  // Groupes par type : le type qui frappe le plus fort d'abord, puis les attaques par force dans chaque groupe.
+  const groupBest = new Map();
+  for (const l of filtered) groupBest.set(l.move.type, Math.max(groupBest.get(l.move.type) ?? 0, l.force));
+  const byGroup = (a, b) => (groupBest.get(b.move.type) - groupBest.get(a.move.type)) || cmp("type", 1)(a, b);
+  const shown = filtered.sort((a, b) => (byType && byGroup(a, b)) || cmp(sort.key, sort.dir)(a, b) || cmp("name", 1)(a, b));
   const header = (key, label, title) => (
     <th aria-sort={sort.key === key ? (sort.dir > 0 ? "ascending" : "descending") : "none"} title={title}>
       <button className="sort-button" onClick={() => setSort(s => ({ key, dir: s.key === key ? -s.dir : (["name", "type", "learn", "cat"].includes(key) ? 1 : -1) }))}>
@@ -202,10 +206,15 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
                 </tr>
               </thead>
               <tbody>
-                {shown.map(({ move, methods, cat, force }) => {
+                {shown.map(({ move, methods, cat, force }, i) => {
                   const chosen = moves.some(m => m.id === move.id);
+                  const newGroup = byType && (i === 0 || shown[i - 1].move.type !== move.type);
                   return (
-                    <tr key={move.id} className={chosen ? "chosen" : ""}>
+                    <Fragment key={move.id}>
+                    {newGroup && (
+                      <tr className="type-group"><td colSpan={7}><TypeBadge type={move.type} small /></td></tr>
+                    )}
+                    <tr className={chosen ? "chosen" : ""}>
                       <td>
                         <button className="move-pick" onClick={() => toggleMove(move)} disabled={!chosen && moves.length >= 4}
                           aria-pressed={chosen}>
@@ -222,6 +231,7 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
                       <td>{force ? Math.round(force) : "–"}{move.range && force ? "*" : ""}</td>
                       <td className="muted">{methods.join(", ")}</td>
                     </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>

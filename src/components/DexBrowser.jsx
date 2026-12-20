@@ -42,7 +42,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
     setShown(next);
     try { localStorage.setItem(SHOWN_KEY, JSON.stringify(next)); } catch { /* stockage indisponible */ }
   }
-  const [finalOnly, setFinalOnly] = useState(false);
+  const [finalOnly, setFinalOnly] = useState(true);
   const { challenge } = usePrefs();
   const inChallenge = challengeFilter(game, challenge);
   const toggleChallenge = k => setPref("challenge", { ...challenge, [k]: !challenge[k] });
@@ -58,7 +58,6 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
       c[p.status]++;
       if (p.legendary) c.legendary = (c.legendary || 0) + 1;
       if (p.mythical) c.mythical = (c.mythical || 0) + 1;
-      if (p.status === "ok" && p.versionExclusive) c.versionOnly = (c.versionOnly || 0) + 1;
       if (p.status === "ok" && isNew(game, p)) c.genOnly = (c.genOnly || 0) + 1;
     }
     return c;
@@ -127,7 +126,6 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
       <fieldset className="status-filters">
         <legend>Défi</legend>
         {[
-          ...(game.counterpart ? [["versionOnly", `Seulement les exclusifs à ${game.name}`]] : []),
           ["genOnly", `Seulement les nouveautés : Pokémon de la ${game.native === 1 ? "1re" : `${game.native}e`} génération et formes apparues dans ${game.name}`],
         ].filter(([k]) => counts[k] > 0).map(([k, label]) => (
           <label key={k} className="check">
@@ -135,7 +133,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
             {label} <span className="muted">({counts[k]})</span>
           </label>
         ))}
-        {(challenge.versionOnly || challenge.genOnly) && <span className="muted small">Les suggestions suivent aussi ce défi.</span>}
+        {challenge.genOnly && <span className="muted small">Les suggestions suivent aussi ce défi.</span>}
       </fieldset>
 
       {compare.length > 0 && <Compare list={compare} gen={game.gen} onRemove={toggleCompare} onClear={() => setCompare([])} />}

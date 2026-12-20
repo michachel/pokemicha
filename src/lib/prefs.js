@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 const KEY = "pokebuilder:reglages";
-const DEFAULTS = { accuracy: "strong", challenge: { versionOnly: false, genOnly: false } };
+const DEFAULTS = { accuracy: "strong", challenge: { genOnly: false } };
 let prefs = DEFAULTS;
 try { prefs = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* stockage indisponible */ }
 const listeners = new Set();
@@ -29,10 +29,9 @@ export function accuracyFactor(move) {
   return prefs.accuracy === "none" ? 1 : prefs.accuracy === "normal" ? acc : acc * acc;
 }
 
-// Défi : seulement les Pokémon exclusifs à la version, ou seulement ceux de la génération du jeu.
+// Défi : seulement les nouveautés du jeu (Pokémon de sa génération, formes apparues dans ce jeu).
 export function challengeFilter(game, challenge = prefs.challenge) {
-  return p => (!challenge.versionOnly || !game.counterpart || p.versionExclusive) &&
-    (!challenge.genOnly || isNew(game, p));
+  return p => !challenge.genOnly || isNew(game, p);
 }
 // Nouveauté du jeu : Pokémon de sa génération, ou forme apparue dans ce jeu (Méga, forme régionale…).
 export function isNew(game, p) {
