@@ -17,10 +17,10 @@ const EN = 9;
 
 const FILES = [
   "pokemon_species", "pokemon_species_names", "pokemon", "pokemon_types", "pokemon_types_past",
-  "pokemon_forms", "pokemon_dex_numbers", "pokedex_version_groups", "versions", "version_groups",
+  "pokemon_forms", "machines", "pokemon_dex_numbers", "pokedex_version_groups", "versions", "version_groups",
   "version_group_regions", "encounters", "encounter_slots", "encounter_condition_value_map", "encounter_condition_values", "pokemon_evolution", "moves", "move_names",
   "pokemon_moves", "abilities", "ability_names", "pokemon_abilities", "locations", "location_areas",
-  "location_names", "item_names", "pokemon_stats", "pokemon_egg_groups", "move_changelog", "pokemon_form_names",
+  "location_names", "items", "item_names", "pokemon_stats", "pokemon_egg_groups", "move_changelog", "pokemon_form_names",
 ];
 
 // ── CSV ────────────────────────────────────────────────────────────────────
@@ -93,6 +93,8 @@ const vgRegions = groupBy(T.version_group_regions, r => Number(r.version_group_i
 const locRegion = new Map(T.locations.map(l => [Number(l.id), num(l.region_id)]));
 const areaLoc = new Map(T.location_areas.map(a => [Number(a.id), Number(a.location_id)]));
 const locName = namesIn(T.location_names, "location_id");
+const machinesByVg = groupBy(T.machines, r => Number(r.version_group_id));
+const itemIdent = new Map(T.items.map(i => [Number(i.id), i.identifier]));
 const locIdent = new Map(T.locations.map(l => [Number(l.id), l.identifier]));
 const itemName = namesIn(T.item_names, "item_id");
 const speciesName = namesIn(T.pokemon_species_names, "pokemon_species_id");
@@ -482,7 +484,15 @@ for (const game of GAMES) {
   for (const b of bosses) for (const m of b.team) for (const id of m.m) {
     if (!movesThen[id]) { const past = pastMove(id, vg.order); if (past) movesThen[id] = past; }
   }
-  fs.writeFileSync(path.join(OUT, `game-${game.id}.json`), JSON.stringify({ id: game.id, moves: movesThen, pokemon: entries, bosses }));
+  // Numéros des CT / CS / DT de ce jeu (CT à usage unique jusqu'à la 4e génération).
+  const tm = {};
+  for (const r of machinesByVg.get(game.vg) || []) {
+    const ident = itemIdent.get(Number(r.item_id)) || "";
+    const m = ident.match(/^(tm|hm|tr)(\d+)$/);
+    if (!m) continue;
+    tm[r.move_id] = `${{ tm: "CT", hm: "CS", tr: "DT" }[m[1]]}${m[2].padStart(2, "0")}`;
+  }
+  fs.writeFileSync(path.join(OUT, `game-${game.id}.json`), JSON.stringify({ id: game.id, moves: movesThen, pokemon: entries, bosses, tm }));
   const count = entries.filter(e => e.st === "ok").length;
   console.log(`${game.id.padEnd(22)} ${entries.length} Pokémon, ${count} obtenables en solo`);
   gamesIndex.push({

@@ -112,10 +112,27 @@ export function avoided(move, pokemon) {
 }
 export const drawbackNote = move => DRAWBACK[move.id]?.[1] ?? null;
 
+// CT / CS du jeu en cours. Jusqu'à la 4e génération, une CT ne sert qu'une fois : on préfère les attaques
+// apprises en montant de niveau, et une CT déjà donnée à un autre membre de l'équipe n'est plus proposée.
+let gameCtx = { tm: {}, singleUse: false };
+export function setGameContext(tm, gen) { gameCtx = { tm: tm || {}, singleUse: gen <= 4 }; }
+export const tmLabel = id => gameCtx.tm[id] ?? null;
+export const learnsByLevel = (move, pokemon) => pokemon.learnset.some(l => l.move.id === move.id && l.method === "L" && (l.level || 1) <= LATE_LEVEL);
+// Cette attaque coûte-t-elle une CT à usage unique pour ce Pokémon ?
+export function usesSingleTM(move, pokemon) {
+  return gameCtx.singleUse && (gameCtx.tm[move.id] || "").startsWith("CT") && !learnsByLevel(move, pokemon);
+}
+// CT à usage unique déjà utilisées par les autres membres de l'équipe.
+export function takenTMs(team, exceptSlot = -1) {
+  const taken = new Set();
+  team.forEach((m, i) => { if (m && i !== exceptSlot) for (const mv of m.moves) if (usesSingleTM(mv, m.pokemon)) taken.add(mv.id); });
+  return taken;
+}
+
 // Valeur offensive d'une attaque : force de frappe × précision, moins si elle affaiblit le lanceur.
 export function moveValue(move, pokemon, gen) {
   if (!move.power || move.power <= 20) return 0;
-  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen);
+  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen) * (usesSingleTM(move, pokemon) ? 0.9 : 1);
 }
 // Un Pokémon nettement plus fort d'un côté (Aligatueur : 105 en Attaque, 79 en Attaque Spéciale) garde plutôt
 // des attaques de ce côté : ses boosts (Danse Lames…) ne servent qu'à elles.
@@ -153,8 +170,8 @@ export function uselessMoves(moves, pokemon, gen) {
 
 // Build : une attaque par type du Pokémon, puis les attaques qui apportent le plus sur l'ensemble des types
 // (précision comprise), puis un boost ; une attaque qui n'apporte presque rien n'est pas retenue.
-export function defaultMoves(pokemon, gen) {
-  const pool = uniqueMoves(pokemon).filter(m => !avoided(m, pokemon));
+export function defaultMoves(pokemon, gen, taken = new Set()) {
+  const pool = uniqueMoves(pokemon).filter(m => !avoided(m, pokemon) && !(taken.has(m.id) && usesSingleTM(m, pokemon)));
   const damaging = pool.filter(m => moveValue(m, pokemon, gen) > 0)
     .sort((a, b) => moveValue(b, pokemon, gen) - moveValue(a, pokemon, gen));
   const picked = [];

@@ -71,7 +71,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
     (shown.mythical || !p.mythical) &&
     (shown.mega || !p.mega) &&
     (!type || p.types.includes(type)) &&
-    (!finalOnly || p.final) &&
+    (!finalOnly || p.soloFinal) &&
     (!q || p.name.toLowerCase().includes(q) || String(p.dex) === q || String(p.species) === q));
   if (order === "grade") list.sort((a, b) => (ratings.get(b.id)?.total ?? -1) - (ratings.get(a.id)?.total ?? -1) || b.bst - a.bst);
   if (order === "early") list.sort((a, b) => earlyKey(ratings.get(a.id)) - earlyKey(ratings.get(b.id)) || b.bst - a.bst);
@@ -99,7 +99,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
         </select>
         <label className="check">
           <input type="checkbox" checked={finalOnly} onChange={e => setFinalOnly(e.target.checked)} />
-          Seulement les stades finaux
+          Seulement les stades finaux (en solo)
         </label>
       </div>
       <fieldset className="status-filters">

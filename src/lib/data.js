@@ -121,6 +121,9 @@ export function useGameData(gameId) {
         const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
         const byId = new Map(pokemon.map(p => [p.id, p]));
         for (const p of pokemon) if (p.prevo) p.prevoRef = byId.get(p.prevo) || null;
+        // Stade final en solo : aucune évolution obtenable sans échange (Kadabra, Insécateur…).
+        const evolvesSolo = new Set(pokemon.filter(p => p.prevoRef && p.status === "ok" && !p.mega).map(p => p.prevo));
+        for (const p of pokemon) p.soloFinal = p.final || !evolvesSolo.has(p.id);
         const bosses = (game.bosses || []).map(b => ({
           ...b,
           team: b.team.map(m => ({
@@ -128,7 +131,7 @@ export function useGameData(gameId) {
             moves: m.m.map(id => moves[id]).filter(Boolean),
           })),
         }));
-        setState({ loading: false, data: { pokemon, byId, moves, bosses }, error: null });
+        setState({ loading: false, data: { pokemon, byId, moves, bosses, tm: game.tm || {} }, error: null });
       })
       .catch(e => alive && setState({ loading: false, data: null, error: e.message }));
     return () => { alive = false; };

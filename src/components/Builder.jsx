@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGameData } from "../lib/data";
-import { EMPTY_TEAM, loadTeam, saveTeam, decodeShare, deserialize, encodeShare, defaultMoves } from "../lib/team";
+import { EMPTY_TEAM, loadTeam, saveTeam, decodeShare, deserialize, encodeShare, defaultMoves, setGameContext, takenTMs, usesSingleTM, tmLabel } from "../lib/team";
 import { starterConflicts } from "../lib/analysis";
 import { inkOn } from "./ui";
 import { usePrefs, challengeFilter } from "../lib/prefs";
@@ -41,7 +41,18 @@ export default function Builder({ game, share, onLeave }) {
 
   useEffect(() => { if (ready) saveTeam(game.id, team); }, [ready, game.id, team]);
 
+  if (data) setGameContext(data.tm, game.gen);
   const filled = team.filter(Boolean).length;
+  // CT à usage unique données à plusieurs Pokémon (jusqu'à la 4e génération).
+  const tmClashes = (() => {
+    if (!data || game.gen > 4) return [];
+    const users = new Map();
+    for (const m of team) if (m) for (const mv of m.moves) if (usesSingleTM(mv, m.pokemon)) {
+      if (!users.has(mv.id)) users.set(mv.id, { move: mv, names: [] });
+      users.get(mv.id).names.push(m.pokemon.name);
+    }
+    return [...users.values()].filter(u => u.names.length > 1);
+  })();
   const inTeam = useMemo(() => new Set(team.filter(Boolean).map(m => m.pokemon.id)), [team]);
   const conflicts = data ? starterConflicts(team, game.starters) : [];
 
@@ -49,7 +60,7 @@ export default function Builder({ game, share, onLeave }) {
     const slot = team.findIndex(m => !m);
     if (slot === -1) return false;
     const next = [...team];
-    next[slot] = { pokemon, ability: (pokemon.abilities.find(a => !a.hidden) ?? pokemon.abilities[0])?.id ?? null, moves: defaultMoves(pokemon, game.gen) };
+    next[slot] = { pokemon, ability: (pokemon.abilities.find(a => !a.hidden) ?? pokemon.abilities[0])?.id ?? null, moves: defaultMoves(pokemon, game.gen, takenTMs(team)) };
     setTeam(next);
     return true;
   }
@@ -60,7 +71,7 @@ export default function Builder({ game, share, onLeave }) {
     next[slot] = member;
     setTeam(next);
   }
-  const openPreview = pokemon => setPreview({ pokemon, ability: (pokemon.abilities.find(a => !a.hidden) ?? pokemon.abilities[0])?.id ?? null, moves: defaultMoves(pokemon, game.gen) });
+  const openPreview = pokemon => setPreview({ pokemon, ability: (pokemon.abilities.find(a => !a.hidden) ?? pokemon.abilities[0])?.id ?? null, moves: defaultMoves(pokemon, game.gen, takenTMs(team)) });
   function updateSlot(i, member) {
     const next = [...team];
     next[i] = member;
@@ -113,6 +124,12 @@ export default function Builder({ game, share, onLeave }) {
                 {conflicts.map(c => c.map(id => data.pokemon.find(p => p.species === id)?.name).join(" et ")).join(" ; ")}.
               </p>
             )}
+            {tmClashes.length > 0 && (
+              <p className="notice warn">
+                {tmClashes.map(c => `${tmLabel(c.move.id)} ${c.move.name} est donnée à ${c.names.join(" et ")}`).join(" ; ")} :
+                dans ce jeu, chaque CT ne s'utilise qu'une fois. Garde-la pour un seul Pokémon (« Proposer un build » en tient compte).
+              </p>
+            )}
             <div className="team-grid">
               {team.map((m, i) => (
                 <TeamSlot
@@ -147,6 +164,7 @@ export default function Builder({ game, share, onLeave }) {
               member={team[editing]}
               game={game}
               bosses={data.bosses}
+              taken={takenTMs(team, editing)}
               onChange={m => updateSlot(editing, m)}
               onRemove={() => { updateSlot(editing, null); setEditing(null); }}
               onClose={() => setEditing(null)}
@@ -157,6 +175,7 @@ export default function Builder({ game, share, onLeave }) {
               member={preview}
               game={game}
               bosses={data.bosses}
+              taken={takenTMs(team)}
               onChange={setPreview}
               onAdd={inTeam.has(preview.pokemon.id) || filled === 6 ? null : () => { addMember(preview); setPreview(null); }}
               addLabel={inTeam.has(preview.pokemon.id) ? "Déjà dans l'équipe" : filled === 6 ? "Équipe complète" : null}

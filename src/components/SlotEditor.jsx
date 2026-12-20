@@ -4,14 +4,15 @@ import { moveCategory, TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, Grade, AccuracyChoice, inkOn } from "./ui";
 import { usePrefs } from "../lib/prefs";
 import { soloRating } from "../lib/rating";
+import { progression, VERDICT_FR } from "../lib/progress";
 import { matchup } from "../lib/analysis";
-import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage } from "../lib/team";
+import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage, tmLabel } from "../lib/team";
 
 const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
 const CATEGORY = { physical: "Physique", special: "Spéciale", status: "Statut" };
 
-export default function SlotEditor({ member, game, bosses = [], onChange, onRemove, onAdd, addLabel, onClose }) {
+export default function SlotEditor({ member, game, bosses = [], taken, onChange, onRemove, onAdd, addLabel, onClose }) {
   const { pokemon, ability, moves } = member;
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("all");
@@ -30,7 +31,7 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
     const map = new Map();
     for (const l of pokemon.learnset) {
       if (!map.has(l.move.id)) map.set(l.move.id, { move: l.move, methods: [] });
-      map.get(l.move.id).methods.push(l.method === "L" ? `Niv. ${l.level || 1}` : METHOD[l.method]);
+      map.get(l.move.id).methods.push(l.method === "L" ? `Niv. ${l.level || 1}` : l.method === "M" ? (tmLabel(l.move.id) ?? METHOD.M) : METHOD[l.method]);
       map.get(l.move.id).keys = [...(map.get(l.move.id).keys || []), l.method];
       if (l.method === "L") map.get(l.move.id).level = Math.min(map.get(l.move.id).level ?? 999, l.level || 1);
     }
@@ -107,6 +108,7 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
             </dl>
 
             <SoloInfo pokemon={pokemon} gen={game.gen} />
+            <ProgressInfo pokemon={pokemon} bosses={bosses} gen={game.gen} />
             <BossInfo member={member} bosses={bosses} gen={game.gen} />
             {pokemon.abilities.length > 0 && (
               <>
@@ -137,7 +139,7 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
           <div className="editor-moves">
             <div className="moves-head">
               <h3>Attaques <span className="count">{moves.length}/4</span></h3>
-              <button className="ghost-button small-button" onClick={() => onChange({ ...member, moves: defaultMoves(pokemon, game.gen) })}>
+              <button className="ghost-button small-button" onClick={() => onChange({ ...member, moves: defaultMoves(pokemon, game.gen, taken) })}>
                 Proposer un build
               </button>
               <AccuracyChoice />
@@ -271,21 +273,63 @@ function BossInfo({ member, bosses, gen }) {
   const main = bosses.filter(b => b.role !== "Après la Ligue");
   if (!main.length) return null;
   const team = [member];
-  const strong = [], danger = [];
+  const strong = [], risky = [], danger = [];
   for (const b of main) {
     const rows = b.team.map(foe => matchup(team, foe, gen));
     const hits = rows.filter(r => r.best && r.best.eff >= 2).length;
     const threatened = rows.filter(r => r.threats.some(t => t.mult >= 2)).length;
     const label = b.note ? `${b.name} (${b.note.replace("Si tu as choisi ", "")})` : b.name;
-    if (hits * 2 >= b.team.length) strong.push(`${label} ${hits}/${b.team.length}`);
-    if (threatened * 2 >= b.team.length) danger.push(label);
+    const isStrong = hits * 2 >= b.team.length, isDanger = threatened * 2 >= b.team.length;
+    // Florizarre contre Auguste : Séisme touche fort les Feu, mais les Feu le touchent fort aussi.
+    if (isStrong && isDanger) risky.push(label);
+    else if (isStrong) strong.push(`${label} ${hits}/${b.team.length}`);
+    else if (isDanger) danger.push(label);
   }
   return (
     <>
-      <h3>Contre les champions</h3>
+      <h3>Avec ton build, en fin de partie</h3>
       <p className="boss-mini"><strong>Efficace contre :</strong>{strong.length ? strong.join(", ") : "personne en particulier"}</p>
+      {risky.length > 0 && <p className="boss-mini"><strong>Risqué contre :</strong>{risky.join(", ")}</p>}
       <p className="boss-mini"><strong>En danger contre :</strong>{danger.length ? danger.join(", ") : "personne en particulier"}</p>
-      <p className="muted small">Avec ses 4 attaques actuelles. « Efficace » : super efficace sur au moins la moitié de l'équipe adverse.</p>
+      <p className="muted small">
+        Avec ses 4 attaques actuelles et sa forme finale. « Efficace » : super efficace sur au moins la moitié de l'équipe
+        adverse. « Risqué » : il les touche fort, mais eux aussi.
+      </p>
+    </>
+  );
+}
+
+// Au fil de l'aventure : chaque champion au niveau où on l'affronte, avec la forme et les attaques apprises à ce moment.
+function ProgressInfo({ pokemon, bosses, gen }) {
+  if (pokemon.status !== "ok") return null;
+  const prog = progression(pokemon, bosses, gen);
+  if (!prog) return null;
+  return (
+    <>
+      <h3>Au fil de l'aventure</h3>
+      <div className="phases">
+        {prog.phases.map(ph => (
+          <div key={ph.label} className="phase">
+            <span className={`grade grade-${ph.grade ?? "none"}`}>{ph.grade ?? "–"}</span>
+            <span>{ph.label}</span>
+          </div>
+        ))}
+      </div>
+      <ul className="progress-list">
+        {prog.checks.map(c => (
+          <li key={c.boss.role + c.boss.name} className={`pv-${c.verdict}`}>
+            <span className="pl-boss">{c.boss.name.replace(" (ton rival)", "")} <span className="muted">niv. {c.level}</span></span>
+            <span className="pl-form">
+              {c.form ? <>{c.form.name}{c.bestMove ? `, ${c.bestMove.name}` : ", aucune attaque"}</> : <span className="muted">pas encore obtenable</span>}
+            </span>
+            <span className="pl-verdict">{VERDICT_FR[c.verdict]}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">
+        Pour chaque champion : la forme qu'il a à ce niveau et sa meilleure attaque apprise en montant de niveau
+        (sans CT). « Risqué » : il frappe fort mais l'adversaire aussi.
+      </p>
     </>
   );
 }

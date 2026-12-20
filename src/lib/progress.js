@@ -1,0 +1,98 @@
+// Progression : comment le Pokémon s'en sort au fil de l'aventure, champion par champion,
+// avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
+import { moveCategory, effectiveness, defensiveMultiplier, strikeForce } from "./types";
+import { avoided } from "./team";
+
+// La famille, du premier stade au Pokémon lui-même (seulement les formes obtenables en solo).
+function chainOf(pokemon) {
+  const chain = [pokemon];
+  let p = pokemon;
+  while (p.how?.evolution && p.prevoRef?.status === "ok") { p = p.prevoRef; chain.unshift(p); }
+  return chain;
+}
+
+// Forme qu'on a au niveau `level` (la plus évoluée déjà disponible), ou null s'il n'est pas encore obtenable.
+export function formAt(pokemon, level) {
+  let form = null;
+  for (const stage of chainOf(pokemon)) if (stage.avail != null && stage.avail <= level) form = stage;
+  return form;
+}
+
+// Attaques offensives apprises par niveau jusqu'à `level` par cette forme et ses pré-évolutions
+// (une pré-évolution n'apprend que jusqu'au niveau où elle évolue).
+export function movesAt(form, level) {
+  const out = new Map();
+  let stage = form, cap = level;
+  while (stage) {
+    for (const l of stage.learnset) {
+      if (l.method !== "L" || (l.level || 1) > cap || !l.move.power || avoided(l.move, stage)) continue;
+      // Niveau 1 d'une forme évoluée : seulement avec le Maître des Capacités.
+      if (l.level === 1 && stage.prevoRef && stage.how?.evolution) continue;
+      if (!out.has(l.move.id)) out.set(l.move.id, l.move);
+    }
+    const prev = stage.prevoRef;
+    if (!prev || !stage.how?.evolution) break;
+    cap = Math.min(cap, stage.avail ?? cap);
+    stage = prev;
+  }
+  return [...out.values()];
+}
+
+// Ce que donne un combat contre un champion au niveau de son Pokémon le plus fort.
+export function bossCheck(pokemon, boss, gen) {
+  const level = Math.max(...boss.team.map(f => f.level || 0));
+  const form = formAt(pokemon, level);
+  if (!form) return { boss, level, form: null, verdict: "absent" };
+  const moves = movesAt(form, level).filter(m => moveCategory(m, gen) !== "status");
+  const ref = cat => strikeForce(60, form.stats[cat === "physical" ? 1 : 3], 1, 1);
+  let offense = 0, threatened = 0, bestMove = null;
+  const counts = new Map();
+  for (const foe of boss.team) {
+    let best = null;
+    for (const m of moves) {
+      const cat = moveCategory(m, gen);
+      const eff = effectiveness(m.type, foe.types, gen);
+      const stab = form.types.includes(m.type) ? 1.5 : 1;
+      const score = strikeForce(m.power, form.stats[cat === "physical" ? 1 : 3], stab, eff) * Math.min(1, (m.accuracy ?? 100) / 100) / ref(cat);
+      if (!best || score > best.score) best = { move: m, score };
+    }
+    offense += Math.min(3, best ? best.score : 0);
+    if (best) counts.set(best.move, (counts.get(best.move) || 0) + 1);
+    // Menace : ses attaques connues, sinon ses propres types.
+    const attacks = foe.moves.filter(x => x.power && moveCategory(x, gen) !== "status").map(x => x.type);
+    const types = attacks.length ? attacks : foe.types;
+    if (Math.max(...types.map(t => defensiveMultiplier(t, form.types, gen))) >= 2) threatened++;
+  }
+  offense /= boss.team.length;
+  bestMove = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const danger = threatened * 2 >= boss.team.length;
+  const verdict = offense >= 1.8 ? (danger ? "risky" : "strong") : offense < 0.9 || (danger && offense < 1.3) ? "hard" : "ok";
+  return { boss, level, form, bestMove, offense, danger, verdict };
+}
+
+const SCORE = { strong: 3, ok: 2, risky: 1.5, hard: 0 };
+export const VERDICT_FR = { strong: "Facile", ok: "Correct", risky: "Risqué", hard: "Difficile", absent: "Pas encore là" };
+
+// Note par période : début (3 premiers champions), milieu (3 suivants), fin (le reste et la Ligue).
+export function progression(pokemon, bosses, gen) {
+  const seen = new Set();
+  const list = bosses.filter(b => b.role !== "Après la Ligue" && !seen.has(b.role + b.name) && seen.add(b.role + b.name));
+  if (!list.length) return null;
+  const checks = list.map(b => bossCheck(pokemon, b, gen));
+  const gyms = checks.filter(c => c.boss.role === "Champion d'arène");
+  const league = checks.filter(c => c.boss.role !== "Champion d'arène");
+  const third = Math.max(1, Math.round(gyms.length / 8 * 3));
+  const phases = [
+    ["Début", gyms.slice(0, third)],
+    ["Milieu", gyms.slice(third, third * 2)],
+    ["Fin", [...gyms.slice(third * 2), ...league]],
+  ].map(([label, items]) => {
+    const present = items.filter(c => c.verdict !== "absent");
+    if (!present.length) return { label, grade: null, items };
+    // Absent à un combat de la période : ça compte comme une aide en moins.
+    const avg = items.reduce((s, c) => s + (SCORE[c.verdict] ?? 0.5), 0) / items.length;
+    const grade = avg >= 2.4 ? "A" : avg >= 1.7 ? "B" : avg >= 1 ? "C" : "D";
+    return { label, grade, items };
+  });
+  return { checks, phases };
+}

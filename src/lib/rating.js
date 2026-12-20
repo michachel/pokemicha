@@ -1,17 +1,22 @@
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
-import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves } from "./team";
+import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves, usableLearn, avoided } from "./team";
+import { formAt, movesAt } from "./progress";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
 // où on obtient ce Pokémon). `from` indique sous quelle forme elle s'apprend.
+// Les attaques « niveau 1 » d'une forme évoluée ne s'apprennent qu'avec le Maître des Capacités (ex. Tonnerre de Raichu
+// en Rouge Feu) : on ne les compte pas comme apprises naturellement.
+export const reminderOnly = (l, form) => l.level === 1 && !!form.prevoRef && !!form.how?.evolution;
+
 export function naturalLearnset(pokemon) {
-  const out = pokemon.learnset.filter(l => l.method === "L").map(l => ({ ...l, from: null }));
+  const out = pokemon.learnset.filter(l => l.method === "L" && !reminderOnly(l, pokemon)).map(l => ({ ...l, from: null }));
   const known = new Set(out.map(l => l.move.id));
   let prev = pokemon.prevoRef, cap = pokemon.avail ?? 100;
   while (prev) {
     for (const l of prev.learnset) {
-      if (l.method !== "L" || (l.level || 1) > cap || known.has(l.move.id)) continue;
+      if (l.method !== "L" || (l.level || 1) > cap || known.has(l.move.id) || reminderOnly(l, prev)) continue;
       known.add(l.move.id);
       out.push({ ...l, from: prev.name });
     }
@@ -89,10 +94,14 @@ export function soloRating(pokemon, gen) {
   }
   // L'évolution finale qui arrive vraiment tard (niveau 55 pour Dracolosse) retire un peu.
   if (first !== pokemon && av != null && (badges != null || start != null)) {
-    const late = av > 50 ? 2 : av > 40 ? 1 : 0;
+    const wait = waitBeforeEvolving(pokemon, gen);
+    const finalLevel = wait ? Math.max(av, wait.level) : av;
+    const late = finalLevel > 50 ? 2 : finalLevel > 40 ? 1 : finalLevel > 30 && wait ? 0.5 : 0;
     a = Math.max(0, a - late);
     const evo = pokemon.how?.evolution;
-    if (evo && !/Niv\./.test(evo)) {
+    if (wait && wait.level > av) {
+      reasons.push(["-", `Mieux vaut attendre le niveau ${wait.level} pour le faire évoluer : ${wait.from} apprend alors ${wait.move.name}, que ${pokemon.name} n'apprend pas tout seul`]);
+    } else if (evo && !/Niv\./.test(evo)) {
       // Bonheur, pierre, objet… : pas de niveau fixe, on dit comment il évolue plutôt qu'un niveau trompeur.
       reasons.push([late ? "-" : "?", `Forme finale sans niveau fixe : ${evo}${/Bonheur/.test(evo) ? " (il faut le garder longtemps dans l'équipe)" : ""}`]);
     } else {
@@ -101,17 +110,30 @@ export function soloRating(pokemon, gen) {
   }
   // Statistiques : ce qui compte en solo, c'est frapper fort, frapper en premier et encaisser.
   const [hp, atk, def, spa, spd, spe] = pokemon.stats;
-  const off = Math.max(atk, spa);
+  // La stat qui compte est celle de ses attaques de son type : Léviator en Vert Feuille n'a que des attaques Eau,
+  // spéciales avant la 4e génération, donc c'est son Attaque Spéciale (60) qui compte, pas son Attaque (125).
+  let offCat = null, offBest = 0;
+  for (const l of pokemon.learnset) {
+    const m = l.move;
+    if (!usableLearn(l) || !m.power || !pokemon.types.includes(m.type) || avoided(m, pokemon)) continue;
+    const cat = moveCategory(m, gen);
+    if (cat === "status") continue;
+    const v = m.power * (cat === "physical" ? atk : spa);
+    if (v > offBest) { offBest = v; offCat = cat; }
+  }
+  const off = offCat ? (offCat === "physical" ? atk : spa) : Math.max(atk, spa);
+  const offName = (offCat ? offCat === "physical" : atk >= spa) ? "Attaque" : "Attaque Spéciale";
   const o = off >= 120 ? 4 : off >= 110 ? 3 : off >= 90 ? 2 : off >= 75 ? 1 : 0;
-  reasons.push([o >= 2 ? "+" : "-", `${["Attaque faible", "Attaque moyenne", "Bonne attaque", "Très forte attaque", "Attaque énorme"][o]} (${off} en ${atk >= spa ? "Attaque" : "Attaque Spéciale"})`]);
+  reasons.push([o >= 2 ? "+" : "-", `${["Attaque faible", "Attaque moyenne", "Bonne attaque", "Très forte attaque", "Attaque énorme"][o]} (${off} en ${offName}${offCat ? ", celle de ses attaques de son type" : ""})`]);
   const v = spe >= 95 ? 2 : spe >= 70 ? 1 : spe >= 50 ? 0 : -1;
   reasons.push([v >= 1 ? "+" : "-", `${["Très lent", "Plutôt lent", "Vitesse correcte", "Rapide"][v + 1]} (Vitesse ${spe})${v < 1 ? " : il prendra souvent le premier coup" : ""}`]);
   const bulk = hp + def + spd;
   const r = bulk >= 280 ? 1 : 0;
   if (r) reasons.push(["+", `Encaisse bien (PV + Défenses = ${bulk})`]);
   const bst = pokemon.bst;
-  const s = bst >= 520 ? 2 : bst >= 450 ? 1 : 0;
-  reasons.push([s >= 1 ? "+" : "-", `Statistiques ${["faibles", "correctes", "excellentes"][s]} (total ${bst})`]);
+  // Le total compte peu : ce sont les stats utiles (attaque, vitesse, résistance) qui font la différence.
+  const s = bst >= 520 ? 1 : bst >= 450 ? 0.5 : 0;
+  reasons.push([s > 0 ? "+" : "-", `Statistiques ${["faibles", "correctes", "excellentes"][s * 2]} (total ${bst})`]);
   // Faiblesses (une double faiblesse ×4 compte pour deux).
   let weak = 0, quad = [];
   for (const t of typesOfGen(gen)) {
@@ -139,9 +161,38 @@ export function soloRating(pokemon, gen) {
     m = flawed.some(mv => drawbackFactor(mv) < 1) ? -1 : -0.5;
     reasons.push(["-", `Doit compter sur ${flawed.map(mv => `${mv.name} (${drawbackNote(mv) ?? "peu précise"})`).join(", ")} faute de mieux : il s'affaiblit en combattant`]);
   }
-  // Sur 14 : disponibilité 3, attaque 4, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
-  const total = a + o + v + r + s + w + n + m;
-  const grade = total >= 9.5 ? "A" : total >= 7 ? "B" : total >= 5 ? "C" : "D";
+  // Démarrage : au moment où on l'obtient, a-t-il vite une vraie attaque (sans CT) ? Lippoutou en Rouge n'a
+  // qu'Écras'Face jusqu'à Poing Glace au niveau 31.
+  let st = 0;
+  // Sans niveau connu (échange avec un PNJ…), on estime d'après les badges.
+  const startLevel = first.avail ?? av ?? (badges != null ? Math.min(60, 12 + badges * 6) : null);
+  if (startLevel != null) {
+    const soon = startLevel + 10;
+    const form = formAt(pokemon, soon);
+    if (form) {
+      const eff = m => m.power * (form.types.includes(m.type) ? 1.5 : 1) * Math.min(1, (m.accuracy ?? 100) / 100);
+      const early = movesAt(form, soon).filter(m => moveCategory(m, gen) !== "status");
+      const bestEarly = early.sort((x, y) => eff(y) - eff(x))[0];
+      if (!bestEarly || eff(bestEarly) < 50) {
+        st = -1;
+        const later = levelUpAttacks(pokemon, gen).find(l => eff(l.move) >= 50 && (l.level || 1) > soon && !avoided(l.move, pokemon));
+        reasons.push(["-", `Démarrage lent : au début, ${bestEarly ? `il n'a que ${bestEarly.name}` : "il n'a aucune vraie attaque"}${later ? `, il faut attendre le niveau ${later.level} pour ${later.move.name}` : ""}`]);
+      }
+    }
+  }
+  // Variété : combien de types son build touche en super efficace. Raichu n'a presque que de l'Électrik.
+  const built = defaultMoves(pokemon, gen).filter(mv => mv.power && moveCategory(mv, gen) !== "status");
+  const superTypes = typesOfGen(gen).filter(t => built.some(mv => effectiveness(mv.type, [t], gen) >= 2)).length;
+  const attackTypes = new Set(built.map(mv => mv.type)).size;
+  // Types qu'aucune de ses attaques ne touche au moins normalement (résistance ou immunité).
+  const badTypes = typesOfGen(gen).filter(t => !built.some(mv => effectiveness(mv.type, [t], gen) >= 1)).length;
+  const vr = superTypes >= 10 || (badTypes === 0 && superTypes >= 6) ? 1 : badTypes >= 3 || superTypes <= 2 ? -1 : 0;
+  if (vr) reasons.push([vr > 0 ? "+" : "-", vr > 0
+    ? `Attaques variées : super efficace contre ${superTypes} types`
+    : `Peu de variété : super efficace contre ${superTypes} types seulement${badTypes ? `, et ${badTypes} types lui résistent` : ""}`]);
+  // Sur 13 : disponibilité 3, attaque 4 (celle de ses attaques de son type), total 1, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
+  const total = a + o + v + r + s + w + n + m + vr + st;
+  const grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
   return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
 }
 
@@ -158,4 +209,31 @@ export function whenText(r) {
   if (!r) return null;
   if (r.badges != null) return r.badges === 0 ? "dès le départ" : r.badges >= 9 ? badgeText(r.badges) : `après ${r.badges} badge${r.badges > 1 ? "s" : ""}`;
   return r.start != null ? `dès niv. ${r.start}` : null;
+}
+
+// Évolution par pierre ou objet : la forme évoluée apprend souvent peu d'attaques. Si la pré-évolution apprend
+// une bonne attaque de son type plus tard (Pikachu : Tonnerre au niveau 26), mieux vaut attendre avant d'évoluer.
+export function waitBeforeEvolving(pokemon, gen) {
+  const evo = pokemon.how?.evolution, prev = pokemon.prevoRef;
+  if (!evo || /Niv\./.test(evo) || !prev) return null;
+  const own = new Set(pokemon.learnset.filter(l => l.method === "L" && (l.level || 1) > 1 && (l.level || 1) <= 60).map(l => l.move.id));
+  let best = null;
+  for (const l of prev.learnset) {
+    const m = l.move;
+    if (l.method !== "L" || (l.level || 1) <= 1 || (l.level || 1) > 50 || own.has(m.id) || !m.power) continue;
+    if (!pokemon.types.includes(m.type) || moveCategory(m, gen) === "status" || avoided(m, prev)) continue;
+    const score = m.power * softFlaw(m) * Math.min(1, (m.accuracy ?? 100) / 100);
+    if (!best || score > best.score) best = { move: m, level: l.level, from: prev.name, score };
+  }
+  // Attendre au-delà du niveau 40 n'est pas réaliste ; et inutile si la forme évoluée a déjà une bonne attaque à elle.
+  if (!best || best.level > 40 || best.move.power < 60) return null;
+  const ownStab = pokemon.learnset.filter(l => l.method === "L" && (l.level || 1) <= 50 && l.move.power &&
+    pokemon.types.includes(l.move.type) && moveCategory(l.move, gen) !== "status");
+  if (Math.max(0, ...ownStab.map(l => l.move.power)) >= 60) return null;
+  // Seulement si c'est nettement mieux que ce qu'il sait déjà au moment où on peut le faire évoluer.
+  if (!best) return null;
+  const before = prev.learnset.filter(l => l.method === "L" && (l.level || 1) <= (pokemon.avail ?? 1) && l.move.power &&
+    pokemon.types.includes(l.move.type) && moveCategory(l.move, gen) !== "status");
+  const known = Math.max(0, ...before.map(l => l.move.power));
+  return best.score >= known * 1.3 ? best : null;
 }
