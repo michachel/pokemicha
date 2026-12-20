@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { artwork } from "../lib/data";
-import { moveCategory, TYPE_FR } from "../lib/types";
-import { TypeBadge, Grade, AccuracyChoice } from "./ui";
+import { moveCategory, TYPE_FR, TYPE_COLORS } from "../lib/types";
+import { TypeBadge, Grade, AccuracyChoice, inkOn } from "./ui";
 import { usePrefs } from "../lib/prefs";
 import { soloRating, levelUpAttacks } from "../lib/rating";
 import { matchup } from "../lib/analysis";
-import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote } from "../lib/team";
+import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage } from "../lib/team";
 
 const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
@@ -145,6 +145,7 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
               ))}
               {!moves.length && <span className="muted">Choisis jusqu'à 4 attaques dans la liste.</span>}
             </div>
+            <MoveCoverage moves={moves} gen={game.gen} />
             {ideas.length > 0 && (
               <div className="ideas">
                 <p className="muted small">Idées pour toucher fort d'autres types{moves.length >= 4 ? " (retire une attaque pour en ajouter une)" : ""} :</p>
@@ -287,5 +288,30 @@ function BossInfo({ member, bosses, gen }) {
       <p className="boss-mini"><strong>En danger contre :</strong>{danger.length ? danger.join(", ") : "personne en particulier"}</p>
       <p className="muted small">Avec ses 4 attaques actuelles. « Efficace » : super efficace sur au moins la moitié de l'équipe adverse.</p>
     </>
+  );
+}
+
+// Les 18 types (selon la génération) et ce que les attaques choisies leur font.
+const EFF_LABEL = { 4: "Super efficace", 2: "Super efficace", 1: "Neutre", 0.5: "Pas très efficace", 0.25: "Pas très efficace", 0: "Aucun effet" };
+function MoveCoverage({ moves, gen }) {
+  const cov = typeCoverage(moves, gen);
+  if (cov.every(c => c.eff === null)) return null;
+  const count = k => cov.filter(c => (k === "super" ? c.eff >= 2 : k === "neutral" ? c.eff === 1 : c.eff < 1)).length;
+  const weak = cov.filter(c => c.eff < 1);
+  return (
+    <div className="move-coverage">
+      <p className="muted small">
+        Avec ces attaques : super efficace contre <strong>{count("super")}</strong> types, neutre contre {count("neutral")}
+        {weak.length > 0 && <>, mal contre {weak.map(c => TYPE_FR[c.type]).join(", ")}</>}.
+      </p>
+      <ul className="cov-grid">
+        {cov.map(({ type, eff }) => (
+          <li key={type} className={`cov-cell ${eff >= 2 ? "cov-super" : eff === 1 ? "cov-neutral" : eff === 0 ? "cov-none" : "cov-resist"}`}
+            style={{ "--t": TYPE_COLORS[type], "--tink": inkOn(TYPE_COLORS[type]) }} title={`${TYPE_FR[type]} : ${EFF_LABEL[eff] ?? ""}`}>
+            {TYPE_FR[type]}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

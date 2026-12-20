@@ -207,5 +207,25 @@ export function coverageIdeas(pokemon, moves, gen, limit = 5) {
     const prev = ideas.get(m.type);
     if (!prev || value > prev.value) ideas.set(m.type, { move: m, gain, value });
   }
-  return [...ideas.values()].sort((a, b) => b.gain.length * b.value - a.gain.length * a.value).slice(0, limit);
+  // Chaque idée doit apporter des types que les précédentes ne touchent pas déjà (pas Mâchouille + Ball'Ombre
+  // qui visent tous les deux Spectre et Psy).
+  const sorted = [...ideas.values()].sort((a, b) => b.gain.length * b.value - a.gain.length * a.value);
+  const picked = [], seen = new Set(covered);
+  for (const idea of sorted) {
+    const gain = idea.gain.filter(t => !seen.has(t));
+    if (!gain.length) continue;
+    gain.forEach(t => seen.add(t));
+    picked.push({ ...idea, gain });
+    if (picked.length >= limit) break;
+  }
+  return picked;
+}
+
+// Pour chaque type adverse, la meilleure efficacité parmi les attaques offensives choisies.
+export function typeCoverage(moves, gen) {
+  const damaging = moves.filter(m => m.power && moveCategory(m, gen) !== "status");
+  return typesOfGen(gen).map(t => ({
+    type: t,
+    eff: damaging.length ? Math.max(...damaging.map(m => effectiveness(m.type, [t], gen))) : null,
+  }));
 }
