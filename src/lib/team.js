@@ -115,8 +115,11 @@ export const drawbackNote = move => DRAWBACK[move.id]?.[1] ?? null;
 // CT / CS du jeu en cours. Jusqu'à la 4e génération, une CT ne sert qu'une fois : on préfère les attaques
 // apprises en montant de niveau, et une CT déjà donnée à un autre membre de l'équipe n'est plus proposée.
 let gameCtx = { tm: {}, singleUse: false };
-export function setGameContext(tm, gen) { gameCtx = { tm: tm || {}, singleUse: gen <= 4 }; }
+export function setGameContext(tm, gen, tmBadges = null, bosses = null) { gameCtx = { tm: tm || {}, singleUse: gen <= 4, tmBadges, bosses }; }
+export const gameBosses = () => gameCtx.bosses || null;
 export const tmLabel = id => gameCtx.tm[id] ?? null;
+// Badges qu'il faut pour avoir cette CT/CS : un nombre, ou undefined si on ne sait pas pour ce jeu.
+export const tmBadges = id => (gameCtx.tmBadges ? gameCtx.tmBadges[id] ?? 9 : undefined);
 export const learnsByLevel = (move, pokemon) => pokemon.learnset.some(l => l.move.id === move.id && l.method === "L" && (l.level || 1) <= LATE_LEVEL);
 // Cette attaque coûte-t-elle une CT à usage unique pour ce Pokémon ?
 export function usesSingleTM(move, pokemon) {

@@ -1,7 +1,7 @@
 // Progression : comment le Pokémon s'en sort au fil de l'aventure, champion par champion,
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
 import { moveCategory, effectiveness, defensiveMultiplier, strikeForce } from "./types";
-import { avoided } from "./team";
+import { avoided, tmBadges } from "./team";
 
 // La famille, du premier stade au Pokémon lui-même (seulement les formes obtenables en solo).
 function chainOf(pokemon) {
@@ -13,9 +13,14 @@ function chainOf(pokemon) {
 }
 
 // Forme qu'on a au niveau `level` (la plus évoluée déjà disponible), ou null s'il n'est pas encore obtenable.
-export function formAt(pokemon, level) {
+// Avec `badges` : il faut aussi pouvoir atteindre l'endroit où on l'attrape (Dodrio en Rouge : pas avant 4 badges).
+export function formAt(pokemon, level, badges = null) {
   let form = null;
-  for (const stage of chainOf(pokemon)) if (stage.avail != null && stage.avail <= level) form = stage;
+  for (const stage of chainOf(pokemon)) {
+    if (stage.avail == null || stage.avail > level) continue;
+    if (badges != null && stage.badges != null && stage.badges > badges) continue;
+    form = stage;
+  }
   return form;
 }
 
@@ -69,10 +74,11 @@ function evaluate(form, moves, boss, gen) {
 
 // Ce que donne un combat contre un champion au niveau de son Pokémon le plus fort ; et la CT qui changerait tout
 // (Tunnel pour Nidoking contre Major Bob).
-export function bossCheck(pokemon, boss, gen) {
+// `badges` : badges qu'on a avant ce combat (une CT n'est proposée que si on peut déjà l'avoir).
+export function bossCheck(pokemon, boss, gen, badges = null) {
   const level = Math.max(...boss.team.map(f => f.level || 0));
-  const form = formAt(pokemon, level);
-  if (!form) return { boss, level, form: null, verdict: "absent" };
+  const form = formAt(pokemon, level, badges);
+  if (!form) return { boss, level, badges, form: null, verdict: "absent" };
   const moves = movesAt(form, level).filter(m => moveCategory(m, gen) !== "status");
   const res = evaluate(form, moves, boss, gen);
   let tmHelp = null;
@@ -82,11 +88,14 @@ export function bossCheck(pokemon, boss, gen) {
       const m = l.move;
       if (l.method !== "M" || seen.has(m.id) || !m.power || moveCategory(m, gen) === "status" || avoided(m, form)) continue;
       seen.add(m.id);
+      // Séisme en Rouge Feu : cadeau de Giovanni, donc pas contre Major Bob.
+      const need = tmBadges(m.id);
+      if (badges != null && need != null && need > badges) continue;
       const r = evaluate(form, [...moves, m], boss, gen);
-      if (RANK[r.verdict] > RANK[res.verdict] && (!tmHelp || r.offense > tmHelp.offense)) tmHelp = { move: m, ...r };
+      if (RANK[r.verdict] > RANK[res.verdict] && (!tmHelp || r.offense > tmHelp.offense)) tmHelp = { move: m, ...r, unsure: need === undefined };
     }
   }
-  return { boss, level, form, ...res, tmHelp };
+  return { boss, level, badges, form, ...res, tmHelp };
 }
 const RANK = { hard: 0, risky: 1, ok: 1.5, strong: 2 };
 
@@ -98,7 +107,12 @@ export function progression(pokemon, bosses, gen) {
   const seen = new Set();
   const list = bosses.filter(b => b.role !== "Après la Ligue" && !seen.has(b.role + b.name) && seen.add(b.role + b.name));
   if (!list.length) return null;
-  const checks = list.map(b => bossCheck(pokemon, b, gen));
+  // Badges avant chaque combat : un de plus après chaque champion d'arène, 8 pour la Ligue.
+  let gymsDone = 0;
+  const checks = list.map(b => {
+    const badges = b.role === "Champion d'arène" ? gymsDone++ : Math.max(8, gymsDone);
+    return bossCheck(pokemon, b, gen, badges);
+  });
   const gyms = checks.filter(c => c.boss.role === "Champion d'arène");
   const league = checks.filter(c => c.boss.role !== "Champion d'arène");
   const third = Math.max(1, Math.round(gyms.length / 8 * 3));
@@ -116,5 +130,8 @@ export function progression(pokemon, bosses, gen) {
     const grade = avg >= 2.4 ? "A" : avg >= 1.7 ? "B" : avg >= 1 ? "C" : "D";
     return { label, grade, items };
   });
-  return { checks, phases };
+  // Moyenne des combats où il est là (pour la note globale).
+  const present = checks.filter(c => c.verdict !== "absent");
+  const mean = present.length ? present.reduce((s, c) => s + Math.max(SCORE[c.verdict], c.tmHelp ? SCORE[c.tmHelp.verdict] - 0.5 : 0), 0) / present.length : null;
+  return { checks, phases, mean, present: present.length };
 }

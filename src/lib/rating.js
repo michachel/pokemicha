@@ -1,8 +1,8 @@
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
-import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves, usableLearn, avoided } from "./team";
-import { formAt, movesAt } from "./progress";
+import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves, usableLearn, avoided, gameBosses } from "./team";
+import { formAt, movesAt, progression } from "./progress";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
 // où on obtient ce Pokémon). `from` indique sous quelle forme elle s'apprend.
@@ -203,7 +203,16 @@ export function soloRating(pokemon, gen) {
   // Avec un très grand choix de CT, on ne reste pas bloqué même si ses attaques par niveau sont faibles.
   const nEff = mp >= 1.5 && n < 1 ? 1 : n;
   if (nEff > n) reasons.push(["+", "Ses CT compensent ses attaques apprises par niveau"]);
-  const total = a + o + v + r + s + w + nEff + m + vr + st + mp;
+  // Contre les champions, une fois qu'on l'a (« Au fil de l'aventure ») : la note globale doit aller dans le même sens.
+  let pr = 0;
+  const bosses = gameBosses();
+  const prog = bosses ? progression(pokemon, bosses, gen) : null;
+  if (prog?.mean != null && prog.present >= 3) {
+    if (prog.mean >= 2.4) { pr = 0.5; reasons.push(["+", "À l'aise contre la plupart des champions, une fois qu'on l'a"]); }
+    else if (prog.mean < 1) { pr = -1; reasons.push(["-", "En difficulté contre la plupart des champions, même avec les CT disponibles"]); }
+    else if (prog.mean < 1.4) { pr = -0.5; reasons.push(["-", "Souvent en difficulté contre les champions"]); }
+  }
+  const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr;
   const grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
   return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
 }

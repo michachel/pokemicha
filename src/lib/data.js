@@ -131,7 +131,7 @@ export function useGameData(gameId) {
             moves: m.m.map(id => moves[id]).filter(Boolean),
           })),
         }));
-        setState({ loading: false, data: { pokemon, byId, moves, bosses, tm: game.tm || {} }, error: null });
+        setState({ loading: false, data: { pokemon, byId, moves, bosses, tm: game.tm || {}, tmBadges: game.tmb || null }, error: null });
       })
       .catch(e => alive && setState({ loading: false, data: null, error: e.message }));
     return () => { alive = false; };

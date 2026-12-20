@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { GAMES, SUPPLEMENTS } from "./games.config.mjs";
 import { loadBosses } from "./bosses.mjs";
 import { badgesFor, PROGRESS, IGNORED_CONDITIONS } from "./progress.mjs";
+import { TM_BADGES } from "./tm-progress.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE = path.join(ROOT, ".cache", "pokeapi-csv");
@@ -492,7 +493,10 @@ for (const game of GAMES) {
     if (!m) continue;
     tm[r.move_id] = `${{ tm: "CT", hm: "CS", tr: "DT" }[m[1]]}${m[2].padStart(2, "0")}`;
   }
-  fs.writeFileSync(path.join(OUT, `game-${game.id}.json`), JSON.stringify({ id: game.id, moves: movesThen, pokemon: entries, bosses, tm }));
+  // Badges nécessaires pour chaque CT/CS (null : on ne sait pas pour ce jeu). Une CT absente de la table : après la Ligue.
+  const tmTable = TM_BADGES[game.id];
+  const tmb = tmTable ? Object.fromEntries(Object.entries(tm).map(([id, label]) => [id, tmTable[label] ?? 9])) : null;
+  fs.writeFileSync(path.join(OUT, `game-${game.id}.json`), JSON.stringify({ id: game.id, moves: movesThen, pokemon: entries, bosses, tm, ...(tmb ? { tmb } : {}) }));
   const count = entries.filter(e => e.st === "ok").length;
   console.log(`${game.id.padEnd(22)} ${entries.length} Pokémon, ${count} obtenables en solo`);
   gamesIndex.push({
