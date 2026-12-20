@@ -139,7 +139,7 @@ export default function MyTop({ onLeave }) {
     setImageState("busy");
     try {
       const url = await drawTopImage({ top, byId, gens: GENS.map(g => ({ gen: g, slots: slotsOf[g].slots })), podium });
-      setReveal({ url, podium: [0, 1, 2].map(i => byId.get(podium[i]) || null) });
+      setReveal({ url, scene: scene === "none" ? "kanto" : scene, podium: [0, 1, 2].map(i => byId.get(podium[i]) || null) });
       setImageState(null);
     } catch (e) {
       setImageState(`L'image n'a pas pu être créée (${e.message}). Réessaie.`);

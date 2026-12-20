@@ -4,6 +4,7 @@ import { sprite, artwork } from "./data";
 import { inkOn } from "../components/ui";
 import { genLabel, slotLabel, slotColor } from "../components/MyTop";
 import { drawBackdrop, DARK_BACKDROPS } from "./backdrops";
+import { regionOfGen } from "./pixelScene";
 
 const W = 3200, H = 1780, PAD = 48;
 const TITLE_H = 130, FOOT_H = 50;
@@ -48,6 +49,32 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Texte blanc bien lisible sur un décor : contour sombre puis remplissage.
+function outlined(ctx, text, x, y, fill = "#fff", stroke = "rgba(20, 24, 33, .85)", width = 8) {
+  ctx.lineJoin = "round"; ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill; ctx.fillText(text, x, y);
+}
+// Petite étiquette blanche arrondie sous un nom posé sur un décor.
+function chip(ctx, text, cx, y, max, size) {
+  const t = fitText(ctx, text, max, 700, size, 10);
+  const w = ctx.measureText(t).width + 16;
+  ctx.fillStyle = "rgba(255, 255, 255, .92)"; roundRect(ctx, cx - w / 2, y - 3, w, size + 8, 8); ctx.fill();
+  ctx.fillStyle = INK; ctx.fillText(t, cx, y);
+}
+// Rayons dorés autour d'un point.
+function rays(ctx, cx, cy, r, n = 24) {
+  ctx.save();
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, "rgba(255, 228, 140, .55)"); g.addColorStop(1, "rgba(255, 228, 140, 0)");
+  ctx.fillStyle = g;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, b = a + Math.PI / n;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.lineTo(cx + Math.cos(b) * r, cy + Math.sin(b) * r); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+const regionBg = (top, gen) => { const bg = top[gen]?.bg; return bg && bg !== "none" ? bg : regionOfGen(gen); };
+
 function drawImg(ctx, img, x, y, size, smooth) {
   if (!img) return;
   ctx.imageSmoothingEnabled = smooth;
@@ -77,15 +104,22 @@ export async function drawTopImage({ top, byId, gens, podium }) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.textBaseline = "top";
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  // Tout le fond : le décor de la région du champion.
+  const champ = byId.get(podium[0]);
+  drawBackdrop(ctx, regionBg(top, champ?.gen ?? blocks.find(b => b.best)?.gen ?? 1), 0, 0, W, H, champ?.types[0]);
+  ctx.fillStyle = "rgba(10, 14, 30, .12)"; ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = INK; ctx.font = `800 96px ${DISPLAY}`;
-  ctx.fillText("Mon top Pokémon", PAD, PAD);
+  ctx.font = `800 96px ${DISPLAY}`;
+  outlined(ctx, "Mon top Pokémon", PAD, PAD, "#fff", "rgba(20, 24, 33, .9)", 14);
 
   // ── Podium (colonne de gauche) ──
   const px = PAD, py = PAD + TITLE_H, ph = H - PAD * 2 - TITLE_H - FOOT_H;
-  ctx.fillStyle = "#fff"; roundRect(ctx, px, py, PODIUM_W, ph, 20); ctx.fill();
-  ctx.fillStyle = INK; ctx.font = `800 48px ${DISPLAY}`; ctx.fillText("Mon podium", px + 28, py + 24);
+  const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, "#3a2a7a"); pg.addColorStop(0.55, "#2a3f9a"); pg.addColorStop(1, "#1d2a66");
+  ctx.fillStyle = pg; roundRect(ctx, px, py, PODIUM_W, ph, 20); ctx.fill();
+  ctx.save(); roundRect(ctx, px, py, PODIUM_W, ph, 20); ctx.clip(); rays(ctx, px + PODIUM_W / 2, py + 260, 520); ctx.restore();
+  ctx.lineWidth = 4; ctx.strokeStyle = GOLD; roundRect(ctx, px, py, PODIUM_W, ph, 20); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = `800 48px ${DISPLAY}`; ctx.fillText("Mon podium", px + 28, py + 24);
   const place = (i, cx, top, size, color) => {
     const p = byId.get(podium[i]);
     ctx.fillStyle = color; roundRect(ctx, cx - size / 2 - 10, top, size + 20, size + 96, 18); ctx.fill();
@@ -103,23 +137,23 @@ export async function drawTopImage({ top, byId, gens, podium }) {
 
   // Sous le podium : le préféré de chaque génération, en petit.
   const ly = py + 920;
-  ctx.fillStyle = INK; ctx.font = `800 36px ${DISPLAY}`; ctx.fillText("Préférés par génération", px + 28, ly);
+  ctx.fillStyle = "#fff"; ctx.font = `800 36px ${DISPLAY}`; ctx.fillText("Préférés par génération", px + 28, ly);
   const lw = (PODIUM_W - 56) / 3, lh = (py + ph - ly - 70) / 3;
   blocks.forEach((b, i) => {
     const cx = px + 28 + (i % 3) * lw, cy = ly + 56 + Math.floor(i / 3) * lh;
-    const bg = top[b.gen]?.bg;
-    ctx.fillStyle = b.best ? "#fff6dc" : PAPER; roundRect(ctx, cx, cy, lw - 10, lh - 10, 12); ctx.fill();
-    if (b.best && bg && bg !== "none") {
+    const bg = regionBg(top, b.gen);
+    ctx.fillStyle = "rgba(255, 255, 255, .15)"; roundRect(ctx, cx, cy, lw - 10, lh - 10, 12); ctx.fill();
+    if (b.best) {
       ctx.save(); roundRect(ctx, cx, cy, lw - 10, lh - 10, 12); ctx.clip();
       drawBackdrop(ctx, bg, cx, cy, lw - 10, lh - 10, b.best.types[0]);
       ctx.restore();
     }
-    ctx.fillStyle = bg && DARK_BACKDROPS.has(bg) ? "#f3c860" : GOLD; ctx.font = `800 26px ${DISPLAY}`; ctx.fillText(`${b.gen}`, cx + 10, cy + 6);
+    ctx.font = `800 26px ${DISPLAY}`; outlined(ctx, `${b.gen}`, cx + 10, cy + 6, "#f3c860", "rgba(20, 24, 33, .85)", 6);
     if (b.best) {
       const sz = Math.min(lh - 50, lw - 50);
       drawImg(ctx, imgs.get(`a${b.best.id}`), cx + (lw - 10 - sz) / 2, cy + 8, sz, true);
-      ctx.fillStyle = bg && DARK_BACKDROPS.has(bg) ? "#ffffff" : INK; ctx.textAlign = "center";
-      ctx.fillText(fitText(ctx, b.best.name, lw - 24, 700, 18, 11), cx + (lw - 10) / 2, cy + lh - 36);
+      ctx.textAlign = "center";
+      chip(ctx, b.best.name, cx + (lw - 10) / 2, cy + lh - 38, lw - 40, 18);
       ctx.textAlign = "left";
     }
   });
@@ -128,9 +162,13 @@ export async function drawTopImage({ top, byId, gens, podium }) {
   blocks.forEach((b, i) => {
     const x = PAD + PODIUM_W + GAP + (i % 3) * (PANEL_W + GAP);
     const y = PAD + TITLE_H + Math.floor(i / 3) * (PANEL_H + GAP);
-    ctx.fillStyle = "#fff"; roundRect(ctx, x, y, PANEL_W, PANEL_H, 18); ctx.fill();
-    ctx.fillStyle = INK; ctx.font = `800 40px ${DISPLAY}`;
-    ctx.fillText(genLabel(b.gen), x + 22, y + 16);
+    // Bandeau avec le décor de la région, puis le fond blanc des favoris.
+    ctx.fillStyle = "rgba(255, 255, 255, .93)"; roundRect(ctx, x, y, PANEL_W, PANEL_H, 18); ctx.fill();
+    ctx.save(); roundRect(ctx, x, y, PANEL_W, PANEL_H, 18); ctx.clip();
+    drawBackdrop(ctx, regionBg(top, b.gen), x, y, PANEL_W, 64, b.best?.types[0]);
+    ctx.restore();
+    ctx.font = `800 40px ${DISPLAY}`;
+    outlined(ctx, genLabel(b.gen), x + 22, y + 12, "#fff", "rgba(20, 24, 33, .85)", 8);
 
     // Les favoris en cases ; le préféré a un cadre doré et une médaille.
     const fx = x + 18, fy = y + 70, fh = PANEL_H - 88;
@@ -145,7 +183,9 @@ export async function drawTopImage({ top, byId, gens, podium }) {
       const cx = gx + (j % COLS) * cw, cy = fy + Math.floor(j / COLS) * chh;
       const w = cw - 6, h = chh - 6, color = slotColor(c.slot);
       const champ = b.best && b.best.id === c.p.id;
-      ctx.fillStyle = champ ? "#fff6dc" : PAPER; roundRect(ctx, cx, cy, w, h, 8); ctx.fill();
+      ctx.fillStyle = champ ? "#fff6dc" : "#fff"; roundRect(ctx, cx, cy, w, h, 8); ctx.fill();
+      // Case teintée de la couleur de son type.
+      ctx.globalAlpha = 0.16; ctx.fillStyle = color; roundRect(ctx, cx, cy, w, h, 8); ctx.fill(); ctx.globalAlpha = 1;
       const cbg = champ ? top[b.gen]?.bg : null;
       if (cbg && cbg !== "none") {
         ctx.save(); roundRect(ctx, cx, cy, w, h, 8); ctx.clip();
@@ -175,7 +215,7 @@ export async function drawTopImage({ top, byId, gens, podium }) {
     });
   });
 
-  ctx.fillStyle = INK2; ctx.font = `500 22px ${BODY}`;
-  ctx.fillText("Fait avec PokéBuilder · michachel.github.io/pokemicha", PAD, H - PAD - 24);
+  ctx.font = `600 22px ${BODY}`;
+  outlined(ctx, "Fait avec PokéBuilder · michachel.github.io/pokemicha", PAD, H - PAD - 24, "#fff", "rgba(20, 24, 33, .8)", 5);
   return canvas.toDataURL("image/png");
 }

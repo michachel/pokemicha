@@ -116,7 +116,9 @@ function drawRegion(ctx, kind, x, y, w, h) {
   const s = Math.max(w / SW, h / SH), sw = w / s, sh = h / s;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(c, (SW - sw) / 2, SH - sh, sw, sh, x, y, w, h);
+  // Bande étroite (bandeau) : on garde le milieu du décor, là où sont les monuments.
+  const sy = Math.min(SH - sh, Math.max(0, SH * 0.62 - sh / 2));
+  ctx.drawImage(c, (SW - sw) / 2, sy, sw, sh, x, y, w, h);
   ctx.restore();
 }
 

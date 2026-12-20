@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { artwork, sprite } from "../lib/data";
+import PixelBackground from "./PixelBackground";
 
 // Révélation de l'image exportée : le podium monte marche par marche (3e, 2e, 1er) sous une pluie de confettis,
 // puis l'image apparaît avec le bouton de téléchargement. Sans animation si le système le demande.
 const CONFETTI = ["#e3350d", "#f7c948", "#2980ef", "#3fa129", "#ef70ef", "#ffffff"];
 
-export default function ExportReveal({ url, podium, onClose }) {
+export default function ExportReveal({ url, podium, scene, onClose }) {
   const dialog = useRef(null);
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [stage, setStage] = useState(reduced ? "image" : "podium");
@@ -24,6 +25,9 @@ export default function ExportReveal({ url, podium, onClose }) {
   const order = [1, 0, 2];
   return (
     <dialog ref={dialog} className="reveal" onClose={onClose} aria-label="Ton image Mon top">
+      {/* Le décor animé de la région du champion, derrière tout le reste. */}
+      <div className="reveal-scene" aria-hidden="true"><PixelBackground kind={scene} type={podium[0]?.types[0]} /></div>
+      <div className="reveal-rays" aria-hidden="true" />
       {stage === "podium" && (
         <div className="reveal-podium" onClick={() => setStage("image")}>
           <div className="confetti" aria-hidden="true">

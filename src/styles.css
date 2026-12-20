@@ -555,7 +555,7 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .best-stage img { width: 200px; height: 200px; }
 
 /* Révélation de l'image exportée */
-.reveal { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: radial-gradient(ellipse at 50% 100%, #2c3566 0%, #0d1026 70%); color: #fff; }
+.reveal { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d1026; color: #fff; overflow: hidden; }
 .reveal::backdrop { background: #0d1026; }
 .reveal-podium { position: relative; height: 100%; display: grid; place-items: end center; overflow: hidden; cursor: pointer; }
 .reveal-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); align-items: end; gap: 12px; padding: 0 16px; }
@@ -614,3 +614,36 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
   88% { transform: translateY(12px); }
 }
 @media (prefers-reduced-motion: reduce) { .parade-mon, .parade-mon img { animation: none !important; } }
+
+/* Révélation : décor de la région du champion, rayons dorés qui tournent derrière le podium. */
+.reveal-scene { position: absolute; inset: 0; }
+.reveal-scene .pixel-bg { position: absolute; z-index: 0; }
+.reveal-rays {
+  position: absolute; left: 50%; top: 55%; width: 220vmax; height: 220vmax; translate: -50% -50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 228, 140, .32) 0deg 10deg, rgba(255, 228, 140, 0) 10deg 20deg);
+  mask-image: radial-gradient(circle, #000 0%, transparent 32%); -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 32%);
+  animation: spin 30s linear infinite;
+}
+.reveal-podium, .reveal-image { position: relative; z-index: 1; }
+.reveal-name { text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0, .6); }
+.reveal-place { box-shadow: 0 -4px 0 rgba(255, 255, 255, .35) inset, 0 10px 30px rgba(0, 0, 0, .35); }
+.reveal-skip { background: rgba(0, 0, 0, .45); padding: 4px 10px; border-radius: 8px; color: #fff; }
+.reveal-actions .link-button { color: #fff; background: rgba(0, 0, 0, .45); padding: 8px 14px; border-radius: 8px; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .reveal-rays { animation: none; } }
+
+/* Page du podium : le podium est posé directement sur le décor, sous un projecteur. */
+.mytop.with-scene .podium-page { background: none; box-shadow: none; padding: 0; position: relative; }
+.mytop.with-scene .podium-page > h2,
+.mytop.with-scene .podium-page > p { display: block; width: fit-content; margin: 0 0 8px; padding: 6px 16px; border-radius: 12px; background: rgba(255, 255, 255, .92); }
+.mytop.with-scene .podium { position: relative; padding-top: 24px; }
+.mytop.with-scene .podium::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; translate: -50% -50%; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 228, 140, .35) 0deg 10deg, rgba(255, 228, 140, 0) 10deg 20deg);
+  mask-image: radial-gradient(circle, #000 0%, transparent 60%); -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 60%);
+  animation: spin 40s linear infinite;
+}
+.mytop.with-scene .podium-name { padding: 2px 10px; border-radius: 8px; background: rgba(255, 255, 255, .92); }
+.mytop.with-scene .podium-place { box-shadow: 0 -4px 0 rgba(255, 255, 255, .35) inset, 0 10px 24px rgba(0, 0, 0, .3); }
+.mytop.with-scene .image-export { padding: 12px 16px; border-radius: 14px; background: rgba(255, 255, 255, .92); }
+@media (prefers-reduced-motion: reduce) { .mytop.with-scene .podium::before { animation: none; } }
