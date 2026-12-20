@@ -298,10 +298,11 @@ function Sprite({ p, size }) {
 function Chooser({ title, list, current, onPick, onClear, onClose }) {
   const dialog = useRef(null);
   const [q, setQ] = useState("");
-  useEffect(() => { const el = dialog.current; if (el && !el.open) el.showModal(); }, []);
+  // La fenêtre prend le focus elle-même, pas la recherche : sur téléphone, le clavier ne s'ouvre pas tout seul.
+  useEffect(() => { const el = dialog.current; if (el && !el.open) { el.showModal(); el.focus(); } }, []);
   const shown = list.filter(p => !q || p.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <dialog ref={dialog} className="editor chooser" onClose={onClose} onClick={e => e.target === dialog.current && onClose()}>
+    <dialog ref={dialog} tabIndex={-1} className="editor chooser" onClose={onClose} onClick={e => e.target === dialog.current && onClose()}>
       <div className="editor-inner">
         <header className="chooser-head">
           <h2>{title}</h2>
