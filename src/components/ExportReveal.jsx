@@ -22,6 +22,17 @@ export default function ExportReveal({ url, podium, scene, onClose }) {
     a.href = url; a.download = "mon-top-pokemon.png";
     document.body.appendChild(a); a.click(); a.remove();
   };
+  // Sur téléphone : partager directement l'image (messages, galerie…) quand le système le permet.
+  const [file, setFile] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch(url).then(r => r.blob()).then(b => {
+      const f = new File([b], "mon-top-pokemon.png", { type: "image/png" });
+      if (live && navigator.canShare?.({ files: [f] })) setFile(f);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [url]);
+  const share = () => navigator.share({ files: [file], title: "Mon top Pokémon" }).catch(() => {});
   const order = [1, 0, 2];
   return (
     <dialog ref={dialog} className="reveal" onClose={onClose} aria-label="Ton image Mon top">
@@ -54,8 +65,10 @@ export default function ExportReveal({ url, podium, scene, onClose }) {
       {stage === "image" && (
         <div className="reveal-image">
           <img src={url} alt="Mon top Pokémon" />
+          <p className="reveal-rotate">Tourne ton téléphone pour voir l'image en grand.</p>
           <div className="reveal-actions">
             <button className="reveal-download" onClick={download}>Télécharger l'image</button>
+            {file && <button className="reveal-download secondary" onClick={share}>Partager</button>}
             <button className="link-button" onClick={onClose}>Fermer</button>
           </div>
         </div>

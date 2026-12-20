@@ -168,7 +168,7 @@ export default function MyTop({ onLeave }) {
           <label className="backdrop-choice">
             Fond de la page
             <select value={sceneChoice} onChange={e => setScene(e.target.value)}>
-              <option value="auto">Automatique (fond du préféré, sinon la région)</option>
+              <option value="auto">Automatique</option>
               <option value="none">Aucun</option>
               <optgroup label="Régions">
                 {Object.entries(REGIONS).map(([k, [g, v]]) => <option key={k} value={k}>{v} ({g}G)</option>)}

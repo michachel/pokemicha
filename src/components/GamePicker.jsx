@@ -39,7 +39,7 @@ export default function GamePicker({ games, onPick }) {
         ))}
       </div>
 
-      <footer className="site-footer">
+      <footer className="picker-note">
         Données issues de PokéAPI. Pour Diamant Étincelant / Perle Scintillante, Légendes Arceus, Écarlate / Violet et Légendes Z-A,
         les lieux de capture ne sont pas encore connus : la disponibilité est estimée à partir du Pokédex du jeu.
       </footer>

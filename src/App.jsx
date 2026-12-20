@@ -3,6 +3,7 @@ import { useGames } from "./lib/data";
 import GamePicker from "./components/GamePicker";
 import Builder from "./components/Builder";
 import MyTop from "./components/MyTop";
+import Footer from "./components/Footer";
 
 // Adresse : #/<jeu> ou #/<jeu>/<équipe partagée>
 function readHash() {
@@ -26,11 +27,12 @@ export default function App() {
     document.title = game ? `${game.name} · PokéBuilder` : "PokéBuilder";
   }, [game]);
 
-  if (error) return <p className="page-message">Les données du site n'ont pas pu être chargées : {error}. Recharge la page.</p>;
-  if (!games) return <p className="page-message">Chargement…</p>;
-  if (route.gameId === "mon-top") return <MyTop onLeave={() => { window.location.hash = ""; }} />;
-  if (!game) return <GamePicker games={games} onPick={id => { window.location.hash = `/${id}`; }} />;
-  return (
+  let page;
+  if (error) page = <p className="page-message">Les données du site n'ont pas pu être chargées : {error}. Recharge la page.</p>;
+  else if (!games) page = <p className="page-message">Chargement…</p>;
+  else if (route.gameId === "mon-top") page = <MyTop onLeave={() => { window.location.hash = ""; }} />;
+  else if (!game) page = <GamePicker games={games} onPick={id => { window.location.hash = `/${id}`; }} />;
+  else page = (
     <Builder
       key={game.id}
       game={game}
@@ -39,4 +41,5 @@ export default function App() {
       onLeave={() => { window.location.hash = ""; }}
     />
   );
+  return <>{page}<Footer /></>;
 }
