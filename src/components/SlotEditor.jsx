@@ -5,7 +5,7 @@ import { TypeBadge, Grade, AccuracyChoice } from "./ui";
 import { usePrefs } from "../lib/prefs";
 import { soloRating, levelUpAttacks } from "../lib/rating";
 import { matchup } from "../lib/analysis";
-import { defaultMoves, coverageIdeas, neutralDamage } from "../lib/team";
+import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote } from "../lib/team";
 
 const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
@@ -193,6 +193,7 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
                           aria-pressed={chosen}>
                           {move.name}
                         </button>
+                        {drawbackNote(move) && <span className="drawback" title={drawbackNote(move)}> ⚠</span>}
                       </td>
                       <td><TypeBadge type={move.type} small /></td>
                       <td>{CATEGORY[cat]}</td>

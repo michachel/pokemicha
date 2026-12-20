@@ -422,3 +422,4 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .accuracy-choice { font: inherit; font-size: 0.85rem; padding: 4px 6px; border: 1px solid var(--line, #ccd); border-radius: 6px; background: #fff; }
 .moves-head h3 { margin-right: auto; }
 .accuracy-line { display: flex; align-items: center; gap: 8px; }
+.drawback { color: #b45309; cursor: help; }

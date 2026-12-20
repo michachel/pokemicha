@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { damageReport, bestMovesAgainst, boostFor } from "../lib/analysis";
-import { uselessMoves } from "../lib/team";
+import { uselessMoves, drawbackNote } from "../lib/team";
 import { sprite } from "../lib/data";
 import { LEVEL, TYPE_FR } from "../lib/types";
 import { TypeBadge, AccuracyChoice } from "./ui";
@@ -125,7 +125,7 @@ function BestMoves({ member, type, gen, current, onUse }) {
   const list = bestMovesAgainst(member, type, gen, 5);
   return (
     <div className="best-moves">
-      <p><strong>Meilleures attaques de {member.pokemon.name} contre le type {TYPE_FR[type]}</strong> <span className="muted small">(classées en tenant compte de la précision)</span></p>
+      <p><strong>Meilleures attaques de {member.pokemon.name} contre le type {TYPE_FR[type]}</strong> <span className="muted small">(classées en tenant compte de la précision et des attaques qui affaiblissent le lanceur)</span></p>
       {!list.length && <p className="muted">Aucune attaque offensive apprise dans ce jeu.</p>}
       <ol>
         {list.map(h => (
@@ -137,6 +137,7 @@ function BestMoves({ member, type, gen, current, onUse }) {
                 ≈ {Math.round(h.force * h.move.accuracy / 100)} en moyenne
               </span>
             )}
+            {drawbackNote(h.move) && <span className="acc-note">attention : {drawbackNote(h.move)}</span>}
             <span className="muted small">
               {h.cat === "physical" ? "Physique" : "Spéciale"}, puissance {h.move.power}, précision{" "}
               {h.move.accuracy ? `${h.move.accuracy} %` : "—"}. Apprise : {h.how.join(", ")}

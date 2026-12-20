@@ -71,10 +71,39 @@ export function neutralDamage(move, pokemon, gen) {
   const stab = pokemon.types.includes(move.type) ? 1.5 : 1;
   return strikeForce(move.power, stat, stab, 1);
 }
-// Valeur offensive d'une attaque : force de frappe × précision.
+// Attaques qui affaiblissent le lanceur : en solo, un Pokémon enchaîne les combats, donc on les compte moins.
+// [coefficient, explication]
+const STAT_DROP = "baisse ses propres statistiques";
+const RECOIL = "il se blesse en frappant";
+export const DRAWBACK = {
+  276: [0.7, "baisse son Attaque et sa Défense"], 370: [0.8, "baisse ses Défenses"],
+  315: [0.65, "baisse fortement son Attaque Spéciale"], 434: [0.65, "baisse fortement son Attaque Spéciale"],
+  437: [0.65, "baisse fortement son Attaque Spéciale"], 354: [0.65, "baisse fortement son Attaque Spéciale"],
+  705: [0.65, "baisse fortement son Attaque Spéciale"], 617: [0.75, "baisse fortement son Attaque Spéciale"],
+  557: [0.8, STAT_DROP], 874: [0.8, STAT_DROP], 890: [0.8, STAT_DROP], 620: [0.8, STAT_DROP], 691: [0.8, STAT_DROP],
+  838: [0.85, STAT_DROP], 359: [0.9, "baisse sa Vitesse"], 665: [0.9, "baisse sa Vitesse"], 859: [0.85, "baisse fortement sa Vitesse"],
+  38: [0.8, RECOIL], 413: [0.8, RECOIL], 394: [0.8, RECOIL], 452: [0.8, RECOIL], 344: [0.8, RECOIL], 834: [0.8, RECOIL],
+  200: [0.85, "il s'emballe 2 ou 3 tours puis devient confus"], 37: [0.85, "il s'emballe 2 ou 3 tours puis devient confus"],
+  80: [0.85, "il s'emballe 2 ou 3 tours puis devient confus"],
+  284: [0.75, "moins forte dès qu'il a perdu des PV"], 323: [0.75, "moins forte dès qu'il a perdu des PV"],
+  457: [0.75, RECOIL], 36: [0.85, RECOIL], 528: [0.85, RECOIL], 543: [0.85, RECOIL], 66: [0.85, RECOIL],
+};
+export const drawbackFactor = move => DRAWBACK[move.id]?.[0] ?? 1;
+export const drawbackNote = move => DRAWBACK[move.id]?.[1] ?? null;
+
+// Valeur offensive d'une attaque : force de frappe × précision, moins si elle affaiblit le lanceur.
 export function moveValue(move, pokemon, gen) {
   if (!move.power || move.power <= 20) return 0;
-  return neutralDamage(move, pokemon, gen) * accuracyFactor(move);
+  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen);
+}
+// Un Pokémon nettement plus fort d'un côté (Aligatueur : 105 en Attaque, 79 en Attaque Spéciale) garde plutôt
+// des attaques de ce côté : ses boosts (Danse Lames…) ne servent qu'à elles.
+export function sideFactor(move, pokemon, gen) {
+  const cat = moveCategory(move, gen);
+  if (cat === "status") return 1;
+  const [, atk, , spa] = pokemon.stats;
+  const mine = cat === "physical" ? atk : spa, other = cat === "physical" ? spa : atk;
+  return mine < other * 0.85 ? 0.8 : 1;
 }
 
 const hitsHard = (moveType, gen) => typesOfGen(gen).filter(t => effectiveness(moveType, [t], gen) >= 2);
