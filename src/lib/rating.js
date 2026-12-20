@@ -219,12 +219,17 @@ export function soloRating(pokemon, gen) {
   }
   // Ce qui coûte du temps de jeu : casino, retard de niveau à rattraper, courbe d'expérience lente (Minidraco, Lokhlass).
   let cost = 0;
-  if (first.casino) { cost += 0.5; reasons.push(["-", `Le plus tôt, c'est au casino : il faut gagner beaucoup de jetons`]); }
-  if (badges != null && first.catchLevel) {
+  // Draco « après 3 badges » parce que Minidraco est un lot du casino (le Parc Safari, lui, demande 4 badges).
+  let viaCasino = first.casino, catchFrom = first;
+  for (let q = first.prevoRef; !first.catchLevel && q && q.badges === badges; q = q.prevoRef) {
+    if (q.catchLevel) { viaCasino = q.casino; catchFrom = q; break; }
+  }
+  if (viaCasino) { cost += 0.5; reasons.push(["-", `Le plus tôt, c'est au casino : il faut gagner beaucoup de jetons`]); }
+  if (badges != null && catchFrom.catchLevel) {
     const teamLevel = Math.min(60, 12 + badges * 6);
-    if (teamLevel - first.catchLevel >= 10) {
+    if (teamLevel - catchFrom.catchLevel >= 10) {
       cost += 0.5;
-      reasons.push(["-", `Arrive au niveau ${first.catchLevel} quand ton équipe est vers le niveau ${teamLevel} : il faut le faire remonter`]);
+      reasons.push(["-", `Arrive au niveau ${catchFrom.catchLevel}${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} quand ton équipe est vers le niveau ${teamLevel} : il faut le faire remonter`]);
     }
   }
   if (pokemon.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
