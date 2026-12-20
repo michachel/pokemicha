@@ -156,12 +156,18 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
               <div className="ideas">
                 <p className="muted small">Idées pour toucher fort d'autres types{moves.length >= 4 ? " (retire une attaque pour en ajouter une)" : ""} :</p>
                 <ul>
-                  {ideas.map(({ move, gain }) => (
+                  {ideas.map(({ move, gain, all }) => (
                     <li key={move.id}>
                       <button className="move-chip idea" data-type={move.type} onClick={() => toggleMove(move)} disabled={moves.length >= 4}>
                         {move.name}
                       </button>
-                      <span className="muted small">super efficace contre {gain.map(t => TYPE_FR[t]).join(", ")}</span>
+                      <span className="muted small">
+                        super efficace contre{" "}
+                        {all.map((t, k) => (
+                          <span key={t}>{k > 0 && ", "}{gain.includes(t) ? <strong title="Pas encore touché fort par tes attaques">{TYPE_FR[t]}</strong> : TYPE_FR[t]}</span>
+                        ))}
+                        {gain.length < all.length && <> (en gras : nouveau pour toi)</>}
+                      </span>
                     </li>
                   ))}
                 </ul>

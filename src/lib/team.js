@@ -221,7 +221,7 @@ export function coverageIdeas(pokemon, moves, gen, limit = 5) {
     const gain = idea.gain.filter(t => !seen.has(t));
     if (!gain.length) continue;
     gain.forEach(t => seen.add(t));
-    picked.push({ ...idea, gain });
+    picked.push({ ...idea, gain, all: hitsHard(idea.move.type, gen) });
     if (picked.length >= limit) break;
   }
   return picked;
