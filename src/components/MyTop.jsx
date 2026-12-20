@@ -189,7 +189,7 @@ export default function MyTop({ onLeave }) {
               {imageState === "busy" ? "Création de l'image…" : "Télécharger l'image de ma sélection"}
             </button>
             <span className="muted small">
-              {imageState && imageState !== "busy" && imageState !== "done" ? imageState : "Une image en portrait avec ton podium et tous tes favoris, génération par génération."}
+              {imageState && imageState !== "busy" && imageState !== "done" ? imageState : "Une image en paysage, sur une seule page : ton podium et tous tes favoris, génération par génération."}
             </span>
           </div>
         </section>
