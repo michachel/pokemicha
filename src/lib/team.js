@@ -45,7 +45,7 @@ export function decodeShare(str) {
 
 // ── Choix automatique des attaques ────────────────────────────────────────
 // Attaques à éviter par défaut : chargement/recharge, auto-K.O., conditions spéciales.
-export const AVOID = new Set([91, 19, 291, 340, 467, 566, 507, 553, 554, 800, 905, 63, 76, 416, 143, 130, 13, 307, 308, 338, 439, 459, 711, 794, 795, 153, 120, 138, 264,
+export const AVOID = new Set([507, 553, 554, 800, 905, 63, 76, 416, 143, 130, 13, 307, 308, 338, 439, 459, 711, 794, 795, 153, 120, 138, 264,
   387, 485, 562, 252, 173, 796, 601, 669, 720, 744, 802, 248, 353]);
 // Attaques de boost, de la meilleure à la moins bonne.
 const BOOST_PHYSICAL = [14, 349, 504, 837, 489, 339, 882, 508, 468, 526, 336, 96, 159];
@@ -78,6 +78,7 @@ export function neutralDamage(move, pokemon, gen) {
 // [coefficient, explication]
 const STAT_DROP = "baisse ses propres statistiques";
 const RECOIL = "il se blesse en frappant";
+const TWO_TURNS = "attaque en deux tours (intouchable pendant le premier)";
 export const DRAWBACK = {
   276: [0.6, "baisse son Attaque et sa Défense"], 370: [0.6, "baisse ses Défenses"],
   315: [0.6, "baisse fortement son Attaque Spéciale"], 434: [0.6, "baisse fortement son Attaque Spéciale"],
@@ -89,6 +90,9 @@ export const DRAWBACK = {
   200: [0.6, "il s'emballe 2 ou 3 tours puis devient confus"], 37: [0.6, "il s'emballe 2 ou 3 tours puis devient confus"],
   80: [0.6, "il s'emballe 2 ou 3 tours puis devient confus"],
   284: [0.6, "moins forte dès qu'il a perdu des PV"], 323: [0.6, "moins forte dès qu'il a perdu des PV"],
+  // Vol, Tunnel, Plongée, Rebond, Revenant, Hantise : deux tours, mais on ne peut pas être touché pendant le premier.
+  19: [0.85, TWO_TURNS], 91: [0.85, TWO_TURNS], 291: [0.85, TWO_TURNS], 340: [0.85, TWO_TURNS],
+  467: [0.85, TWO_TURNS], 566: [0.85, TWO_TURNS],
   419: [0.85, "frappe toujours en dernier"], 279: [0.85, "frappe toujours en dernier"],
   457: [0.6, RECOIL], 36: [0.6, RECOIL], 528: [0.6, RECOIL], 543: [0.6, RECOIL], 66: [0.6, RECOIL],
 };
@@ -97,11 +101,13 @@ export const drawbackFactor = move => DRAWBACK[move.id]?.[0] ?? 1;
 // Règle de Micha pour le solo : pas d'attaque à moins de 90 % de précision, sauf s'il n'y a rien d'autre.
 const LOW_ACCURACY = 0.7;
 export const lowAccuracyFactor = move => (move.accuracy ?? 100) < 90 ? LOW_ACCURACY : 1;
+// Les attaques qui ne ratent jamais (Aéropique, Météores…) passent devant à puissance égale.
+const sureHitFactor = move => move.power && move.accuracy == null ? 1.02 : 1;
 
 // Attaques à éviter pour ce Pokémon. Lance-Soleil reste possible avec Sécheresse (Méga-Dracaufeu Y) : pas de chargement.
 const DROUGHT = 70, SOLAR_BEAM = 76, SOLAR_BLADE = 669;
 export function avoided(move, pokemon) {
-  if ((move.id === SOLAR_BEAM || move.id === SOLAR_BLADE) && pokemon?.abilities?.some(a => a.id === DROUGHT)) return false;
+  if ((move.id === SOLAR_BEAM || move.id === SOLAR_BLADE) && pokemon?.abilities?.some(a => a.id === DROUGHT && !a.hidden)) return false;
   return AVOID.has(move.id);
 }
 export const drawbackNote = move => DRAWBACK[move.id]?.[1] ?? null;
@@ -109,7 +115,7 @@ export const drawbackNote = move => DRAWBACK[move.id]?.[1] ?? null;
 // Valeur offensive d'une attaque : force de frappe × précision, moins si elle affaiblit le lanceur.
 export function moveValue(move, pokemon, gen) {
   if (!move.power || move.power <= 20) return 0;
-  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen);
+  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen);
 }
 // Un Pokémon nettement plus fort d'un côté (Aligatueur : 105 en Attaque, 79 en Attaque Spéciale) garde plutôt
 // des attaques de ce côté : ses boosts (Danse Lames…) ne servent qu'à elles.

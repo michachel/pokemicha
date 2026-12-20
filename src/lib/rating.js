@@ -102,8 +102,8 @@ export function soloRating(pokemon, gen) {
   // Statistiques : ce qui compte en solo, c'est frapper fort, frapper en premier et encaisser.
   const [hp, atk, def, spa, spd, spe] = pokemon.stats;
   const off = Math.max(atk, spa);
-  const o = off >= 110 ? 3 : off >= 90 ? 2 : off >= 75 ? 1 : 0;
-  reasons.push([o >= 2 ? "+" : "-", `${["Attaque faible", "Attaque moyenne", "Bonne attaque", "Très forte attaque"][o]} (${off} en ${atk >= spa ? "Attaque" : "Attaque Spéciale"})`]);
+  const o = off >= 120 ? 4 : off >= 110 ? 3 : off >= 90 ? 2 : off >= 75 ? 1 : 0;
+  reasons.push([o >= 2 ? "+" : "-", `${["Attaque faible", "Attaque moyenne", "Bonne attaque", "Très forte attaque", "Attaque énorme"][o]} (${off} en ${atk >= spa ? "Attaque" : "Attaque Spéciale"})`]);
   const v = spe >= 95 ? 2 : spe >= 70 ? 1 : spe >= 50 ? 0 : -1;
   reasons.push([v >= 1 ? "+" : "-", `${["Très lent", "Plutôt lent", "Vitesse correcte", "Rapide"][v + 1]} (Vitesse ${spe})${v < 1 ? " : il prendra souvent le premier coup" : ""}`]);
   const bulk = hp + def + spd;
@@ -135,12 +135,13 @@ export function soloRating(pokemon, gen) {
   let m = 0;
   const flawed = defaultMoves(pokemon, gen).filter(mv => mv.power && (drawbackFactor(mv) < 1 || lowAccuracyFactor(mv) < 1));
   if (flawed.length) {
-    m = -1;
+    // Une baisse de stats ou un contrecoup coûte plus qu'une précision un peu juste (Mégacorne, 85 %).
+    m = flawed.some(mv => drawbackFactor(mv) < 1) ? -1 : -0.5;
     reasons.push(["-", `Doit compter sur ${flawed.map(mv => `${mv.name} (${drawbackNote(mv) ?? "peu précise"})`).join(", ")} faute de mieux : il s'affaiblit en combattant`]);
   }
-  // Sur 13 : disponibilité 3, attaque 3, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
+  // Sur 14 : disponibilité 3, attaque 4, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
   const total = a + o + v + r + s + w + n + m;
-  const grade = total >= 10 ? "A" : total >= 7 ? "B" : total >= 5 ? "C" : "D";
+  const grade = total >= 9.5 ? "A" : total >= 7 ? "B" : total >= 5 ? "C" : "D";
   return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
 }
 

@@ -49,7 +49,7 @@ export default function Builder({ game, share, onLeave }) {
     const slot = team.findIndex(m => !m);
     if (slot === -1) return false;
     const next = [...team];
-    next[slot] = { pokemon, ability: pokemon.abilities[0]?.id ?? null, moves: defaultMoves(pokemon, game.gen) };
+    next[slot] = { pokemon, ability: (pokemon.abilities.find(a => !a.hidden) ?? pokemon.abilities[0])?.id ?? null, moves: defaultMoves(pokemon, game.gen) };
     setTeam(next);
     return true;
   }
@@ -60,7 +60,7 @@ export default function Builder({ game, share, onLeave }) {
     next[slot] = member;
     setTeam(next);
   }
-  const openPreview = pokemon => setPreview({ pokemon, ability: pokemon.abilities[0]?.id ?? null, moves: defaultMoves(pokemon, game.gen) });
+  const openPreview = pokemon => setPreview({ pokemon, ability: (pokemon.abilities.find(a => !a.hidden) ?? pokemon.abilities[0])?.id ?? null, moves: defaultMoves(pokemon, game.gen) });
   function updateSlot(i, member) {
     const next = [...team];
     next[i] = member;

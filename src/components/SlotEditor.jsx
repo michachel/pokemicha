@@ -112,7 +112,7 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
               <>
                 <h3>Talent</h3>
                 <div className="ability-list" role="radiogroup">
-                  {pokemon.abilities.map(a => (
+                  {pokemon.abilities.filter(a => !a.hidden || ability === a.id).map(a => (
                     <label key={a.id} className="ability">
                       <input type="radio" name="ability" checked={ability === a.id}
                         onChange={() => onChange({ ...member, ability: a.id })} />
@@ -120,6 +120,12 @@ export default function SlotEditor({ member, game, bosses = [], onChange, onRemo
                     </label>
                   ))}
                 </div>
+                {pokemon.abilities.some(a => a.hidden && a.id !== ability) && (
+                  <p className="muted small">
+                    Talent caché : {pokemon.abilities.filter(a => a.hidden).map(a => a.name).join(", ")}. Les Pokémon
+                    sauvages ne l'ont pas : en solo, il ne s'obtient que dans des cas particuliers, donc on ne le propose pas.
+                  </p>
+                )}
               </>
             )}
             {onRemove && <button className="danger-button" onClick={onRemove}>Retirer de l'équipe</button>}
