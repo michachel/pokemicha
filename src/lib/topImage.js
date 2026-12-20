@@ -9,7 +9,7 @@ const TITLE_H = 130, FOOT_H = 50;
 const PODIUM_W = 600, GAP = 24;
 const PANEL_W = (W - PAD * 2 - PODIUM_W - GAP * 3) / 3;
 const PANEL_H = (H - PAD * 2 - TITLE_H - FOOT_H - GAP * 2) / 3;
-const FAV_W = 250, COLS = 7;
+const COLS = 9;
 const PAPER = "#edf0f4", INK = "#141821", INK2 = "#566072", GOLD = "#b8902a", SILVER = "#8d97a8", BRONZE = "#a86b3c";
 const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif', BODY = '"Barlow", system-ui, sans-serif';
 const SHORT = {
@@ -125,30 +125,11 @@ export async function drawTopImage({ top, byId, gens, podium }) {
     ctx.fillStyle = INK; ctx.font = `800 40px ${DISPLAY}`;
     ctx.fillText(genLabel(b.gen), x + 22, y + 16);
 
-    // Le préféré : grand, encadré d'or.
+    // Les favoris en cases ; le préféré a un cadre doré et une médaille.
     const fx = x + 18, fy = y + 70, fh = PANEL_H - 88;
-    if (b.best) {
-      ctx.fillStyle = "#fff6dc"; roundRect(ctx, fx, fy, FAV_W, fh, 14); ctx.fill();
-      ctx.lineWidth = 5; ctx.strokeStyle = GOLD; ctx.stroke();
-      ctx.fillStyle = GOLD; ctx.font = `800 26px ${DISPLAY}`; ctx.textAlign = "center";
-      ctx.fillText("★ Préféré", fx + FAV_W / 2, fy + 12);
-      const art = Math.min(220, fh - 110);
-      drawImg(ctx, imgs.get(`a${b.best.id}`), fx + (FAV_W - art) / 2, fy + 46, art, true);
-      ctx.fillStyle = INK;
-      ctx.fillText(fitText(ctx, b.best.name, FAV_W - 20, 700, 28, 16), fx + FAV_W / 2, fy + fh - 44);
-      ctx.textAlign = "left";
-    } else {
-      ctx.strokeStyle = "#d3d9e2"; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
-      roundRect(ctx, fx, fy, FAV_W, fh, 14); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = INK2; ctx.font = `600 22px ${BODY}`; ctx.textAlign = "center";
-      ctx.fillText("Pas de préféré", fx + FAV_W / 2, fy + fh / 2 - 12);
-      ctx.textAlign = "left";
-    }
-
-    // Les favoris : petites cases, la couleur du type ou de la section en bandeau.
-    const gx = fx + FAV_W + 16, gw = x + PANEL_W - 16 - gx;
+    const gx = fx, gw = x + PANEL_W - 16 - gx;
     const rows = Math.max(1, Math.ceil(b.cells.length / COLS));
-    const cw = gw / COLS, chh = Math.min(120, fh / rows);
+    const cw = gw / COLS, chh = Math.min(140, fh / rows);
     if (!b.cells.length) {
       ctx.fillStyle = INK2; ctx.font = `500 22px ${BODY}`;
       ctx.fillText("Pas encore de favoris", gx + 8, fy + 8);
@@ -157,18 +138,26 @@ export async function drawTopImage({ top, byId, gens, podium }) {
       const cx = gx + (j % COLS) * cw, cy = fy + Math.floor(j / COLS) * chh;
       const w = cw - 6, h = chh - 6, color = slotColor(c.slot);
       const champ = b.best && b.best.id === c.p.id;
-      ctx.fillStyle = PAPER; roundRect(ctx, cx, cy, w, h, 8); ctx.fill();
-      if (champ) { ctx.lineWidth = 3; ctx.strokeStyle = GOLD; ctx.stroke(); }
+      ctx.fillStyle = champ ? "#fff6dc" : PAPER; roundRect(ctx, cx, cy, w, h, 8); ctx.fill();
       ctx.save(); roundRect(ctx, cx, cy, w, h, 8); ctx.clip();
       ctx.fillStyle = color; ctx.fillRect(cx, cy, w, 20);
       ctx.restore();
+      if (champ) { ctx.lineWidth = 5; ctx.strokeStyle = GOLD; roundRect(ctx, cx, cy, w, h, 8); ctx.stroke(); }
       ctx.textAlign = "center";
       ctx.fillStyle = inkOn(color);
       ctx.fillText(fitText(ctx, SHORT[c.slot] ?? slotLabel(c.slot), w - 6, 700, 14, 10), cx + w / 2, cy + 3);
-      const sz = Math.max(40, Math.min(72, h - 44));
+      const sz = Math.max(40, Math.min(88, h - 44));
       drawImg(ctx, imgs.get(`s${c.p.id}`), cx + (w - sz) / 2, cy + 21, sz, false);
       ctx.fillStyle = INK;
-      ctx.fillText(fitText(ctx, c.p.name, w - 6, 600, 14, 10), cx + w / 2, cy + h - 19);
+      ctx.fillText(fitText(ctx, c.p.name, w - 6, champ ? 800 : 600, 14, 10), cx + w / 2, cy + h - 19);
+      if (champ) {
+        // Médaille dorée en haut à droite.
+        const mx = cx + w - 4, my = cy + 30;
+        ctx.beginPath(); ctx.arc(mx, my, 17, 0, Math.PI * 2); ctx.fillStyle = GOLD; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.font = `800 22px ${BODY}`; ctx.textBaseline = "middle";
+        ctx.fillText("★", mx, my + 1); ctx.textBaseline = "top";
+      }
       ctx.textAlign = "left";
     });
   });
