@@ -32,5 +32,9 @@ export function accuracyFactor(move) {
 // Défi : seulement les Pokémon exclusifs à la version, ou seulement ceux de la génération du jeu.
 export function challengeFilter(game, challenge = prefs.challenge) {
   return p => (!challenge.versionOnly || !game.counterpart || p.versionExclusive) &&
-    (!challenge.genOnly || p.gen === game.native);
+    (!challenge.genOnly || isNew(game, p));
+}
+// Nouveauté du jeu : Pokémon de sa génération, ou forme apparue dans ce jeu (Méga, forme régionale…).
+export function isNew(game, p) {
+  return p.gen === game.native || p.newForm;
 }

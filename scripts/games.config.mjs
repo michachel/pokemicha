@@ -56,7 +56,7 @@ export const GAMES = [
   ...pair(g("scarlet", "Écarlate", ["scarlet"], { color: "#D93A2B", art: 1007 }), g("violet", "Violet", ["violet"], { color: "#7A3FB8", art: 1008 }),
     { vg: 25, series: "Génération IX", dexFallback: true, regionalSuffix: "paldea", dexes: [31, 32, 33] }),
   g("legends-za", "Légendes Pokémon : Z-A", ["legends-za"], {
-    vg: 30, series: "Génération IX", breeding: false, dexFallback: true, megas: true, color: "#2FB89A", art: 716, dexes: [34],
+    vg: 30, series: "Génération IX", breeding: false, dexFallback: true, megas: true, megaVgs: [31], color: "#2FB89A", art: 716, dexes: [34],
   }),
 ];
 

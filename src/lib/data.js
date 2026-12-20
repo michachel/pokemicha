@@ -41,6 +41,7 @@ function expand(p, moves, abilities) {
     badges: p.bd ?? null,
     versionExclusive: !!p.vx,
     gen: p.g ?? null,
+    newForm: !!p.nv,
     prevo: p.pf ?? null,
     chain: p.ch,
     abilities: (p.a || []).map(([id, hidden]) => ({ id, name: abilities[id] ?? `#${id}`, hidden: !!hidden })),

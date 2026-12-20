@@ -446,6 +446,8 @@ for (const game of GAMES) {
         ...(h && mine.availBadge.has(p.id) ? { bd: mine.availBadge.get(p.id) } : {}),
         ...(h && other && !other.how.has(p.id) ? { vx: 1 } : {}),
         g: sp.gen,
+        // Forme apparue dans cette génération (formes d'Alola, de Galar, de Hisui…), hors casquettes de Pikachu.
+        ...(!p.isDefault && sid !== 25 && vgById.get(formIntro.get(p.id))?.gen === gen ? { nv: 1 } : {}),
         ...(sp.from && species.get(sp.from).gen <= gen ? { pf: variantWithSuffix(sp.from, suffixOf(p), vg.order)?.id } : {}),
         m: learn,
       });
@@ -457,12 +459,13 @@ for (const game of GAMES) {
       if (base.nf) continue;
       for (const p of pokemonBySpecies.get(base.s) || []) {
         const mega = megaForms.get(p.id);
-        if (!mega || vgById.get(mega.intro)?.order > vg.order) continue;
+        const ownMega = mega && (mega.intro === game.vg || (game.megaVgs || []).includes(mega.intro));
+        if (!mega || (vgById.get(mega.intro)?.order > vg.order && !ownMega)) continue;
         const abilities = (abilitiesBy.get(p.id) || []).map(a => [Number(a.ability_id), 0]);
         abilities.forEach(a => usedAbilities.add(a[0]));
         entries.push({
           ...base, id: p.id, n: mega.name || `Méga-${base.n}`, t: typesFor(p.id, gen), b: statsFor(p.id),
-          a: abilities, mg: 1,
+          a: abilities, mg: 1, nv: ownMega ? 1 : undefined,
           h: base.st === "ok" ? { x: `Méga-Évolution de ${base.n} en combat${p.identifier.endsWith("primal") ? "" : ", avec sa Méga-Gemme"}` } : base.h,
         });
       }

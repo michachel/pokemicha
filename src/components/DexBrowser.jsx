@@ -19,7 +19,7 @@ import { soloRating, whenText } from "../lib/rating";
 
 const earlyKey = r => r ? (r.badges ?? 99) * 1000 + (r.start ?? 999) : 1e9;
 import Compare from "./Compare";
-import { usePrefs, setPref, challengeFilter } from "../lib/prefs";
+import { usePrefs, setPref, challengeFilter, isNew } from "../lib/prefs";
 
 function summary(p) {
   const h = p.how;
@@ -55,15 +55,15 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
   const counts = useMemo(() => {
     const c = { ok: 0, trade: 0, exclusive: 0, unavailable: 0 };
     for (const p of pokemon) {
-      if (p.mega) { c.mega = (c.mega || 0) + 1; continue; }
+      if (p.mega) { c.mega = (c.mega || 0) + 1; if (shown.mega && p.status === "ok" && isNew(game, p)) c.genOnly = (c.genOnly || 0) + 1; continue; }
       c[p.status]++;
       if (p.legendary) c.legendary = (c.legendary || 0) + 1;
       if (p.mythical) c.mythical = (c.mythical || 0) + 1;
       if (p.status === "ok" && p.versionExclusive) c.versionOnly = (c.versionOnly || 0) + 1;
-      if (p.status === "ok" && p.gen === game.native) c.genOnly = (c.genOnly || 0) + 1;
+      if (p.status === "ok" && isNew(game, p)) c.genOnly = (c.genOnly || 0) + 1;
     }
     return c;
-  }, [pokemon, game.native]);
+  }, [pokemon, game, shown.mega]);
 
   const q = query.trim().toLowerCase();
   const list = pokemon.filter(p =>
@@ -129,7 +129,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd }) {
         <legend>Défi</legend>
         {[
           ...(game.counterpart ? [["versionOnly", `Seulement les exclusifs à ${game.name}`]] : []),
-          ["genOnly", `Seulement les Pokémon de la ${game.native === 1 ? "1re" : `${game.native}e`} génération`],
+          ["genOnly", `Seulement les nouveautés : Pokémon de la ${game.native === 1 ? "1re" : `${game.native}e`} génération et formes apparues dans ${game.name}`],
         ].filter(([k]) => counts[k] > 0).map(([k, label]) => (
           <label key={k} className="check">
             <input type="checkbox" checked={!!challenge[k]} onChange={() => toggleChallenge(k)} />
