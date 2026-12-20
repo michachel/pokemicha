@@ -595,12 +595,22 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 .parade { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .parade-mon { position: absolute; left: 0; animation: cross-left linear infinite; }
 .parade-mon.to-right { animation-name: cross-right; }
-.parade-mon.to-right img { transform: scaleX(-1); }
+.parade-mon.to-right img { scale: -1 1; }
 .parade-mon img { display: block; image-rendering: pixelated; max-width: none; }
-.parade-mon.fly img, .parade-mon.swim img { animation: bob 2.4s ease-in-out infinite; }
-.parade-mon.to-right.fly img, .parade-mon.to-right.swim img { animation-name: bob-flip; }
+.parade-mon.fly img { animation: bob 2.4s ease-in-out infinite; }
+/* Nageurs : le bas du corps reste sous l'eau, certains sautent de temps en temps. */
+.parade-mon.swim { clip-path: inset(-400px -100px 0 -100px); }
+.parade-mon.swim img { position: absolute; top: 0; left: 0; animation: paddle 2s ease-in-out infinite; }
+.parade-mon.swim::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 0; height: 4px; border-radius: 2px; background: rgba(232, 247, 255, .9); }
+.parade-mon.swim.jumper img { animation: leap 5s ease-in-out infinite; }
 @keyframes cross-left { from { transform: translateX(calc(100vw + 40px)); } to { transform: translateX(-260px); } }
 @keyframes cross-right { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 40px)); } }
 @keyframes bob { 50% { transform: translateY(-12px); } }
-@keyframes bob-flip { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-12px); } }
+@keyframes paddle { 50% { transform: translateY(6px); } }
+@keyframes leap {
+  0%, 62%, 100% { transform: translateY(0); }
+  72% { transform: translateY(var(--jump, -80px)) rotate(-12deg); }
+  82% { transform: translateY(calc(var(--jump, -80px) * .4)) rotate(10deg); }
+  88% { transform: translateY(12px); }
+}
 @media (prefers-reduced-motion: reduce) { .parade-mon, .parade-mon img { animation: none !important; } }

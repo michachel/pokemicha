@@ -50,7 +50,7 @@ export default function MyTop({ onLeave }) {
   useEffect(() => {
     fetch((import.meta.env?.BASE_URL ?? "/") + "data/top.json")
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(rows => setAll(rows.map(([id, name, types, rank, g, kind]) => ({ id, name, types, rank, gen: g, kind: kind || "" }))))
+      .then(rows => setAll(rows.map(([id, name, types, rank, g, kind, shape]) => ({ id, name, types, rank, gen: g, kind: kind || "", shape: shape || 0 }))))
       .catch(e => setError(String(e.message || e)));
   }, []);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(top)); } catch { /* stockage bloqué */ } }, [top]);

@@ -554,6 +554,9 @@ const PARADOX = new Set([984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 
 const SKIP_FORM = /-totem|-cap$|-cosplay|-rock-star|-belle|-pop-star|-phd|-libre|-starter|power-construct|battle-bond|-busted|minior-|pumpkaboo-|gourgeist-|-build$|-mode$|cramorant-|magearna-original$|-plumage|maushold-|dudunsparce-|-female$|morpeko-hangry/;
 const formFr = new Map();
 for (const f of T.pokemon_forms) if (!formFr.has(Number(f.pokemon_id))) formFr.set(Number(f.pokemon_id), formNameFr.get(Number(f.id)));
+// Silhouette de l'espèce (1 boule, 2 serpent, 3 poisson, 4 bras, 5 blob, 6 debout, 7 pattes, 8 quadrupède,
+// 9 ailes, 10 tentacules, 11 têtes, 12 humanoïde, 13 ailes d'insecte, 14 armure) : sert au décor animé.
+const SHAPE = new Map(T.pokemon_species.map(s => [Number(s.id), Number(s.shape_id) || 0]));
 const top = [];
 for (const p of pokemon.values()) {
   const sp = species.get(p.species);
@@ -566,7 +569,7 @@ for (const p of pokemon.values()) {
   if (top.some(t => t[1] === name) || / Normal$/.test(name)) continue;
   const types = (typesNow.get(p.id) || []).slice().sort((a, b) => a.slot - b.slot).map(r => TYPE_IDS[Number(r.type_id)]);
   const rank = PARADOX.has(p.species) ? 4 : ULTRA_BEASTS.has(p.species) ? 3 : sp.mythical ? 2 : SUB_LEGENDARY.has(p.species) ? 5 : sp.legendary ? 1 : 0;
-  top.push([p.id, name, types, rank, gen, kind]);
+  top.push([p.id, name, types, rank, gen, kind, SHAPE.get(p.species) || 0]);
 }
 top.sort((a, b) => a[4] - b[4] || (a[0] > 10000) - (b[0] > 10000) || a[0] - b[0]);
 fs.writeFileSync(path.join(OUT, "top.json"), JSON.stringify(top));

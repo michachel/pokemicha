@@ -60,12 +60,19 @@ const SCENES = {
     BITS.slice(0, 3).forEach((b, i) => cloud(ctx, wrap(b.x + t * 4, W + 60) - 50, 6 + i * 14, 1));
     bands(ctx, 55, H, ["#3a97d4", "#2f86c9", "#2573b5", "#1c609d", "#154e85", "#0f3d6c"]);
     // Vagues qui défilent.
-    for (let row = 0; row < 6; row++) {
+    for (let row = 0; row < 5; row++) {
       const y = 58 + row * 13, sp = 6 + row * 3;
       for (let x = -16; x < W + 16; x += 16) px(ctx, wrap(x + t * sp * (row % 2 ? 1 : -1), W + 16) - 8, y + Math.round(Math.sin(t * 2 + x) * 1), 6, 1, "#bfe6fb");
     }
     // Bulles.
-    BITS.slice(20, 32).forEach(b => px(ctx, b.x + Math.sin(t * 3 + b.p) * 2, H - wrap(t * 10 * b.s + b.y, 70), 2, 2, "#d8f1ff"));
+    BITS.slice(20, 32).forEach(b => px(ctx, b.x + Math.sin(t * 3 + b.p) * 2, 112 - wrap(t * 10 * b.s + b.y, 55), 2, 2, "#d8f1ff"));
+    // La plage, avec l'écume qui va et vient.
+    const tide = Math.round(Math.sin(t * 1.2) * 2);
+    px(ctx, 0, 112 + tide, W, 3, "#e8f7ff");
+    bands(ctx, 115 + tide, H, ["#f3dfa6", "#ecd393", "#e3c47f"]);
+    BITS.slice(40, 52).forEach(b => px(ctx, b.x, 120 + (b.y % 14), 1, 1, "#c9a764"));
+    // Coquillages.
+    px(ctx, 40, 126, 3, 2, "#ff9db5"); px(ctx, 150, 129, 3, 2, "#ffffff"); px(ctx, 205, 124, 2, 2, "#ff9db5");
   },
   forest(ctx, t) {
     bands(ctx, 0, H, ["#a8d8c0", "#b6dfc4", "#c4e6c8", "#d2eccb"]);
