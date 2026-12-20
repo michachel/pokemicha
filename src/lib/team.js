@@ -89,6 +89,7 @@ export const DRAWBACK = {
   200: [0.6, "il s'emballe 2 ou 3 tours puis devient confus"], 37: [0.6, "il s'emballe 2 ou 3 tours puis devient confus"],
   80: [0.6, "il s'emballe 2 ou 3 tours puis devient confus"],
   284: [0.6, "moins forte dès qu'il a perdu des PV"], 323: [0.6, "moins forte dès qu'il a perdu des PV"],
+  419: [0.85, "frappe toujours en dernier"], 279: [0.85, "frappe toujours en dernier"],
   457: [0.6, RECOIL], 36: [0.6, RECOIL], 528: [0.6, RECOIL], 543: [0.6, RECOIL], 66: [0.6, RECOIL],
 };
 export const drawbackFactor = move => DRAWBACK[move.id]?.[0] ?? 1;
@@ -117,7 +118,7 @@ export function sideFactor(move, pokemon, gen) {
   if (cat === "status") return 1;
   const [, atk, , spa] = pokemon.stats;
   const mine = cat === "physical" ? atk : spa, other = cat === "physical" ? spa : atk;
-  return mine < other * 0.85 ? 0.8 : 1;
+  return mine < other * 0.85 ? 0.7 : 1;
 }
 
 const hitsHard = (moveType, gen) => typesOfGen(gen).filter(t => effectiveness(moveType, [t], gen) >= 2);
@@ -128,8 +129,14 @@ function expected(move, pokemon, def, gen) {
   return v ? v * effectiveness(move.type, [def], gen) : 0;
 }
 // Valeur d'un jeu d'attaques : pour chaque type adverse, la meilleure attaque du jeu ; on additionne.
+// Les types qui menacent le Pokémon (ses faiblesses) comptent double : pouvoir frapper fort ce qui le contre
+// (Crocs Givre pour Aligatueur face aux Plante) vaut plus que toucher un type qui ne lui fait pas peur.
+const THREAT_WEIGHT = 2;
 export function setValue(moves, pokemon, gen) {
-  return typesOfGen(gen).reduce((sum, def) => sum + Math.max(0, ...moves.map(m => expected(m, pokemon, def, gen))), 0);
+  return typesOfGen(gen).reduce((sum, def) => {
+    const weight = effectiveness(def, pokemon.types, gen) >= 2 ? THREAT_WEIGHT : 1;
+    return sum + weight * Math.max(0, ...moves.map(m => expected(m, pokemon, def, gen)));
+  }, 0);
 }
 // Attaques offensives qui ne sont la meilleure option contre aucun type (on pourrait les retirer sans rien perdre).
 export function uselessMoves(moves, pokemon, gen) {
