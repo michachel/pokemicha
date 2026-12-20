@@ -1,7 +1,8 @@
 import { artwork } from "../lib/data";
-import { TypeBadge, StatusBadge } from "./ui";
+import { TypeBadge, StatusBadge, Grade } from "./ui";
+import { soloRating } from "../lib/rating";
 
-export default function TeamSlot({ member, onOpen }) {
+export default function TeamSlot({ member, gen, onOpen, onRemove }) {
   if (!member) {
     return (
       <button className="slot slot-empty" onClick={onOpen}>
@@ -13,6 +14,7 @@ export default function TeamSlot({ member, onOpen }) {
   const { pokemon, ability, moves } = member;
   const abilityName = pokemon.abilities.find(a => a.id === ability)?.name;
   return (
+    <div className="slot-wrap">
     <button className="slot" onClick={onOpen} aria-label={`Modifier ${pokemon.name}`}>
       <img className="slot-sprite" src={artwork(pokemon.id)} alt="" width="96" height="96" />
       <span className="slot-name">{pokemon.name}</span>
@@ -24,5 +26,8 @@ export default function TeamSlot({ member, onOpen }) {
           : <span className="muted">Aucune attaque choisie</span>}
       </span>
     </button>
+    <span className="slot-grade"><Grade rating={soloRating(pokemon, gen)} /></span>
+    <button className="slot-remove" onClick={onRemove} aria-label={`Retirer ${pokemon.name} de l'équipe`} title="Retirer de l'équipe">×</button>
+    </div>
   );
 }

@@ -120,6 +120,7 @@ export default function Builder({ game, share, onLeave }) {
                   member={m}
                   gen={game.gen}
                   onOpen={() => (m ? setEditing(i) : setTab("dex"))}
+                  onRemove={() => updateSlot(i, null)}
                 />
               ))}
             </div>
