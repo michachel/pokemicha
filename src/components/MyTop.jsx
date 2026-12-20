@@ -14,10 +14,12 @@ export const genLabel = g => (g === 1 ? "1re génération" : `${g}e génération
 
 // Sections spéciales (une case chacune), en plus des types.
 export const SPECIAL = {
-  legend: { label: "Légendaire ou fabuleux", color: "#b8902a", test: p => (p.rank === 1 || p.rank === 2) && !/mega|gmax/.test(p.kind) },
+  legend: { label: "Légendaire ou fabuleux", color: "#b8902a", test: p => (p.rank === 1 || p.rank === 2) && !/mega|primal|gmax/.test(p.kind) },
   mega: { label: "Méga-Évolution", color: "#7b3fa0", test: p => p.kind === "mega" },
+  // Primo-Résurgence : Kyogre et Groudon avec leur Orbe, pas de Méga-Gemme ni de bracelet.
+  primal: { label: "Primo-Résurgence", color: "#1d7a74", test: p => p.kind === "primal" },
   gmax: { label: "Gigamax", color: "#c0264a", test: p => p.kind === "gmax" },
-  ub: { label: "Chimère", color: "#2b5fa8", test: p => p.rank === 3 && !/mega|gmax/.test(p.kind) },
+  ub: { label: "Chimère", color: "#2b5fa8", test: p => p.rank === 3 && !/mega|primal|gmax/.test(p.kind) },
 };
 // Candidats d'un type : ni légendaire, ni Chimère, ni Méga, ni Gigamax (ils ont leur propre case).
 const inType = (p, t) => p.rank === 0 && (p.kind === "" || p.kind === "form") && p.types.includes(t);
@@ -122,7 +124,7 @@ export default function MyTop({ onLeave }) {
       <header className="mytop-head">
         <button className="link-button" onClick={onLeave}>← Choisir une version</button>
         <h1>Mon top</h1>
-        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ta Méga-Évolution, ton Gigamax et ta Chimère, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
+        <p className="lede">Pour chaque génération : ton préféré de chaque type, ton légendaire, ta Méga-Évolution, ta Primo-Résurgence, ton Gigamax et ta Chimère, puis ton préféré parmi tous ces favoris. Et à la fin, ton podium.</p>
       </header>
 
       <nav className="mytop-gens" aria-label="Génération">

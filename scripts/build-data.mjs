@@ -536,7 +536,7 @@ fs.writeFileSync(path.join(OUT, "abilities.json"), JSON.stringify(abilities));
 fs.writeFileSync(path.join(OUT, "games.json"), JSON.stringify(gamesIndex, null, 1));
 
 // « Mon top » : chaque Pokémon rangé dans la génération où il est apparu, avec ses types actuels.
-// [id, nom, types, 1 légendaire / 2 fabuleux / 3 Chimère, génération, sorte : "" | "mega" | "gmax" | "form"]
+// [id, nom, types, 1 légendaire / 2 fabuleux / 3 Chimère, génération, sorte : "" | "mega" | "primal" | "gmax" | "form"]
 // Formes alternatives (Motisma Lavage, Terapagos Téracristal, Superdofin Super…) : génération de leur apparition.
 // Méga-Évolutions et Gigamax : génération de l'espèce (Méga-Dracaufeu avec la 1re génération).
 const TOP_REGIONS = { alola: [7, "Alola"], galar: [8, "Galar"], hisui: [8, "Hisui"], paldea: [9, "Paldea"] };
@@ -550,7 +550,7 @@ for (const p of pokemon.values()) {
   const sp = species.get(p.species);
   if (!sp) continue;
   const reg = Object.keys(TOP_REGIONS).find(k => p.identifier.endsWith(`-${k}`) || p.identifier.includes(`-${k}-`));
-  const kind = p.isDefault ? "" : /-gmax|eternamax/.test(p.identifier) ? "gmax" : megaForms.has(p.id) || /-mega/.test(p.identifier) ? "mega" : "form";
+  const kind = p.isDefault ? "" : /-gmax|eternamax/.test(p.identifier) ? "gmax" : /-primal$/.test(p.identifier) ? "primal" : megaForms.has(p.id) || /-mega/.test(p.identifier) ? "mega" : "form";
   if (kind === "form" && (SKIP_FORM.test(p.identifier) || p.species === 25)) continue;
   const gen = kind === "form" ? (reg ? TOP_REGIONS[reg][0] : vgById.get(formIntro.get(p.id))?.gen ?? sp.gen) : sp.gen;
   const name = formFr.get(p.id) || (speciesName(p.species) + (reg ? ` (${TOP_REGIONS[reg][1]})` : ""));
