@@ -91,7 +91,13 @@ export function soloRating(pokemon, gen) {
   if (first !== pokemon && av != null && (badges != null || start != null)) {
     const late = av > 50 ? 2 : av > 40 ? 1 : 0;
     a = Math.max(0, a - late);
-    reasons.push([late ? "-" : "+", `Atteint sa forme finale au niveau ${av}${late ? ", c'est tard" : ", sans problème"}`]);
+    const evo = pokemon.how?.evolution;
+    if (evo && !/Niv\./.test(evo)) {
+      // Bonheur, pierre, objet… : pas de niveau fixe, on dit comment il évolue plutôt qu'un niveau trompeur.
+      reasons.push([late ? "-" : "?", `Forme finale sans niveau fixe : ${evo}${/Bonheur/.test(evo) ? " (il faut le garder longtemps dans l'équipe)" : ""}`]);
+    } else {
+      reasons.push([late ? "-" : "+", `Atteint sa forme finale au niveau ${av}${late ? ", c'est tard" : ", sans problème"}`]);
+    }
   }
   // Statistiques : ce qui compte en solo, c'est frapper fort, frapper en premier et encaisser.
   const [hp, atk, def, spa, spd, spe] = pokemon.stats;
