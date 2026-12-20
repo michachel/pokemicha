@@ -32,7 +32,19 @@ const GEN2 = {
   CS01: 2, CS02: 5, CS03: 4, CS04: 4, CS05: 1, CS06: 7, CS07: 8,
 };
 
+// Rubis / Saphir / Émeraude (ordre des badges : Roxanne, Bastien, Voltère, Adriane, Norman, Alizée, Lévy & Tatia, Marc).
+// Lots du casino de Lavandia : on prend l'autre source quand il y en a une (Laser Glace : Épave), sinon 4 badges.
+const GEN3 = {
+  CT01: 5, CT02: 8, CT03: 8, CT04: 7, CT05: 3, CT06: 3, CT07: 7, CT08: 2, CT09: 0, CT10: 1,
+  CT11: 6, CT12: 2, CT13: 7, CT14: 6, CT15: 6, CT16: 6, CT17: 6, CT18: 7, CT19: 6, CT20: 6,
+  CT21: 7, CT22: 6, CT23: 5, CT24: 5, CT25: 6, CT26: 7, CT27: 3, CT28: 3, CT29: 8, CT30: 6,
+  CT31: 7, CT32: 3, CT33: 6, CT34: 3, CT35: 4, CT36: 1, CT37: 4, CT38: 6, CT39: 1, CT40: 6,
+  CT41: 1, CT42: 5, CT43: 1, CT44: 6, CT45: 3, CT46: 1, CT47: 1, CT48: 6, CT49: 9, CT50: 4,
+  CS01: 1, CS02: 6, CS03: 5, CS04: 4, CS05: 2, CS06: 3, CS07: 8, CS08: 7,
+};
+
 export const TM_BADGES = {
+  ruby: GEN3, sapphire: GEN3, emerald: GEN3,
   red: GEN1, blue: GEN1, yellow: GEN1, firered: FRLG, leafgreen: FRLG,
   gold: GEN2, silver: GEN2, crystal: GEN2,
 };

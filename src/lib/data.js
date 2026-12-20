@@ -1,7 +1,7 @@
 // Chargement des données générées par scripts/build-data.mjs (dossier public/data).
 import { useEffect, useState } from "react";
 
-const BASE = import.meta.env.BASE_URL + "data/";
+const BASE = (import.meta.env?.BASE_URL ?? "/") + "data/";
 const cache = new Map();
 
 function getJSON(name) {
@@ -61,7 +61,7 @@ function expand(p, moves, abilities) {
 // [min, max] de puissance ; typical = valeur utilisée pour les calculs (sinon l'attaque est ignorée).
 // fixed = dégâts fixes, sans lien avec la puissance.
 const VARIABLE_POWER = {
-  216: { range: [1, 102], typical: 102, note: "Retour : selon l'amitié" },
+  216: { range: [1, 102], typical: 80, note: "Retour : selon l'amitié" },
   218: { range: [1, 102] },
   67: { range: [20, 120], typical: 60 },
   447: { range: [20, 120], typical: 60 },
@@ -99,6 +99,48 @@ export function useGames() {
   return { games, error };
 }
 
+// Attaques à plusieurs coups : nombre moyen de coups (2 à 5 coups : 3 en moyenne).
+const MULTI_HIT = {
+  24: 2, 155: 2, 41: 2, 458: 2, 530: 2, 544: 2, 751: 2,
+  3: 3, 4: 3, 31: 3, 42: 3, 131: 3, 140: 3, 154: 3, 198: 3, 292: 3, 331: 3, 333: 3, 350: 3, 541: 3, 594: 3, 799: 3,
+};
+
+// Données d'un jeu prêtes à l'emploi (aussi utilisé par scripts/audit.mjs).
+export function prepareGame(game, movesRaw, abilities) {
+  const moves = {};
+  for (const [id, [name, type, power, accuracy, cls]] of Object.entries(movesRaw)) {
+    moves[id] = { id: Number(id), name, type, power, accuracy, cls };
+  }
+  // Valeurs propres à l'époque du jeu (ex. Morsure était de type Normal en Gen 1).
+  for (const [id, [type, power, accuracy]] of Object.entries(game.moves || {})) {
+    if (!moves[id]) continue;
+    moves[id] = { ...moves[id], ...(type ? { type } : {}), ...(power !== null ? { power } : {}), ...(accuracy !== null ? { accuracy } : {}) };
+  }
+  // Attaques à puissance variable : on garde la fourchette pour l'affichage et une valeur typique pour les calculs.
+  for (const [id, v] of Object.entries(VARIABLE_POWER)) {
+    if (moves[id]) moves[id] = { ...moves[id], range: v.range, fixed: v.fixed, power: v.typical ?? moves[id].power };
+  }
+  // Attaques à plusieurs coups : on compte la puissance totale moyenne (Double Pied : 2 × 30 = 60).
+  for (const [id, hits] of Object.entries(MULTI_HIT)) {
+    const m = moves[id];
+    if (m?.power) moves[id] = { ...m, multi: `${hits === 3 ? "2 à 5" : hits} × ${m.power}`, power: Math.round(m.power * hits) };
+  }
+  const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
+  const byId = new Map(pokemon.map(p => [p.id, p]));
+  for (const p of pokemon) if (p.prevo) p.prevoRef = byId.get(p.prevo) || null;
+  // Stade final en solo : aucune évolution obtenable sans échange (Kadabra, Insécateur…).
+  const evolvesSolo = new Set(pokemon.filter(p => p.prevoRef && p.status === "ok" && !p.mega).map(p => p.prevo));
+  for (const p of pokemon) p.soloFinal = p.final || !evolvesSolo.has(p.id);
+  const bosses = (game.bosses || []).map(b => ({
+    ...b,
+    team: b.team.map(m => ({
+      id: m.id, species: m.s, name: m.n, types: m.t, stats: m.b, level: m.lv,
+      moves: m.m.map(id => moves[id]).filter(Boolean),
+    })),
+  }));
+  return { pokemon, byId, moves, bosses, tm: game.tm || {}, tmBadges: game.tmb || null };
+}
+
 export function useGameData(gameId) {
   const [state, setState] = useState({ loading: true, data: null, error: null });
   useEffect(() => {
@@ -108,33 +150,7 @@ export function useGameData(gameId) {
     Promise.all([getJSON(`game-${gameId}.json`), getJSON("moves.json"), getJSON("abilities.json")])
       .then(([game, movesRaw, abilities]) => {
         if (!alive) return;
-        const moves = {};
-        for (const [id, [name, type, power, accuracy, cls]] of Object.entries(movesRaw)) {
-          moves[id] = { id: Number(id), name, type, power, accuracy, cls };
-        }
-        // Valeurs propres à l'époque du jeu (ex. Morsure était de type Normal en Gen 1).
-        for (const [id, [type, power, accuracy]] of Object.entries(game.moves || {})) {
-          if (!moves[id]) continue;
-          moves[id] = { ...moves[id], ...(type ? { type } : {}), ...(power !== null ? { power } : {}), ...(accuracy !== null ? { accuracy } : {}) };
-        }
-        // Attaques à puissance variable : on garde la fourchette pour l'affichage et une valeur typique pour les calculs.
-        for (const [id, v] of Object.entries(VARIABLE_POWER)) {
-          if (moves[id]) moves[id] = { ...moves[id], range: v.range, fixed: v.fixed, power: v.typical ?? moves[id].power };
-        }
-        const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
-        const byId = new Map(pokemon.map(p => [p.id, p]));
-        for (const p of pokemon) if (p.prevo) p.prevoRef = byId.get(p.prevo) || null;
-        // Stade final en solo : aucune évolution obtenable sans échange (Kadabra, Insécateur…).
-        const evolvesSolo = new Set(pokemon.filter(p => p.prevoRef && p.status === "ok" && !p.mega).map(p => p.prevo));
-        for (const p of pokemon) p.soloFinal = p.final || !evolvesSolo.has(p.id);
-        const bosses = (game.bosses || []).map(b => ({
-          ...b,
-          team: b.team.map(m => ({
-            id: m.id, species: m.s, name: m.n, types: m.t, stats: m.b, level: m.lv,
-            moves: m.m.map(id => moves[id]).filter(Boolean),
-          })),
-        }));
-        setState({ loading: false, data: { pokemon, byId, moves, bosses, tm: game.tm || {}, tmBadges: game.tmb || null }, error: null });
+        setState({ loading: false, data: prepareGame(game, movesRaw, abilities), error: null });
       })
       .catch(e => alive && setState({ loading: false, data: null, error: e.message }));
     return () => { alive = false; };

@@ -235,6 +235,19 @@ export function soloRating(pokemon, gen) {
   if (pokemon.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
   const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr - lateRest - cost;
   let grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
+  // La note globale reste entre la plus mauvaise et la meilleure note du parcours (Braségali : B partout → B).
+  const phaseGrades = prog ? prog.phases.map(ph => ph.grade).filter(Boolean) : [];
+  if (phaseGrades.length >= 2) {
+    const ORDER = "DCBA";
+    const lo = Math.min(...phaseGrades.map(g => ORDER.indexOf(g))), hi = Math.max(...phaseGrades.map(g => ORDER.indexOf(g)));
+    const cur = ORDER.indexOf(grade), fixed = Math.max(lo, Math.min(hi, cur));
+    if (fixed !== cur) {
+      grade = ORDER[fixed];
+      reasons.push([fixed < cur ? "-" : "+", fixed < cur
+        ? `Ramené à ${grade} : contre les champions, il ne fait jamais mieux que ${grade}`
+        : `Remonté à ${grade} : contre les champions, il fait toujours au moins ${grade}`]);
+    }
+  }
   if (lateCap && grade === "A") {
     grade = "B";
     reasons.push(["-", `Pas plus que B : on passe presque toute l'aventure avec ${first.name}, ${pokemon.name} n'arrive qu'à la fin`]);

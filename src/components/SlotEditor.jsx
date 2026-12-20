@@ -225,7 +225,7 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
                       <td><TypeBadge type={move.type} small /></td>
                       <td>{CATEGORY[cat]}</td>
                       <td title={move.fixed || (move.range ? `Variable, de ${move.range[0]} à ${move.range[1]}` : undefined)}>
-                        {move.fixed ? "Fixe" : move.range ? `${move.range[0]}–${move.range[1]}` : move.power ?? "–"}
+                        {move.fixed ? "Fixe" : move.range ? `${move.range[0]}–${move.range[1]}` : move.multi ?? move.power ?? "–"}
                       </td>
                       <td>{move.accuracy ?? "–"}</td>
                       <td>{force ? Math.round(force) : "–"}{move.range && force ? "*" : ""}</td>
@@ -340,8 +340,9 @@ function ProgressInfo({ pokemon, bosses, gen }) {
         ))}
       </ul>
       <p className="muted small">
-        Pour chaque champion : la forme qu'il a à ce niveau et sa meilleure attaque apprise en montant de niveau
-        (sans CT), puis la CT qui changerait le résultat, seulement si on peut déjà l'avoir à ce moment-là. « Risqué » : il frappe fort mais l'adversaire aussi.
+        Pour chaque champion : la forme qu'il a à ce moment-là, 2 niveaux au-dessus du meilleur Pokémon du champion,
+        avec ses attaques apprises par niveau et les CT/CS du build proposé qu'on peut déjà avoir. On compte, adversaire
+        par adversaire, qui met l'autre KO en premier. La ligne « avec … » donne une autre CT qui changerait le résultat.
       </p>
     </>
   );

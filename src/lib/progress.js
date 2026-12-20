@@ -1,7 +1,7 @@
 // Progression : comment le Pokémon s'en sort au fil de l'aventure, champion par champion,
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
-import { moveCategory, effectiveness, defensiveMultiplier, strikeForce } from "./types";
-import { avoided, tmBadges } from "./team";
+import { moveCategory, effectiveness } from "./types";
+import { avoided, tmBadges, drawbackFactor, defaultMoves } from "./team";
 
 // La famille, du premier stade au Pokémon lui-même (seulement les formes obtenables en solo).
 function chainOf(pokemon) {
@@ -44,60 +44,99 @@ export function movesAt(form, level) {
   return [...out.values()];
 }
 
-// Combat contre l'équipe d'un champion avec cette forme et ces attaques.
-function evaluate(form, moves, boss, gen) {
-  const ref = cat => strikeForce(60, form.stats[cat === "physical" ? 1 : 3], 1, 1);
-  let offense = 0, threatened = 0;
+// Combat contre l'équipe d'un champion avec cette forme et ces attaques, au niveau de son meilleur Pokémon.
+// Petit calcul de dégâts (formule des jeux, sans EV ni coups critiques) : pour chaque adversaire, combien de coups
+// il faut pour le mettre KO, et combien il lui en faut ; le plus rapide frappe en premier.
+const statAt = (base, level) => Math.floor((2 * base + 15) * level / 100) + 5;
+const hpAt = (base, level) => Math.floor((2 * base + 15) * level / 100) + level + 10;
+function damage(level, power, atk, def, mod) {
+  return ((2 * level / 5 + 2) * power * atk / def / 50 + 2) * mod * 0.92;
+}
+function bestHit(moves, attacker, aLevel, defender, dLevel, gen) {
+  let best = null;
+  for (const m of moves) {
+    const cat = moveCategory(m, gen);
+    if (cat === "status" || !m.power) continue;
+    const [ai, di] = cat === "physical" ? [1, 2] : [3, 4];
+    const eff = effectiveness(m.type, defender.types, gen);
+    const stab = attacker.types.includes(m.type) ? 1.5 : 1;
+    const dmg = damage(aLevel, m.power, statAt(attacker.stats[ai], aLevel), statAt(defender.stats[di], dLevel), stab * eff * Math.min(1, (m.accuracy ?? 100) / 100));
+    if (!best || dmg > best.dmg) best = { move: m, dmg };
+  }
+  return best;
+}
+// Adversaire sans attaques connues : une attaque de son type de puissance 70, du côté de sa meilleure stat d'attaque.
+const fallbackMoves = foe => foe.types.map(t => ({ type: t, power: 70, accuracy: 100, cls: foe.stats[1] >= foe.stats[3] ? 2 : 3 }));
+
+// On suppose le Pokémon 4 niveaux au-dessus du meilleur Pokémon du champion (on s'entraîne un peu avant).
+const LEVEL_EDGE = 2;
+function evaluate(form, moves, boss, gen, bossLevel) {
+  const level = bossLevel + LEVEL_EDGE;
+  const me = { types: form.types, stats: form.stats };
+  const myHp = hpAt(form.stats[0], level), mySpe = statAt(form.stats[5], level);
+  let wins = 0, offense = 0, threatened = 0;
   const counts = new Map();
   for (const foe of boss.team) {
-    let best = null;
-    for (const m of moves) {
-      const cat = moveCategory(m, gen);
-      const eff = effectiveness(m.type, foe.types, gen);
-      const stab = form.types.includes(m.type) ? 1.5 : 1;
-      const score = strikeForce(m.power, form.stats[cat === "physical" ? 1 : 3], stab, eff) * Math.min(1, (m.accuracy ?? 100) / 100) / ref(cat);
-      if (!best || score > best.score) best = { move: m, score };
-    }
-    offense += Math.min(3, best ? best.score : 0);
-    if (best) counts.set(best.move, (counts.get(best.move) || 0) + 1);
-    // Menace : ses attaques connues, sinon ses propres types.
-    const attacks = foe.moves.filter(x => x.power && moveCategory(x, gen) !== "status").map(x => x.type);
-    const types = attacks.length ? attacks : foe.types;
-    if (Math.max(...types.map(t => defensiveMultiplier(t, form.types, gen))) >= 2) threatened++;
+    const fl = foe.level || level;
+    const mine = bestHit(moves, me, level, foe, fl, gen);
+    const known = foe.moves.filter(x => x.power && moveCategory(x, gen) !== "status");
+    const theirs = bestHit(known.length ? known : fallbackMoves(foe), foe, fl, me, level, gen);
+    const myKO = mine ? Math.min(10, Math.ceil(hpAt(foe.stats[0], fl) / Math.max(1, mine.dmg))) : 10;
+    const theirKO = theirs ? Math.min(10, Math.ceil(myHp / Math.max(1, theirs.dmg))) : 10;
+    const faster = mySpe >= statAt(foe.stats[5], fl);
+    if (myKO < theirKO || (myKO === theirKO && faster)) wins++;
+    if (theirKO <= 2) threatened++;
+    offense += myKO <= 1 ? 3 : myKO === 2 ? 2 : myKO === 3 ? 1.2 : myKO <= 5 ? 0.6 : 0;
+    if (mine) counts.set(mine.move, (counts.get(mine.move) || 0) + 1);
   }
-  offense /= boss.team.length;
+  const n = boss.team.length;
+  offense /= n;
+  const winRate = wins / n;
   const bestMove = [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
-  const danger = threatened * 2 >= boss.team.length;
-  const verdict = offense >= 1.8 ? (danger ? "risky" : "strong") : offense < 0.9 || (danger && offense < 1.3) ? "hard" : "ok";
-  return { offense, danger, verdict, bestMove };
+  const danger = threatened * 2 >= n;
+  const verdict = winRate >= 0.8 && offense >= 1.6 ? (danger ? "risky" : "strong")
+    : winRate >= 0.5 ? (danger && winRate < 0.67 ? "risky" : "ok")
+    : winRate >= 0.34 ? "risky" : "hard";
+  return { offense: offense + winRate, danger, verdict, bestMove, winRate };
 }
 
 // Ce que donne un combat contre un champion au niveau de son Pokémon le plus fort ; et la CT qui changerait tout
 // (Tunnel pour Nidoking contre Major Bob).
 // `badges` : badges qu'on a avant ce combat (une CT n'est proposée que si on peut déjà l'avoir).
-export function bossCheck(pokemon, boss, gen, badges = null) {
+// `kit` : les CT/CS du build proposé (on les lui apprend dès qu'on les a).
+export function bossCheck(pokemon, boss, gen, badges = null, kit = []) {
   const level = Math.max(...boss.team.map(f => f.level || 0));
   const form = formAt(pokemon, level, badges);
   if (!form) return { boss, level, badges, form: null, verdict: "absent" };
-  const moves = movesAt(form, level).filter(m => moveCategory(m, gen) !== "status");
-  const res = evaluate(form, moves, boss, gen);
+  const natural = movesAt(form, level).filter(m => moveCategory(m, gen) !== "status");
+  const kitNow = kit.filter(m => !natural.some(x => x.id === m.id) && canHaveTM(form, m, badges));
+  const moves = [...natural, ...kitNow];
+  const res = evaluate(form, moves, boss, gen, level);
   let tmHelp = null;
   if (res.verdict !== "strong") {
     const seen = new Set(moves.map(m => m.id));
     for (const l of form.learnset) {
       const m = l.move;
-      if (l.method !== "M" || seen.has(m.id) || !m.power || moveCategory(m, gen) === "status" || avoided(m, form)) continue;
+      if (l.method !== "M" || seen.has(m.id) || !m.power || moveCategory(m, gen) === "status" || avoided(m, form) || drawbackFactor(m) < 0.8) continue;
       seen.add(m.id);
       // Séisme en Rouge Feu : cadeau de Giovanni, donc pas contre Major Bob.
       const need = tmBadges(m.id);
       if (badges != null && need != null && need > badges) continue;
-      const r = evaluate(form, [...moves, m], boss, gen);
+      const r = evaluate(form, [...moves, m], boss, gen, level);
       if (RANK[r.verdict] > RANK[res.verdict] && (!tmHelp || r.offense > tmHelp.offense)) tmHelp = { move: m, ...r, unsure: need === undefined };
     }
   }
   return { boss, level, badges, form, ...res, tmHelp };
 }
 const RANK = { hard: 0, risky: 1, ok: 1.5, strong: 2 };
+
+// Cette forme peut-elle déjà avoir cette CT ? Jeux sans dates : à partir de la moitié de l'aventure.
+function canHaveTM(form, move, badges) {
+  if (!form.learnset.some(l => l.method === "M" && l.move.id === move.id)) return false;
+  if (badges == null) return true;
+  const need = tmBadges(move.id);
+  return need === undefined ? badges >= 4 : need <= badges;
+}
 
 const SCORE = { strong: 3, ok: 2, risky: 1.5, hard: 0 };
 export const VERDICT_FR = { strong: "Facile", ok: "Correct", risky: "Risqué", hard: "Difficile", absent: "Pas encore là" };
@@ -109,9 +148,11 @@ export function progression(pokemon, bosses, gen) {
   if (!list.length) return null;
   // Badges avant chaque combat : un de plus après chaque champion d'arène, 8 pour la Ligue.
   let gymsDone = 0;
+  // Les CT/CS du build proposé, apprises dès qu'on les a (pas une CT différente à chaque combat).
+  const kit = defaultMoves(pokemon, gen).filter(m => !pokemon.learnset.some(l => l.move.id === m.id && l.method === "L"));
   const checks = list.map(b => {
     const badges = b.role === "Champion d'arène" ? gymsDone++ : Math.max(8, gymsDone);
-    return bossCheck(pokemon, b, gen, badges);
+    return bossCheck(pokemon, b, gen, badges, kit);
   });
   const gyms = checks.filter(c => c.boss.role === "Champion d'arène");
   const league = checks.filter(c => c.boss.role !== "Champion d'arène");
@@ -125,13 +166,13 @@ export function progression(pokemon, bosses, gen) {
     if (!present.length) return { label, grade: null, items };
     // Absent à un combat de la période : ça compte comme une aide en moins.
     // Une CT qui règle le combat compte presque autant (un demi-point de moins : il faut l'avoir et la lui donner).
-    const score = c => Math.max(SCORE[c.verdict] ?? 0.5, c.tmHelp ? SCORE[c.tmHelp.verdict] - 0.5 : 0);
+    const score = c => Math.max(SCORE[c.verdict] ?? 0.5, c.tmHelp ? SCORE[c.tmHelp.verdict] - (c.tmHelp.unsure ? 1.5 : 1) : 0);
     const avg = items.reduce((s, c) => s + score(c), 0) / items.length;
-    const grade = avg >= 2.4 ? "A" : avg >= 1.7 ? "B" : avg >= 1 ? "C" : "D";
+    const grade = avg >= 2.2 ? "A" : avg >= 1.5 ? "B" : avg >= 0.9 ? "C" : "D";
     return { label, grade, items };
   });
   // Moyenne des combats où il est là (pour la note globale).
   const present = checks.filter(c => c.verdict !== "absent");
-  const mean = present.length ? present.reduce((s, c) => s + Math.max(SCORE[c.verdict], c.tmHelp ? SCORE[c.tmHelp.verdict] - 0.5 : 0), 0) / present.length : null;
+  const mean = present.length ? present.reduce((s, c) => s + Math.max(SCORE[c.verdict], c.tmHelp ? SCORE[c.tmHelp.verdict] - (c.tmHelp.unsure ? 1.5 : 1) : 0), 0) / present.length : null;
   return { checks, phases, mean, present: present.length };
 }
