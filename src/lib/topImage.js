@@ -3,6 +3,7 @@
 import { sprite, artwork } from "./data";
 import { inkOn } from "../components/ui";
 import { genLabel, slotLabel, slotColor } from "../components/MyTop";
+import { drawBackdrop, DARK_BACKDROPS } from "./backdrops";
 
 const W = 3200, H = 1780, PAD = 48;
 const TITLE_H = 130, FOOT_H = 50;
@@ -106,12 +107,18 @@ export async function drawTopImage({ top, byId, gens, podium }) {
   const lw = (PODIUM_W - 56) / 3, lh = (py + ph - ly - 70) / 3;
   blocks.forEach((b, i) => {
     const cx = px + 28 + (i % 3) * lw, cy = ly + 56 + Math.floor(i / 3) * lh;
+    const bg = top[b.gen]?.bg;
     ctx.fillStyle = b.best ? "#fff6dc" : PAPER; roundRect(ctx, cx, cy, lw - 10, lh - 10, 12); ctx.fill();
-    ctx.fillStyle = GOLD; ctx.font = `800 26px ${DISPLAY}`; ctx.fillText(`${b.gen}`, cx + 10, cy + 6);
+    if (b.best && bg && bg !== "none") {
+      ctx.save(); roundRect(ctx, cx, cy, lw - 10, lh - 10, 12); ctx.clip();
+      drawBackdrop(ctx, bg, cx, cy, lw - 10, lh - 10, b.best.types[0]);
+      ctx.restore();
+    }
+    ctx.fillStyle = bg && DARK_BACKDROPS.has(bg) ? "#f3c860" : GOLD; ctx.font = `800 26px ${DISPLAY}`; ctx.fillText(`${b.gen}`, cx + 10, cy + 6);
     if (b.best) {
       const sz = Math.min(lh - 50, lw - 50);
       drawImg(ctx, imgs.get(`a${b.best.id}`), cx + (lw - 10 - sz) / 2, cy + 8, sz, true);
-      ctx.fillStyle = INK; ctx.textAlign = "center";
+      ctx.fillStyle = bg && DARK_BACKDROPS.has(bg) ? "#ffffff" : INK; ctx.textAlign = "center";
       ctx.fillText(fitText(ctx, b.best.name, lw - 24, 700, 18, 11), cx + (lw - 10) / 2, cy + lh - 36);
       ctx.textAlign = "left";
     }
@@ -139,6 +146,12 @@ export async function drawTopImage({ top, byId, gens, podium }) {
       const w = cw - 6, h = chh - 6, color = slotColor(c.slot);
       const champ = b.best && b.best.id === c.p.id;
       ctx.fillStyle = champ ? "#fff6dc" : PAPER; roundRect(ctx, cx, cy, w, h, 8); ctx.fill();
+      const cbg = champ ? top[b.gen]?.bg : null;
+      if (cbg && cbg !== "none") {
+        ctx.save(); roundRect(ctx, cx, cy, w, h, 8); ctx.clip();
+        drawBackdrop(ctx, cbg, cx, cy, w, h, c.p.types[0]);
+        ctx.restore();
+      }
       ctx.save(); roundRect(ctx, cx, cy, w, h, 8); ctx.clip();
       ctx.fillStyle = color; ctx.fillRect(cx, cy, w, 20);
       ctx.restore();
@@ -148,7 +161,7 @@ export async function drawTopImage({ top, byId, gens, podium }) {
       ctx.fillText(fitText(ctx, SHORT[c.slot] ?? slotLabel(c.slot), w - 6, 700, 14, 10), cx + w / 2, cy + 3);
       const sz = Math.max(40, Math.min(88, h - 44));
       drawImg(ctx, imgs.get(`s${c.p.id}`), cx + (w - sz) / 2, cy + 21, sz, false);
-      ctx.fillStyle = INK;
+      ctx.fillStyle = cbg && DARK_BACKDROPS.has(cbg) ? "#ffffff" : INK;
       ctx.fillText(fitText(ctx, c.p.name, w - 6, champ ? 800 : 600, 14, 10), cx + w / 2, cy + h - 19);
       if (champ) {
         // Médaille dorée en haut à droite.

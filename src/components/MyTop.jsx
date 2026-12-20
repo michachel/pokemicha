@@ -3,6 +3,8 @@ import { sprite, artwork } from "../lib/data";
 import { TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, inkOn } from "./ui";
 import { drawTopImage } from "../lib/topImage";
+import { BACKDROPS, backdropURL } from "../lib/backdrops";
+import ExportReveal from "./ExportReveal";
 
 // « Mon top » : pour chaque génération, son préféré par type, son légendaire, sa Méga-Évolution, son Gigamax,
 // sa Chimère, puis son préféré de la génération ; et un podium toutes générations. Les choix restent dans ce navigateur.
@@ -87,7 +89,8 @@ export default function MyTop({ onLeave }) {
     return out;
   }, [all]);
 
-  const picksOf = g => Object.entries(top[g] || {}).filter(([k]) => k !== "best").map(([, v]) => v);
+  const NOT_PICK = new Set(["best", "bg"]);
+  const picksOf = g => Object.entries(top[g] || {}).filter(([k]) => !NOT_PICK.has(k)).map(([, v]) => v);
   // Le podium se fait entre les préférés de chaque génération.
   const allPicks = [...new Set(GENS.map(g => top[g]?.best).filter(id => id != null))];
   // Une place dont le Pokémon n'est plus le préféré de sa génération redevient libre.
@@ -97,7 +100,7 @@ export default function MyTop({ onLeave }) {
   const setGenSlot = (slot, id) => setTop(t => {
     const g = { ...(t[gen] || {}), [slot]: id };
     if (id == null) delete g[slot];
-    const picks = Object.entries(g).filter(([k]) => k !== "best").map(([, v]) => v);
+    const picks = Object.entries(g).filter(([k]) => k !== "best" && k !== "bg").map(([, v]) => v);
     if (g.best != null && !picks.includes(g.best)) delete g.best;
     return { ...t, [gen]: g };
   });
@@ -128,14 +131,13 @@ export default function MyTop({ onLeave }) {
     onClear = current != null ? () => setGenSlot(picking, null) : null;
   }
 
+  const [reveal, setReveal] = useState(null); // { url } une fois l'image prête
   const makeImage = async () => {
     setImageState("busy");
     try {
       const url = await drawTopImage({ top, byId, gens: GENS.map(g => ({ gen: g, slots: slotsOf[g].slots })), podium });
-      const a = document.createElement("a");
-      a.href = url; a.download = "mon-top-pokemon.png";
-      document.body.appendChild(a); a.click(); a.remove();
-      setImageState("done");
+      setReveal({ url, podium: [0, 1, 2].map(i => byId.get(podium[i]) || null) });
+      setImageState(null);
     } catch (e) {
       setImageState(`L'image n'a pas pu être créée (${e.message}). Réessaie.`);
     }
@@ -201,11 +203,26 @@ export default function MyTop({ onLeave }) {
               <p className="muted">
                 {picked === 0 ? "Choisis d'abord tes favoris ci-dessous." : best ? best.name : `À choisir parmi tes ${picked} favoris.`}
               </p>
-              <button className="ghost-button" disabled={picked === 0} onClick={() => setPicking("best")}>
-                {best ? "Changer" : "Choisir mon préféré"}
-              </button>
+              <div className="best-actions">
+                <button className="ghost-button" disabled={picked === 0} onClick={() => setPicking("best")}>
+                  {best ? "Changer" : "Choisir mon préféré"}
+                </button>
+                {best && (
+                  <label className="backdrop-choice">
+                    Fond
+                    <select value={mine.bg || "none"} onChange={e => setTop(t => ({ ...t, [gen]: { ...(t[gen] || {}), bg: e.target.value } }))}>
+                      {Object.entries(BACKDROPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
             </div>
-            {best && <img src={artwork(best.id)} alt={best.name} width="200" height="200" onError={e => { e.currentTarget.src = sprite(best.id); }} />}
+            {best && (
+              <div className={`best-stage${mine.bg && mine.bg !== "none" ? " with-bg" : ""}`}
+                style={backdropURL(mine.bg, best.types[0]) ? { backgroundImage: `url(${backdropURL(mine.bg, best.types[0])})` } : undefined}>
+                <img src={artwork(best.id)} alt={best.name} width="200" height="200" onError={e => { e.currentTarget.src = sprite(best.id); }} />
+              </div>
+            )}
           </section>
 
           <div className="mytop-grid">
@@ -224,6 +241,8 @@ export default function MyTop({ onLeave }) {
           </div>
         </>
       )}
+
+      {reveal && <ExportReveal {...reveal} onClose={() => setReveal(null)} />}
 
       {picking && (
         <Chooser title={title} list={candidates} current={current}
