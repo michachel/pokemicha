@@ -3,5 +3,6 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  base: "/pokemicha/", // nom du repo GitHub (site publié sur GitHub Pages)
+  // Chemins relatifs : le site marche aussi bien sur michachel.github.io/pokemicha que sur pokeapp.michachel.fr.
+  base: "./",
 });

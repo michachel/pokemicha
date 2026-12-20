@@ -216,6 +216,6 @@ export async function drawTopImage({ top, byId, gens, podium }) {
   });
 
   ctx.font = `600 22px ${BODY}`;
-  outlined(ctx, "Fait avec PokéBuilder · michachel.github.io/pokemicha", PAD, H - PAD - 24, "#fff", "rgba(20, 24, 33, .8)", 5);
+  outlined(ctx, `Fait avec PokéBuilder · ${(location.host + location.pathname).replace(/\/$/, "")}`, PAD, H - PAD - 24, "#fff", "rgba(20, 24, 33, .8)", 5);
   return canvas.toDataURL("image/png");
 }
