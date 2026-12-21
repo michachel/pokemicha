@@ -1,3 +1,4 @@
+import RULES from "../rules.json";
 // Chargement des données générées par scripts/build-data.mjs (dossier public/data).
 import { useEffect, useState } from "react";
 
@@ -108,7 +109,7 @@ const MULTI_HIT = {
 // Données d'un jeu prêtes à l'emploi (aussi utilisé par scripts/audit.mjs).
 // Champion sans attaques connues : en Gen 1, le jeu leur donne les 4 dernières attaques apprises par niveau.
 // (Rubis/Saphir : leurs vraies attaques sont choisies à la main et inconnues ici, on garde l'estimation prudente.)
-const LEVEL_UP_BOSSES = new Set(["red", "blue", "yellow"]);
+const LEVEL_UP_BOSSES = new Set(RULES.levelUpBossMoves);
 function defaultFoeMoves(p, level) {
   if (!p) return [];
   const learned = p.learnset.filter(l => l.method === "L" && (l.level || 1) <= level)

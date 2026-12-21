@@ -1,3 +1,4 @@
+import RULES from "../rules.json";
 // Mode guidé : compose une équipe de 6 à partir de quelques réponses (starter, style, envies).
 // S'appuie sur la note solo (rating.js), le parcours contre les champions (progress.js) et les attaques proposées (team.js).
 import { soloRating, whenText, badgeText } from "./rating";
@@ -22,10 +23,7 @@ export const memberOf = (pokemon, gen, team = []) => ({
 
 // Cadeaux reçus seulement après la Ligue (les données de capture ne le disent pas pour ces jeux) :
 // starters de Johto et Terhal en Émeraude, Terhal en Rubis/Saphir, starters de Kanto en HeartGold/SoulSilver.
-const POSTGAME = {
-  emerald: [152, 155, 158, 374], ruby: [374], sapphire: [374],
-  heartgold: [1, 4, 7], soulsilver: [1, 4, 7],
-};
+const POSTGAME = RULES.postgame;
 
 // Pokémon qu'on peut proposer : obtenables en solo, stade final, une seule forme par famille.
 // Les autres starters sont retirés (un seul starter en solo).
@@ -158,7 +156,7 @@ export function allocateTMs(team, gen) {
 
 // Attaques trop fortes pour qu'aucun membre ne les ait : si personne ne les a, elles vont à celui
 // qui y gagne le plus (en remplaçant son attaque la moins utile).
-const MUST_GIVE = [58, 85]; // Laser Glace, Tonnerre
+const MUST_GIVE = RULES.mustGive; // Laser Glace, Tonnerre
 function giveMustHaves(team, gen) {
   const next = team.map(m => m && { ...m, moves: [...m.moves] });
   for (const id of MUST_GIVE) {
@@ -300,24 +298,11 @@ export function catchSteps(pokemon) {
 
 // ── CS à prévoir : celles qu'il faut pour finir l'aventure (Bulbapedia, page « HM »), plus Vol, indispensable en pratique ──
 export const HM = { cut: 15, fly: 19, surf: 57, strength: 70, waterfall: 127, rockSmash: 249, whirlpool: 250, dive: 291, rockClimb: 431 };
-const KANTO = [HM.cut, HM.surf, HM.strength];
-const JOHTO2 = [HM.cut, HM.surf, HM.strength, HM.whirlpool, HM.waterfall];
-const HOENN = [HM.surf, HM.strength, HM.rockSmash, HM.waterfall, HM.dive];
-const SINNOH = [HM.cut, HM.surf, HM.strength, HM.rockSmash, HM.waterfall, HM.rockClimb];
-const REQUIRED_HMS = {
-  red: KANTO, blue: KANTO, yellow: KANTO, firered: KANTO, leafgreen: KANTO,
-  gold: JOHTO2, silver: JOHTO2, crystal: JOHTO2,
-  ruby: HOENN, sapphire: HOENN, emerald: HOENN, "omega-ruby": HOENN, "alpha-sapphire": HOENN,
-  diamond: SINNOH, pearl: SINNOH, platinum: SINNOH,
-  heartgold: [HM.cut, HM.surf, HM.strength, HM.whirlpool, HM.waterfall, HM.rockClimb],
-  soulsilver: [HM.cut, HM.surf, HM.strength, HM.whirlpool, HM.waterfall, HM.rockClimb],
-  black: [HM.cut], white: [HM.cut], "black-2": [HM.surf, HM.strength], "white-2": [HM.surf, HM.strength],
-  x: [HM.surf, HM.strength], y: [HM.surf, HM.strength],
-};
+const REQUIRED_HMS = RULES.requiredHms;
 // Vol est une CS jusqu'à la 6e génération : on la compte partout où elle en est une (Micha : « il faut vraiment Vol »).
 export const requiredHMs = (game, data) => {
   const ids = REQUIRED_HMS[game.id] || [];
-  const all = ids.length && game.gen <= 6 ? [ids[0], HM.fly, ...ids.slice(1)] : ids;
+  const all = ids.length && game.gen <= RULES.flyHmUntilGen ? [ids[0], HM.fly, ...ids.slice(1)] : ids;
   return all.map(id => data.moves[id]).filter(Boolean);
 };
 const learnsTM = (p, id) => familyOf(p).some(s => s.learnset.some(l => l.method === "M" && l.move.id === id)) || p.learnset.some(l => l.method === "M" && l.move.id === id);

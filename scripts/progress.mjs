@@ -1,3 +1,5 @@
+import fs from "node:fs";
+const RULES = JSON.parse(fs.readFileSync(new URL("../src/rules.json", import.meta.url)));
 // Avancée dans l'aventure : nombre de badges nécessaires pour atteindre un lieu.
 // 9 = après la Ligue, 10 = tout à la fin (16 badges, zones spéciales).
 // Le niveau des Pokémon sauvages trompe (ex. Malosse dans HGSS : niveau bas mais Route 7, après la Ligue),
@@ -44,7 +46,7 @@ const JOHTO_METHODS = { 2: 1, 3: 4, 4: 9, 5: 4, 6: 3, 7: 2 }; // Canne, Super Ca
 
 // Lieu + façon de l'obtenir plus tard que le reste du lieu : la maison de l'échange de M. Mime (Route 2) est dans
 // la partie sud-est de la Route 2, qu'on atteint par la Grotte Taupiqueur depuis Carmin (après 2 badges).
-const KANTO_SPOTS = { "kanto-route-2:36": 2 };
+const KANTO_SPOTS = RULES.spots.kanto;
 const kanto = { places: KANTO, methods: KANTO_METHODS, spots: KANTO_SPOTS, other: 9 };
 // Sons de Hoenn / Sinnoh (carte d'extension de Lavanville) et essaims (HGSS) : après la Ligue.
 const JOHTO_CONDITIONS = { "radio-hoenn": 9, "radio-sinnoh": 9, "swarm-yes": 9, "story-progress-zephyr-badge": 1 };
@@ -54,8 +56,8 @@ const johto = { places: JOHTO, methods: JOHTO_METHODS, conditions: JOHTO_CONDITI
 // Kanto : Pierre Lune au Mont Sélénite (après Pierre), les autres au Centre Commercial de Céladopole (après Major Bob).
 // Johto : Pierre Soleil au Concours de capture (Parc Naturel, après 2 badges), les autres données au fil des appels
 // des dresseurs du Pokématos, vers le milieu de l'aventure.
-const KANTO_ITEMS = { 81: 1, 82: 3, 83: 3, 84: 3, 85: 3 };
-const JOHTO_ITEMS = { 80: 2, 81: 4, 82: 4, 83: 4, 84: 4, 85: 4 };
+const KANTO_ITEMS = RULES.stoneBadges.kanto;
+const JOHTO_ITEMS = RULES.stoneBadges.johto;
 kanto.items = KANTO_ITEMS;
 johto.items = JOHTO_ITEMS;
 export const itemBadges = (gameId, itemId) => PROGRESS[gameId]?.items?.[itemId] ?? 0;

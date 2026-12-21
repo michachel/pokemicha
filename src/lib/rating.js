@@ -1,3 +1,4 @@
+import RULES from "../rules.json";
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
@@ -115,7 +116,7 @@ export function soloRating(pokemon, gen) {
   }
   // CT données à coup sûr dans l'histoire, par génération (Gen 1 : Psyko par M. Psy, Tonnerre par Major Bob,
 // Bulles d'O par Ondine, Méga-Sangsue par Erika).
-const GIFT_TMS = { 1: [94, 85, 61, 72] };
+const GIFT_TMS = RULES.giftTms;
 
 // Statistiques : ce qui compte en solo, c'est frapper fort, frapper en premier et encaisser.
   const [hp, atk, def, spa, spd, spe] = pokemon.stats;
@@ -167,7 +168,7 @@ const GIFT_TMS = { 1: [94, 85, 61, 72] };
     .sort((x, y) => y.move.power - x.move.power)[0];
   // Seulement s'il frappe fort avec : Force pour Mélodelfe (70 en Attaque) ne le rend pas autonome.
   const hmStat = hmStab ? (moveCategory(hmStab.move, gen) === "physical" ? atk : spa) : 0;
-  if (hmStab && hmStat >= 80 && n < 2 && hmStab.move.power * 1.5 > bp) {
+  if (hmStab && hmStat >= RULES.sureMoveStatMin && n < 2 && hmStab.move.power * 1.5 > bp) {
     const hn = hmStab.move.power * 1.5 >= 110 ? 2 : 1;
     const isHM = /^CS/.test(tmLabel(hmStab.move.id) || "");
     if (hn > n) { n = hn; reasons.push(["+", `${tmLabel(hmStab.move.id)} ${hmStab.move.name} (puissance ${hmStab.move.power}, de son type) : ${isHM ? "une CS se garde toute l'aventure" : "une CT qu'on reçoit forcément dans l'histoire"}`]); }

@@ -1,3 +1,4 @@
+import RULES from "../rules.json";
 // Équipe : sauvegarde locale, lien de partage et choix automatique des attaques.
 import { accuracyFactor } from "./prefs";
 import { moveCategory, effectiveness, typesOfGen, strikeForce } from "./types";
@@ -45,35 +46,20 @@ export function decodeShare(str) {
 
 // ── Choix automatique des attaques ────────────────────────────────────────
 // Attaques à éviter par défaut : chargement/recharge, auto-K.O., conditions spéciales.
-export const AVOID = new Set([507, 553, 554, 800, 905, 63, 76, 416, 143, 130, 13, 307, 308, 338, 439, 459, 711, 794, 795, 153, 120, 138, 264,
-  387, 485, 562, 252, 173, 796, 601, 669, 720, 744, 802, 248, 353]);
+export const AVOID = new Set(RULES.avoidMoves);
 // Attaques de boost, de la meilleure à la moins bonne.
-const BOOST_PHYSICAL = [14, 349, 504, 837, 489, 339, 882, 508, 468, 526, 336, 96, 159];
-const BOOST_SPECIAL = [417, 483, 294, 347, 504, 74, 526];
+const BOOST_PHYSICAL = RULES.boostPhysical;
+const BOOST_SPECIAL = RULES.boostSpecial;
 // Attaques de statut utiles (sommeil, paralysie, soin…), pour la dernière place si rien de mieux.
-const UTILITY = [147, 79, 86, 261, 105, 355, 135, 208, 235, 234, 236, 92, 73, 78];
+const UTILITY = RULES.utilityMoves;
 // Façons d'apprendre retenues pour le build par défaut (pas les attaques par reproduction).
 // Règle de Micha : seulement ce qu'on apprend en montant de niveau (avant la fin du jeu) ou par CT/CS ;
 // pas les attaques par reproduction, par tuteur ou apprises tout à la fin.
-export const LATE_LEVEL = 60;
+export const LATE_LEVEL = RULES.lateLevel;
 export const usableLearn = l => (l.method === "M" && !gameCtx.casino.has(l.move.id)) || (l.method === "L" && (l.level || 1) <= LATE_LEVEL);
 
-// CT qu'on n'obtient qu'au casino (jetons à gagner) : on les évite, ça prend trop de temps (Micha).
-// Psyko en Or/Argent/Cristal est aussi donnée par M. Psy à Safrania : pas comptée ici.
-const GEN1_CASINO = [82, 63, 164]; // Draco-Rage, Ultralaser, Clonage
-const FRLG_CASINO = [58, 231, 85, 247, 53]; // Laser Glace, Queue de Fer, Tonnerre, Ball'Ombre, Lance-Flammes
-const GSC_CASINO = [87, 59, 126, 104, 63]; // Fatal-Foudre, Blizzard, Déflagration, Reflet, Ultralaser
-const HOENN_CASINO = [104, 94, 53, 85, 58]; // Reflet, Psyko, Lance-Flammes, Tonnerre, Laser Glace
-const HGSS_CASINO = [164, 14, 156, 53, 58, 85]; // Clonage, Danse Lames, Repos, Lance-Flammes, Laser Glace, Tonnerre
-const SINNOH_CASINO = [164, 203, 14, 104, 156, 237, 216, 218, 53, 85, 58, 94, 360, 416]; // … Gyroballe, Giga Impact
-const CASINO_TMS = {
-  red: GEN1_CASINO, blue: GEN1_CASINO, yellow: GEN1_CASINO,
-  firered: FRLG_CASINO, leafgreen: FRLG_CASINO,
-  gold: GSC_CASINO, silver: GSC_CASINO, crystal: GSC_CASINO,
-  ruby: HOENN_CASINO, sapphire: HOENN_CASINO, emerald: HOENN_CASINO,
-  heartgold: HGSS_CASINO, soulsilver: HGSS_CASINO,
-  diamond: SINNOH_CASINO, pearl: SINNOH_CASINO, platinum: SINNOH_CASINO,
-};
+// CT qu'on n'obtient qu'au casino : on les évite, ça prend trop de temps (src/rules.json, casinoTms).
+const CASINO_TMS = RULES.casinoTms;
 
 function uniqueMoves(pokemon) {
   const seen = new Map();
@@ -117,7 +103,7 @@ export const drawbackFactor = move => DRAWBACK[move.id]?.[0] ?? 1;
 
 // Règle de Micha pour le solo : pas d'attaque à moins de 90 % de précision, sauf s'il n'y a rien d'autre.
 const LOW_ACCURACY = 0.7;
-export const lowAccuracyFactor = move => (move.accuracy ?? 100) < 90 ? LOW_ACCURACY : 1;
+export const lowAccuracyFactor = move => (move.accuracy ?? 100) < RULES.lowAccuracy ? LOW_ACCURACY : 1;
 // Les attaques qui ne ratent jamais (Aéropique, Météores…) passent devant à puissance égale.
 const sureHitFactor = move => move.power && move.accuracy == null ? 1.02 : 1;
 
@@ -156,7 +142,7 @@ export function takenTMs(team, exceptSlot = -1) {
 // Valeur offensive d'une attaque : force de frappe × précision, moins si elle affaiblit le lanceur.
 // Gen 1 : le taux de coup critique dépend de la Vitesse de base (Vitesse ÷ 512), ×8 pour Poing-Karaté, Tranch'Herbe,
 // Pince-Masse et Tranche ; un critique fait à peu près double dégâts. Dégâts moyens = × (1 + taux).
-const HIGH_CRIT_GEN1 = new Set([2, 75, 152, 163]);
+const HIGH_CRIT_GEN1 = new Set(RULES.highCritGen1);
 export function critFactor(move, baseSpeed, gen) {
   if (gen !== 1 || !move.power) return 1;
   const rate = Math.min(255, Math.floor(baseSpeed / 2) * (HIGH_CRIT_GEN1.has(move.id) ? 8 : 1)) / 256;

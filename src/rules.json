@@ -1,0 +1,534 @@
+{
+  "_doc": "Règles de PokéBuilder demandées par Micha. Les listes ci-dessous sont lues par le site (src/lib/*.js). Ids = numéros PokeAPI (attaques, Pokémon, objets). « regles » décrit toutes les règles, y compris celles écrites directement dans le code.",
+  "regles": [
+    {
+      "sujet": "Solo",
+      "regle": "Équipe jouable sans échange : pas d'exclusifs de l'autre version, pas d'évolution par échange. Un seul starter (les autres sont retirés). Les échanges avec un PNJ sont permis.",
+      "ou": "scripts/build-data.mjs, src/lib/wizard.js"
+    },
+    {
+      "sujet": "Attaques à éviter",
+      "regle": "Précision < 90 %, attaques qui baissent ses propres stats (Surpuissance, Surchauffe), contrecoup, Mania/confusion, recharge (Ultralaser), attaques en 2 tours (Lance-Soleil sauf Sécheresse/Zénith). Seulement si rien d'autre.",
+      "ou": "src/lib/team.js (AVOID, drawbackFactor, lowAccuracyFactor)"
+    },
+    {
+      "sujet": "Exceptions",
+      "regle": "Vol, Tunnel, Plongée sont permis (tour invulnérable, CS utiles). Les attaques qui ne ratent jamais sont préférées.",
+      "ou": "src/lib/team.js"
+    },
+    {
+      "sujet": "Sources d'attaques",
+      "regle": "Seulement par niveau (≤ 60) ou CT/CS. Pas d'œuf, pas de tuteur. Jamais de talent caché.",
+      "ou": "src/lib/team.js (usableLearn, LATE_LEVEL)"
+    },
+    {
+      "sujet": "Casino",
+      "regle": "Les CT qu'on n'a qu'au casino ne sont jamais proposées et sont signalées « ⚠ casino seulement ». Un Pokémon qu'on n'a tôt qu'au casino perd 0,5 point.",
+      "ou": "casinoTms ci-dessous, src/lib/rating.js"
+    },
+    {
+      "sujet": "CT au bon moment",
+      "regle": "Une CT ne compte que si on peut l'avoir à ce moment de l'histoire (Séisme tard, Tunnel tôt en Rouge Feu).",
+      "ou": "scripts/tm-progress.mjs"
+    },
+    {
+      "sujet": "CT à usage unique (Gen 1 à 4)",
+      "regle": "Une CT ne sert qu'une fois : dans l'équipe, une CT disputée va au membre dont c'est le type, sinon à celui qui en profite le plus.",
+      "ou": "src/lib/wizard.js (allocateTMs)"
+    },
+    {
+      "sujet": "CT à donner",
+      "regle": "Laser Glace et Tonnerre sont toujours donnés à quelqu'un de l'équipe (celui qui y gagne le plus), sauf s'ils ne s'obtiennent qu'au casino.",
+      "ou": "mustGive ci-dessous"
+    },
+    {
+      "sujet": "CS",
+      "regle": "À prévoir : les CS obligatoires du jeu + Vol (jusqu'à la Gen 6). Au choix : un esclave à CS (jamais un autre starter) ou les CS réparties dans l'équipe.",
+      "ou": "requiredHms ci-dessous"
+    },
+    {
+      "sujet": "CS / CT de l'histoire",
+      "regle": "Une CS de son type, ou une CT qu'on reçoit forcément (Gen 1 : Psyko, Tonnerre, Bulles d'O, Méga-Sangsue), compte comme une attaque apprise sans CT, s'il frappe fort avec (stat ≥ 80).",
+      "ou": "giftTms, sureMoveStatMin ci-dessous"
+    },
+    {
+      "sujet": "Note solo A–D",
+      "regle": "Compte : disponibilité, stat d'attaque de ses attaques de son type (une grosse Attaque pèse beaucoup, Scarhino A), vitesse (malus < 50), résistance, total, faiblesses, meilleure attaque sans CT, choix d'attaques (Nidoking), variété, parcours contre les champions. La note globale reste entre la plus mauvaise et la meilleure note du parcours.",
+      "ou": "src/lib/rating.js"
+    },
+    {
+      "sujet": "Pénalités de temps",
+      "regle": "Forme finale au niveau 50 ou plus : B au maximum. −0,5 pour : casino, Pokémon à remonter de 10 niveaux ou plus, courbe d'XP lente. +0,5 (bonus) pour un Pokémon reçu par échange PNJ (50 % d'XP en plus).",
+      "ou": "src/lib/rating.js"
+    },
+    {
+      "sujet": "Évolution par pierre",
+      "regle": "On attend que la pré-évolution ait appris sa bonne attaque avant d'évoluer (Pikachu garde Tonnerre au niv. 26 puis devient Raichu). Les pierres ne sont disponibles qu'après certains badges.",
+      "ou": "src/lib/rating.js (waitBeforeEvolving), stoneBadges ci-dessous"
+    },
+    {
+      "sujet": "Disponibilité",
+      "regle": "Kanto et Johto : par badges (lieu de capture). Échange de M. Mime (Route 2) : après 2 badges. Magicarpe du Centre Pokémon du Mont Sélénite : après 1 badge. Cadeaux d'après la Ligue exclus.",
+      "ou": "scripts/progress.mjs, postgame ci-dessous"
+    },
+    {
+      "sujet": "Combats contre les champions",
+      "regle": "Ton Pokémon a 2 niveaux de plus que le meilleur Pokémon du champion, avec ses attaques à ce moment-là. On compte qui met l'autre KO en premier. Gen 1 : les champions ont leurs 4 dernières attaques apprises par niveau, et les coups critiques dépendent de la Vitesse (des deux côtés).",
+      "ou": "src/lib/progress.js"
+    },
+    {
+      "sujet": "Parcours « Facile »",
+      "regle": "Facile si au moins 2 membres gagnent sans souci, ou tous ceux déjà là au début, ou 1 seul contre un champion à 2 Pokémon.",
+      "ou": "src/lib/wizard.js (journey)"
+    },
+    {
+      "sujet": "Gen 1",
+      "regle": "Stat Spécial unique (Léviator 100), stats d'époque, catégorie physique/spéciale selon le type jusqu'à la Gen 3.",
+      "ou": "scripts/build-data.mjs (pokemon_stats_past), src/lib/types.js"
+    },
+    {
+      "sujet": "Mode guidé",
+      "regle": "Style « Fort dès le début » ou « Équilibré », + option « Mes chouchous d'abord ». Jusqu'à 5 Pokémon voulus. Couverture en « force de frappe », pas en %.",
+      "ou": "src/components/Wizard.jsx"
+    },
+    {
+      "sujet": "Site",
+      "regle": "Doit marcher sur téléphone (vérifier à 390 px) et s'installer (PWA). Domaine pokeapp.michachel.fr (public/CNAME à garder).",
+      "ou": "public/"
+    }
+  ],
+  "casinoTms": {
+    "red": [
+      82,
+      63,
+      164
+    ],
+    "blue": [
+      82,
+      63,
+      164
+    ],
+    "yellow": [
+      82,
+      63,
+      164
+    ],
+    "firered": [
+      58,
+      231,
+      85,
+      247,
+      53
+    ],
+    "leafgreen": [
+      58,
+      231,
+      85,
+      247,
+      53
+    ],
+    "gold": [
+      87,
+      59,
+      126,
+      104,
+      63
+    ],
+    "silver": [
+      87,
+      59,
+      126,
+      104,
+      63
+    ],
+    "crystal": [
+      87,
+      59,
+      126,
+      104,
+      63
+    ],
+    "ruby": [
+      104,
+      94,
+      53,
+      85,
+      58
+    ],
+    "sapphire": [
+      104,
+      94,
+      53,
+      85,
+      58
+    ],
+    "emerald": [
+      104,
+      94,
+      53,
+      85,
+      58
+    ],
+    "heartgold": [
+      164,
+      14,
+      156,
+      53,
+      58,
+      85
+    ],
+    "soulsilver": [
+      164,
+      14,
+      156,
+      53,
+      58,
+      85
+    ],
+    "diamond": [
+      164,
+      203,
+      14,
+      104,
+      156,
+      237,
+      216,
+      218,
+      53,
+      85,
+      58,
+      94,
+      360,
+      416
+    ],
+    "pearl": [
+      164,
+      203,
+      14,
+      104,
+      156,
+      237,
+      216,
+      218,
+      53,
+      85,
+      58,
+      94,
+      360,
+      416
+    ],
+    "platinum": [
+      164,
+      203,
+      14,
+      104,
+      156,
+      237,
+      216,
+      218,
+      53,
+      85,
+      58,
+      94,
+      360,
+      416
+    ]
+  },
+  "giftTms": {
+    "1": [
+      94,
+      85,
+      61,
+      72
+    ]
+  },
+  "sureMoveStatMin": 80,
+  "mustGive": [
+    58,
+    85
+  ],
+  "requiredHms": {
+    "red": [
+      15,
+      57,
+      70
+    ],
+    "blue": [
+      15,
+      57,
+      70
+    ],
+    "yellow": [
+      15,
+      57,
+      70
+    ],
+    "firered": [
+      15,
+      57,
+      70
+    ],
+    "leafgreen": [
+      15,
+      57,
+      70
+    ],
+    "gold": [
+      15,
+      57,
+      70,
+      250,
+      127
+    ],
+    "silver": [
+      15,
+      57,
+      70,
+      250,
+      127
+    ],
+    "crystal": [
+      15,
+      57,
+      70,
+      250,
+      127
+    ],
+    "ruby": [
+      57,
+      70,
+      249,
+      127,
+      291
+    ],
+    "sapphire": [
+      57,
+      70,
+      249,
+      127,
+      291
+    ],
+    "emerald": [
+      57,
+      70,
+      249,
+      127,
+      291
+    ],
+    "omega-ruby": [
+      57,
+      70,
+      249,
+      127,
+      291
+    ],
+    "alpha-sapphire": [
+      57,
+      70,
+      249,
+      127,
+      291
+    ],
+    "diamond": [
+      15,
+      57,
+      70,
+      249,
+      127,
+      431
+    ],
+    "pearl": [
+      15,
+      57,
+      70,
+      249,
+      127,
+      431
+    ],
+    "platinum": [
+      15,
+      57,
+      70,
+      249,
+      127,
+      431
+    ],
+    "heartgold": [
+      15,
+      57,
+      70,
+      250,
+      127,
+      431
+    ],
+    "soulsilver": [
+      15,
+      57,
+      70,
+      250,
+      127,
+      431
+    ],
+    "black": [
+      15
+    ],
+    "white": [
+      15
+    ],
+    "black-2": [
+      57,
+      70
+    ],
+    "white-2": [
+      57,
+      70
+    ],
+    "x": [
+      57,
+      70
+    ],
+    "y": [
+      57,
+      70
+    ]
+  },
+  "flyHmUntilGen": 6,
+  "postgame": {
+    "emerald": [
+      152,
+      155,
+      158,
+      374
+    ],
+    "ruby": [
+      374
+    ],
+    "sapphire": [
+      374
+    ],
+    "heartgold": [
+      1,
+      4,
+      7
+    ],
+    "soulsilver": [
+      1,
+      4,
+      7
+    ]
+  },
+  "highCritGen1": [
+    2,
+    75,
+    152,
+    163
+  ],
+  "levelUpBossMoves": [
+    "red",
+    "blue",
+    "yellow"
+  ],
+  "spots": {
+    "kanto": {
+      "kanto-route-2:36": 2
+    }
+  },
+  "stoneBadges": {
+    "kanto": {
+      "81": 1,
+      "82": 3,
+      "83": 3,
+      "84": 3,
+      "85": 3
+    },
+    "johto": {
+      "80": 2,
+      "81": 4,
+      "82": 4,
+      "83": 4,
+      "84": 4,
+      "85": 4
+    }
+  },
+  "lateLevel": 60,
+  "lowAccuracy": 90,
+  "bossLevelEdge": 2,
+  "avoidMoves": [
+    507,
+    553,
+    554,
+    800,
+    905,
+    63,
+    76,
+    416,
+    143,
+    130,
+    13,
+    307,
+    308,
+    338,
+    439,
+    459,
+    711,
+    794,
+    795,
+    153,
+    120,
+    138,
+    264,
+    387,
+    485,
+    562,
+    252,
+    173,
+    796,
+    601,
+    669,
+    720,
+    744,
+    802,
+    248,
+    353
+  ],
+  "boostPhysical": [
+    14,
+    349,
+    504,
+    837,
+    489,
+    339,
+    882,
+    508,
+    468,
+    526,
+    336,
+    96,
+    159
+  ],
+  "boostSpecial": [
+    417,
+    483,
+    294,
+    347,
+    504,
+    74,
+    526
+  ],
+  "utilityMoves": [
+    147,
+    79,
+    86,
+    261,
+    105,
+    355,
+    135,
+    208,
+    235,
+    234,
+    236,
+    92,
+    73,
+    78
+  ]
+}

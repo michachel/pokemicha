@@ -1,5 +1,6 @@
 // Progression : comment le Pokémon s'en sort au fil de l'aventure, champion par champion,
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
+import RULES from "../rules.json";
 import { moveCategory, effectiveness } from "./types";
 import { avoided, tmBadges, drawbackFactor, defaultMoves, casinoOnly, critFactor } from "./team";
 import { waitBeforeEvolving } from "./rating";
@@ -77,7 +78,7 @@ function bestHit(moves, attacker, aLevel, defender, dLevel, gen) {
 const fallbackMoves = foe => foe.types.map(t => ({ type: t, power: 70, accuracy: 100, cls: foe.stats[1] >= foe.stats[3] ? 2 : 3 }));
 
 // On suppose le Pokémon 4 niveaux au-dessus du meilleur Pokémon du champion (on s'entraîne un peu avant).
-const LEVEL_EDGE = 2;
+const LEVEL_EDGE = RULES.bossLevelEdge;
 function evaluate(form, moves, boss, gen, bossLevel) {
   const level = bossLevel + LEVEL_EDGE;
   const me = { types: form.types, stats: form.stats };

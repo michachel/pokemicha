@@ -32,3 +32,9 @@ Les données (`public/data`) sont générées par `scripts/build-data.mjs` à pa
 Limite connue : PokéAPI n'a pas de lieux de capture pour Diamant Étincelant / Perle Scintillante
 (on reprend ceux de Diamant / Perle), Légendes Arceus, Écarlate / Violet et Légendes Z-A. Pour ces jeux, la
 disponibilité est estimée à partir du Pokédex et d'une liste d'exclusifs.
+
+## Règles
+
+Toutes les règles du site (solo, attaques à éviter, casino, CT/CS, notes, combats contre les champions…) sont
+dans [`src/rules.json`](src/rules.json) : la liste `regles` les décrit, et les listes qui suivent sont lues
+directement par le site et par `scripts/build-data.mjs`. Pour changer une règle, on change ce fichier.
