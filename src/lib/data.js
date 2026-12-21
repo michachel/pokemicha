@@ -106,6 +106,17 @@ const MULTI_HIT = {
 };
 
 // Données d'un jeu prêtes à l'emploi (aussi utilisé par scripts/audit.mjs).
+// Champion sans attaques connues : en Gen 1, le jeu leur donne les 4 dernières attaques apprises par niveau.
+// (Rubis/Saphir : leurs vraies attaques sont choisies à la main et inconnues ici, on garde l'estimation prudente.)
+const LEVEL_UP_BOSSES = new Set(["red", "blue", "yellow"]);
+function defaultFoeMoves(p, level) {
+  if (!p) return [];
+  const learned = p.learnset.filter(l => l.method === "L" && (l.level || 1) <= level)
+    .sort((a, b) => (a.level || 1) - (b.level || 1)).map(l => l.move);
+  const seen = new Set();
+  return learned.filter(m => !seen.has(m.id) && seen.add(m.id)).slice(-4);
+}
+
 export function prepareGame(game, movesRaw, abilities) {
   const moves = {};
   for (const [id, [name, type, power, accuracy, cls]] of Object.entries(movesRaw)) {
@@ -135,7 +146,7 @@ export function prepareGame(game, movesRaw, abilities) {
     ...b,
     team: b.team.map(m => ({
       id: m.id, species: m.s, name: m.n, types: m.t, stats: m.b, level: m.lv,
-      moves: m.m.map(id => moves[id]).filter(Boolean),
+      moves: m.m.length || !LEVEL_UP_BOSSES.has(game.id) ? m.m.map(id => moves[id]).filter(Boolean) : defaultFoeMoves(byId.get(m.id), m.lv),
     })),
   }));
   return { pokemon, byId, moves, bosses, tm: game.tm || {}, tmBadges: game.tmb || null };

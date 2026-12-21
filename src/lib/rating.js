@@ -165,7 +165,9 @@ const GIFT_TMS = { 1: [94, 85, 61, 72] };
     .filter(l => l.method === "M" && sure(l) && l.move.power && pokemon.types.includes(l.move.type) &&
       moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon) && (l.move.accuracy ?? 100) >= 90)
     .sort((x, y) => y.move.power - x.move.power)[0];
-  if (hmStab && n < 2 && hmStab.move.power * 1.5 > bp) {
+  // Seulement s'il frappe fort avec : Force pour Mélodelfe (70 en Attaque) ne le rend pas autonome.
+  const hmStat = hmStab ? (moveCategory(hmStab.move, gen) === "physical" ? atk : spa) : 0;
+  if (hmStab && hmStat >= 80 && n < 2 && hmStab.move.power * 1.5 > bp) {
     const hn = hmStab.move.power * 1.5 >= 110 ? 2 : 1;
     const isHM = /^CS/.test(tmLabel(hmStab.move.id) || "");
     if (hn > n) { n = hn; reasons.push(["+", `${tmLabel(hmStab.move.id)} ${hmStab.move.name} (puissance ${hmStab.move.power}, de son type) : ${isHM ? "une CS se garde toute l'aventure" : "une CT qu'on reçoit forcément dans l'histoire"}`]); }
