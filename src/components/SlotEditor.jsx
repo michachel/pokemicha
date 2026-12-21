@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { artwork } from "../lib/data";
+import { artwork, statRows, statTotal } from "../lib/data";
 import { moveCategory, TYPE_FR, TYPE_COLORS } from "../lib/types";
 import { TypeBadge, Grade, AccuracyChoice, inkOn } from "./ui";
 import { usePrefs } from "../lib/prefs";
@@ -8,7 +8,6 @@ import { progression, VERDICT_FR } from "../lib/progress";
 import { matchup } from "../lib/analysis";
 import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage, tmLabel } from "../lib/team";
 
-const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
 const CATEGORY = { physical: "Physique", special: "Spéciale", status: "Statut" };
 
@@ -99,16 +98,16 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
           <div className="editor-side">
             <h3>Statistiques de base</h3>
             <dl className="stats">
-              {pokemon.stats.map((v, i) => (
+              {statRows(pokemon, game.gen).map(({ i, label, value: v }) => (
                 <div key={i} className="stat">
-                  <dt>{STAT_NAMES[i]}</dt>
+                  <dt>{label}</dt>
                   <dd>
                     <span className="stat-value">{v}</span>
                     <span className="stat-bar"><span style={{ width: `${(v / max) * 100}%` }} /></span>
                   </dd>
                 </div>
               ))}
-              <div className="stat total"><dt>Total</dt><dd><span className="stat-value">{pokemon.bst}</span></dd></div>
+              <div className="stat total"><dt>Total</dt><dd><span className="stat-value">{statTotal(pokemon, game.gen)}</span></dd></div>
             </dl>
 
             <SoloInfo pokemon={pokemon} gen={game.gen} />

@@ -168,17 +168,20 @@ export function journey(team, bosses, gen) {
   if (!first) return [];
   return first.checks.map((c, k) => {
     // Combien de membres gagnent ce combat sans souci (déjà là à ce moment de l'aventure).
-    let strong = 0, best = null;
+    let strong = 0, present = 0, best = null;
     for (const { m, prog } of progs) {
       const ck = prog?.checks[k];
       if (!ck) continue;
+      if (ck.verdict !== "absent") present++;
       const v = Math.max(RANK[ck.verdict] ?? -1, ck.tmHelp ? RANK[ck.tmHelp.verdict] - 0.5 : -1);
       if (v >= 2.5) strong++;
       if (!best || v > best.v) best = { v, m, ck };
     }
     const v = best?.v ?? -1;
-    const label = strong >= 2 ? "Facile" : v >= 1.5 ? "Serré" : v >= 0 ? "Difficile" : VERDICT_FR.absent;
-    const cls = strong >= 2 ? "easy" : v >= 1.5 ? "close" : "hard";
+    // Facile : au moins 2 membres gagnent sans souci (ou tous ceux qu'on a déjà, au tout début de l'aventure).
+    const easy = strong >= Math.max(1, Math.min(2, present));
+    const label = easy ? "Facile" : v >= 1.5 ? "Serré" : v >= 0 ? "Difficile" : VERDICT_FR.absent;
+    const cls = easy ? "easy" : v >= 1.5 ? "close" : "hard";
     const tm = best?.ck?.tmHelp && RANK[best.ck.tmHelp.verdict] - 0.5 > RANK[best.ck.verdict] ? best.ck.tmHelp.move : null;
     return { boss: c.boss, level: c.level, label, cls, strong, hero: best?.m?.pokemon || null, heroForm: best?.ck?.form || null, tm };
   });

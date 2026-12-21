@@ -47,6 +47,16 @@ const kanto = { places: KANTO, methods: KANTO_METHODS, other: 9 };
 const JOHTO_CONDITIONS = { "radio-hoenn": 9, "radio-sinnoh": 9, "swarm-yes": 9, "story-progress-zephyr-badge": 1 };
 const johto = { places: JOHTO, methods: JOHTO_METHODS, conditions: JOHTO_CONDITIONS, other: 9 }; // lieux de Kanto : après la Ligue
 
+// Badges qu'il faut avant de pouvoir avoir une pierre d'évolution (id d'objet → badges).
+// Kanto : Pierre Lune au Mont Sélénite (après Pierre), les autres au Centre Commercial de Céladopole (après Major Bob).
+// Johto : Pierre Soleil au Concours de capture (Parc Naturel, après 2 badges), les autres données au fil des appels
+// des dresseurs du Pokématos, vers le milieu de l'aventure.
+const KANTO_ITEMS = { 81: 1, 82: 3, 83: 3, 84: 3, 85: 3 };
+const JOHTO_ITEMS = { 80: 2, 81: 4, 82: 4, 83: 4, 84: 4, 85: 4 };
+kanto.items = KANTO_ITEMS;
+johto.items = JOHTO_ITEMS;
+export const itemBadges = (gameId, itemId) => PROGRESS[gameId]?.items?.[itemId] ?? 0;
+
 export const PROGRESS = {
   red: kanto, blue: kanto, yellow: kanto, firered: kanto, leafgreen: kanto,
   gold: johto, silver: johto, crystal: johto, heartgold: johto, soulsilver: johto,

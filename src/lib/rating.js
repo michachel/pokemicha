@@ -127,7 +127,7 @@ export function soloRating(pokemon, gen) {
     if (v > offBest) { offBest = v; offCat = cat; }
   }
   const off = offCat ? (offCat === "physical" ? atk : spa) : Math.max(atk, spa);
-  const offName = (offCat ? offCat === "physical" : atk >= spa) ? "Attaque" : "Attaque Spéciale";
+  const offName = (offCat ? offCat === "physical" : atk >= spa) ? "Attaque" : gen === 1 ? "Spécial" : "Attaque Spéciale";
   const o = off >= 120 ? 4 : off >= 110 ? 3 : off >= 90 ? 2 : off >= 75 ? 1 : 0;
   reasons.push([o >= 2 ? "+" : "-", `${["Attaque faible", "Attaque moyenne", "Bonne attaque", "Très forte attaque", "Attaque énorme"][o]} (${off} en ${offName}${offCat ? ", celle de ses attaques de son type" : ""})`]);
   const v = spe >= 95 ? 2 : spe >= 70 ? 1 : spe >= 50 ? 0 : -1;

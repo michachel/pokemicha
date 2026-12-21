@@ -1,13 +1,12 @@
-import { sprite } from "../lib/data";
+import { sprite, statRows, statTotal } from "../lib/data";
 import { soloRating, naturalStab, levelUpAttacks, whenText } from "../lib/rating";
 import { TypeBadge, Grade } from "./ui";
 
-const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
 
 export default function Compare({ list, gen, onRemove, onClear }) {
   const ratings = list.map(p => soloRating(p, gen));
   const best = values => Math.max(...values);
-  const bstBest = best(list.map(p => p.bst));
+  const bstBest = best(list.map(p => statTotal(p, gen)));
   const key = r => r ? (r.badges ?? 99) * 1000 + (r.start ?? 999) : 1e9;
   const availBest = Math.min(...ratings.map(key));
   return (
@@ -40,11 +39,11 @@ export default function Compare({ list, gen, onRemove, onClear }) {
               </td>
             ))}
           </tr>
-          {STAT_NAMES.map((n, k) => {
+          {statRows(list[0], gen).map(({ i: k, label: n }) => {
             const top = best(list.map(p => p.stats[k]));
             return <tr key={n}><th>{n}</th>{list.map(p => <td key={p.id} className={p.stats[k] === top ? "best" : ""}>{p.stats[k]}</td>)}</tr>;
           })}
-          <tr><th>Total</th>{list.map(p => <td key={p.id} className={p.bst === bstBest ? "best" : ""}>{p.bst}</td>)}</tr>
+          <tr><th>Total</th>{list.map(p => <td key={p.id} className={statTotal(p, gen) === bstBest ? "best" : ""}>{statTotal(p, gen)}</td>)}</tr>
           <tr>
             <th>Meilleure attaque de son type sans CT</th>
             {list.map(p => {

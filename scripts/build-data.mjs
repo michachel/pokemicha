@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GAMES, SUPPLEMENTS } from "./games.config.mjs";
 import { loadBosses } from "./bosses.mjs";
-import { badgesFor, PROGRESS, IGNORED_CONDITIONS } from "./progress.mjs";
+import { badgesFor, PROGRESS, IGNORED_CONDITIONS, itemBadges } from "./progress.mjs";
 import { TM_BADGES } from "./tm-progress.mjs";
 const CASINO_PLACES = new Set(["celadon-city", "goldenrod-city"]);
 
@@ -22,7 +22,7 @@ const FILES = [
   "pokemon_forms", "machines", "pokemon_dex_numbers", "pokedex_version_groups", "versions", "version_groups",
   "version_group_regions", "encounters", "encounter_slots", "encounter_condition_value_map", "encounter_condition_values", "pokemon_evolution", "moves", "move_names",
   "pokemon_moves", "abilities", "ability_names", "pokemon_abilities", "locations", "location_areas",
-  "location_names", "items", "item_names", "pokemon_stats", "pokemon_egg_groups", "move_changelog", "pokemon_form_names",
+  "location_names", "items", "item_names", "pokemon_stats", "pokemon_stats_past", "pokemon_egg_groups", "move_changelog", "pokemon_form_names",
 ];
 
 // ── CSV ────────────────────────────────────────────────────────────────────
@@ -156,7 +156,20 @@ function typesFor(pid, gen) {
   return rows.sort((a, b) => a.slot - b.slot).map(r => TYPE_IDS[Number(r.type_id)]);
 }
 const statsBy = groupBy(T.pokemon_stats, r => Number(r.pokemon_id));
-const statsFor = pid => (statsBy.get(pid) || []).sort((a, b) => a.stat_id - b.stat_id).map(r => Number(r.base_stat));
+// Statistiques de base telles qu'elles étaient dans la génération du jeu (pokemon_stats_past : generation_id = dernière
+// génération où la valeur s'appliquait). En Gen 1, la stat Spécial unique (stat 9) sert d'Attaque Spé. et de Défense Spé.
+const statsPast = groupBy(T.pokemon_stats_past, r => Number(r.pokemon_id));
+const statsFor = (pid, gen = 99) => {
+  const out = (statsBy.get(pid) || []).sort((a, b) => a.stat_id - b.stat_id).map(r => Number(r.base_stat));
+  const past = (statsPast.get(pid) || []).filter(r => Number(r.generation_id) >= gen);
+  for (const statId of new Set(past.map(r => Number(r.stat_id)))) {
+    const rows = past.filter(r => Number(r.stat_id) === statId);
+    const g = Math.min(...rows.map(r => Number(r.generation_id)));
+    const v = Number(rows.find(r => Number(r.generation_id) === g).base_stat);
+    if (statId === 9) { out[3] = v; out[4] = v; } else out[statId - 1] = v;
+  }
+  return out;
+};
 const abilityGen = new Map(T.abilities.map(a => [Number(a.id), Number(a.generation_id)]));
 const abilitiesBy = groupBy(T.pokemon_abilities, r => Number(r.pokemon_id));
 
@@ -323,7 +336,8 @@ function obtainable(game, versionIds) {
         if (!target) continue;
         const solo = rows.filter(e => e.trigger !== 2 || game.tradeFree);
         if (solo.length) {
-          edges.push([pid, target.id, Math.min(...solo.map(e => e.level || 0))]);
+          // Évolution par pierre : il faut aussi avoir la pierre (badges).
+          edges.push([pid, target.id, Math.min(...solo.map(e => e.level || 0)), Math.min(...solo.map(e => (e.trigger === 3 && e.item ? itemBadges(game.id, e.item) : 0)))]);
           if (add(target.id, { from: p.species, evo: evoText(solo[0]) })) changed = true;
         } else if (!tradeBlocked.has(target.id)) {
           tradeBlocked.set(target.id, `${speciesName(p.species)} → ${evoText(rows[0])}`);
@@ -345,12 +359,13 @@ function obtainable(game, versionIds) {
   let relaxed = true;
   while (relaxed) {
     relaxed = false;
-    for (const [from, to, lvl] of edges) {
+    for (const [from, to, lvl, itemBd = 0] of edges) {
       if (!availLevel.has(from)) continue;
       const v = Math.max(availLevel.get(from), lvl);
       if (!availLevel.has(to) || v < availLevel.get(to)) { availLevel.set(to, v); relaxed = true; }
-      if (availBadge.has(from) && (!availBadge.has(to) || availBadge.get(from) < availBadge.get(to))) {
-        availBadge.set(to, availBadge.get(from)); relaxed = true;
+      const bd = availBadge.has(from) ? Math.max(availBadge.get(from), itemBd) : null;
+      if (bd != null && (!availBadge.has(to) || bd < availBadge.get(to))) {
+        availBadge.set(to, bd); relaxed = true;
       }
     }
   }
@@ -377,7 +392,7 @@ function bossMon(raw, gen) {
     return id;
   }).filter(Boolean);
   moves.forEach(id => usedMoves.add(id));
-  return { id: p.id, s: sid, n: speciesName(sid), t: typesFor(p.id, gen), b: statsFor(p.id), lv: raw.level, m: moves };
+  return { id: p.id, s: sid, n: speciesName(sid), t: typesFor(p.id, gen), b: statsFor(p.id, gen), lv: raw.level, m: moves };
 }
 
 // ── Génération ─────────────────────────────────────────────────────────────
@@ -444,7 +459,7 @@ for (const game of GAMES) {
         id: p.id, s: sid, n: name, t: typesFor(p.id, gen), st: status,
         ...(why ? { w: why } : {}),
         d: order ? order[1] : null, di: order ? order[0] : 99,
-        b: statsFor(p.id),
+        b: statsFor(p.id, gen),
         ...(abilities.length ? { a: abilities } : {}),
         ...(sp.legendary ? { lg: 1 } : {}),
         ...(sp.mythical ? { my: 1 } : {}),
@@ -481,7 +496,7 @@ for (const game of GAMES) {
         const abilities = (abilitiesBy.get(p.id) || []).map(a => [Number(a.ability_id), 0]);
         abilities.forEach(a => usedAbilities.add(a[0]));
         entries.push({
-          ...base, id: p.id, n: mega.name || `Méga-${base.n}`, t: typesFor(p.id, gen), b: statsFor(p.id),
+          ...base, id: p.id, n: mega.name || `Méga-${base.n}`, t: typesFor(p.id, gen), b: statsFor(p.id, gen),
           a: abilities, mg: 1, nv: ownMega ? 1 : undefined,
           h: base.st === "ok" ? { x: `Méga-Évolution de ${base.n} en combat${p.identifier.endsWith("primal") ? "" : ", avec sa Méga-Gemme"}` } : base.h,
         });

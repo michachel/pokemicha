@@ -160,3 +160,12 @@ export function useGameData(gameId) {
 
 export const sprite = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 export const artwork = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+
+// Statistiques à afficher : en Gen 1, une seule stat « Spécial » (stockée en Atq. Spé. et Déf. Spé.).
+const STAT_NAMES = ["PV", "Attaque", "Défense", "Atq. Spé.", "Déf. Spé.", "Vitesse"];
+export function statRows(pokemon, gen) {
+  const rows = pokemon.stats.map((value, i) => ({ i, label: STAT_NAMES[i], value }));
+  if (gen !== 1) return rows;
+  return rows.filter(r => r.i !== 4).map(r => (r.i === 3 ? { ...r, label: "Spécial" } : r));
+}
+export const statTotal = (pokemon, gen) => statRows(pokemon, gen).reduce((s, r) => s + r.value, 0);
