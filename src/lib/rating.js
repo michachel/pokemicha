@@ -113,7 +113,11 @@ export function soloRating(pokemon, gen) {
       reasons.push([late ? "-" : "+", `Atteint sa forme finale au niveau ${av}${late ? ", c'est tard" : ", sans problème"}`]);
     }
   }
-  // Statistiques : ce qui compte en solo, c'est frapper fort, frapper en premier et encaisser.
+  // CT données à coup sûr dans l'histoire, par génération (Gen 1 : Psyko par M. Psy, Tonnerre par Major Bob,
+// Bulles d'O par Ondine, Méga-Sangsue par Erika).
+const GIFT_TMS = { 1: [94, 85, 61, 72] };
+
+// Statistiques : ce qui compte en solo, c'est frapper fort, frapper en premier et encaisser.
   const [hp, atk, def, spa, spd, spe] = pokemon.stats;
   // La stat qui compte est celle de ses attaques de son type : Léviator en Vert Feuille n'a que des attaques Eau,
   // spéciales avant la 4e génération, donc c'est son Attaque Spéciale (60) qui compte, pas son Attaque (125).
@@ -155,13 +159,16 @@ export function soloRating(pokemon, gen) {
   let n = bp >= 110 ? 2 : bp >= 75 ? 1 : 0;
   // Une CS de son type compte presque comme une attaque naturelle : elle s'utilise autant qu'on veut et on l'a
   // forcément dans l'aventure (Léviator avec Surf en Gen 1).
+  // Idem pour une CT donnée par l'histoire, qu'on a forcément (Gen 1 : Psyko de M. Psy à Safrania, CT des champions).
+  const sure = l => /^CS/.test(tmLabel(l.move.id) || "") || (GIFT_TMS[gen] || []).includes(l.move.id);
   const hmStab = pokemon.learnset
-    .filter(l => l.method === "M" && /^CS/.test(tmLabel(l.move.id) || "") && l.move.power && pokemon.types.includes(l.move.type) &&
+    .filter(l => l.method === "M" && sure(l) && l.move.power && pokemon.types.includes(l.move.type) &&
       moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon) && (l.move.accuracy ?? 100) >= 90)
     .sort((x, y) => y.move.power - x.move.power)[0];
   if (hmStab && n < 2 && hmStab.move.power * 1.5 > bp) {
     const hn = hmStab.move.power * 1.5 >= 110 ? 2 : 1;
-    if (hn > n) { n = hn; reasons.push(["+", `${tmLabel(hmStab.move.id)} ${hmStab.move.name} (puissance ${hmStab.move.power}, de son type) : une CS se garde toute l'aventure`]); }
+    const isHM = /^CS/.test(tmLabel(hmStab.move.id) || "");
+    if (hn > n) { n = hn; reasons.push(["+", `${tmLabel(hmStab.move.id)} ${hmStab.move.name} (puissance ${hmStab.move.power}, de son type) : ${isHM ? "une CS se garde toute l'aventure" : "une CT qu'on reçoit forcément dans l'histoire"}`]); }
   }
   if (stab) reasons.push([stab.move.power >= 60 ? "+" : "-", `Sans CT : ${stab.move.name} (niv. ${stab.level}${stab.from ? ` en tant que ${stab.from}` : ""}, puissance ${stab.move.power})${stab.move.power < 60 ? ", un peu juste" : ""}`]);
   else reasons.push(["-", "Aucune attaque de son type sans CT avant le niveau 50 : risque d'être bloqué"]);
