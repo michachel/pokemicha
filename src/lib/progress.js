@@ -1,7 +1,7 @@
 // Progression : comment le Pokémon s'en sort au fil de l'aventure, champion par champion,
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
 import { moveCategory, effectiveness } from "./types";
-import { avoided, tmBadges, drawbackFactor, defaultMoves, casinoOnly } from "./team";
+import { avoided, tmBadges, drawbackFactor, defaultMoves, casinoOnly, critFactor } from "./team";
 import { waitBeforeEvolving } from "./rating";
 
 // La famille, du premier stade au Pokémon lui-même (seulement les formes obtenables en solo).
@@ -68,7 +68,7 @@ function bestHit(moves, attacker, aLevel, defender, dLevel, gen) {
     const [ai, di] = cat === "physical" ? [1, 2] : [3, 4];
     const eff = effectiveness(m.type, defender.types, gen);
     const stab = attacker.types.includes(m.type) ? 1.5 : 1;
-    const dmg = damage(aLevel, m.power, statAt(attacker.stats[ai], aLevel), statAt(defender.stats[di], dLevel), stab * eff * Math.min(1, (m.accuracy ?? 100) / 100));
+    const dmg = damage(aLevel, m.power, statAt(attacker.stats[ai], aLevel), statAt(defender.stats[di], dLevel), stab * eff * Math.min(1, (m.accuracy ?? 100) / 100) * critFactor(m, attacker.stats[5], gen));
     if (!best || dmg > best.dmg) best = { move: m, dmg };
   }
   return best;

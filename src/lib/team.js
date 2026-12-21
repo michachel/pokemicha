@@ -154,6 +154,15 @@ export function takenTMs(team, exceptSlot = -1) {
 }
 
 // Valeur offensive d'une attaque : force de frappe × précision, moins si elle affaiblit le lanceur.
+// Gen 1 : le taux de coup critique dépend de la Vitesse de base (Vitesse ÷ 512), ×8 pour Poing-Karaté, Tranch'Herbe,
+// Pince-Masse et Tranche ; un critique fait à peu près double dégâts. Dégâts moyens = × (1 + taux).
+const HIGH_CRIT_GEN1 = new Set([2, 75, 152, 163]);
+export function critFactor(move, baseSpeed, gen) {
+  if (gen !== 1 || !move.power) return 1;
+  const rate = Math.min(255, Math.floor(baseSpeed / 2) * (HIGH_CRIT_GEN1.has(move.id) ? 8 : 1)) / 256;
+  return 1 + rate;
+}
+
 export function moveValue(move, pokemon, gen) {
   if (!move.power || move.power <= 20) return 0;
   return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen) * (usesSingleTM(move, pokemon) ? 0.9 : 1);
