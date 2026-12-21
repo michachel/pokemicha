@@ -2,7 +2,7 @@
 // S'appuie sur la note solo (rating.js), le parcours contre les champions (progress.js) et les attaques proposées (team.js).
 import { soloRating, whenText, badgeText } from "./rating";
 import { progression, VERDICT_FR, formAt, movesAt } from "./progress";
-import { defaultMoves, takenTMs, setValue, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM } from "./team";
+import { defaultMoves, takenTMs, setValue, moveValue, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM } from "./team";
 import { weaknessReport, coverageReport } from "./analysis";
 import { defensiveMultiplier, TYPE_FR } from "./types";
 
@@ -130,7 +130,36 @@ export function buildTeam(data, game, answers, cache) {
     if (!best) break;
     add(best.pokemon);
   }
-  return hms.length ? assignHMs(team, hms, gen).team : team;
+  return finalizeTeam(team, gen, hms);
+}
+
+// CT à usage unique (Gen 1 à 4) : chaque CT disputée va au membre pour qui c'est une attaque de son type, sinon à
+// celui qui en tire le plus (Tonnerre pour Raichu plutôt que pour Léviator), puis on refait les builds.
+export function allocateTMs(team, gen) {
+  const members = team.filter(Boolean);
+  const wants = new Map(); // id de CT → meilleur demandeur
+  for (const m of members) {
+    for (const mv of defaultMoves(m.pokemon, gen)) {
+      if (!singleTM(mv, m.pokemon)) continue;
+      const score = (m.pokemon.types.includes(mv.type) ? 1e6 : 0) + moveValue(mv, m.pokemon, gen);
+      const cur = wants.get(mv.id);
+      if (!cur || score > cur.score) wants.set(mv.id, { m, score });
+    }
+  }
+  const used = new Set();
+  return team.map(m => {
+    if (!m) return m;
+    const taken = new Set([...used, ...[...wants].filter(([, w]) => w.m !== m).map(([id]) => id)]);
+    const moves = defaultMoves(m.pokemon, gen, taken);
+    for (const mv of moves) if (singleTM(mv, m.pokemon)) used.add(mv.id);
+    return { ...m, moves };
+  });
+}
+
+// Builds définitifs : CT à usage unique partagées au mieux, puis CS réparties si on l'a demandé.
+export function finalizeTeam(team, gen, hms = []) {
+  const next = allocateTMs(team, gen);
+  return hms.length ? assignHMs(next, hms, gen).team : next;
 }
 
 // Les meilleurs ajouts possibles à cette équipe (pour compléter, ou pour remplacer un membre).

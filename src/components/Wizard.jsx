@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useGameData, artwork, sprite } from "../lib/data";
 import { setGameContext, saveTeam } from "../lib/team";
 import { soloRating, whenText } from "../lib/rating";
-import { STYLES, buildTeam, alternatives, reasonFor, candidates, finalOf, memberOf, requiredHMs } from "../lib/wizard";
+import { STYLES, buildTeam, alternatives, reasonFor, candidates, finalOf, memberOf, requiredHMs, finalizeTeam } from "../lib/wizard";
 import { TeamTimeline, HmSummary } from "./TeamJourney";
 import { TypeBadge, Grade, inkOn } from "./ui";
 import TeamGuide from "./TeamGuide";
@@ -235,7 +235,8 @@ export default function Wizard({ game, onLeave, onExpert }) {
                         <div className="swap-list">
                           {swap.list.map(a => (
                             <button key={a.pokemon.id} className="swap-item" onClick={() => {
-                              const next = [...team]; next[i] = memberOf(a.pokemon, game.gen, team.filter((_, k) => k !== i)); setTeam(next); setSwap(null);
+                              const next = [...team]; next[i] = memberOf(a.pokemon, game.gen, team.filter((_, k) => k !== i));
+                              setTeam(finalizeTeam(next, game.gen, hm === "team" ? hms : [])); setSwap(null);
                             }}>
                               <img src={sprite(a.pokemon.id)} alt="" width="56" height="56" />
                               <span><strong>{a.pokemon.name}</strong> {whenText(rate(a.pokemon)) && <span className="muted small">{whenText(rate(a.pokemon))}</span>}</span>
