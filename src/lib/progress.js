@@ -2,6 +2,7 @@
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
 import { moveCategory, effectiveness } from "./types";
 import { avoided, tmBadges, drawbackFactor, defaultMoves } from "./team";
+import { waitBeforeEvolving } from "./rating";
 
 // La famille, du premier stade au Pokémon lui-même (seulement les formes obtenables en solo).
 function chainOf(pokemon) {
@@ -14,11 +15,16 @@ function chainOf(pokemon) {
 
 // Forme qu'on a au niveau `level` (la plus évoluée déjà disponible), ou null s'il n'est pas encore obtenable.
 // Avec `badges` : il faut aussi pouvoir atteindre l'endroit où on l'attrape (Dodrio en Rouge : pas avant 4 badges).
-export function formAt(pokemon, level, badges = null) {
+export function formAt(pokemon, level, badges = null, gen = null) {
   let form = null;
   for (const stage of chainOf(pokemon)) {
     if (stage.avail == null || stage.avail > level) continue;
     if (badges != null && stage.badges != null && stage.badges > badges) continue;
+    // Évolution par pierre : on attend que la pré-évolution ait appris sa bonne attaque (Pikachu → Tonnerre au niv. 26).
+    if (gen != null && form && stage.prevoRef === form) {
+      const wait = waitBeforeEvolving(stage, gen);
+      if (wait && level < wait.level) continue;
+    }
     form = stage;
   }
   return form;
@@ -26,7 +32,7 @@ export function formAt(pokemon, level, badges = null) {
 
 // Attaques offensives apprises par niveau jusqu'à `level` par cette forme et ses pré-évolutions
 // (une pré-évolution n'apprend que jusqu'au niveau où elle évolue).
-export function movesAt(form, level) {
+export function movesAt(form, level, gen = null) {
   const out = new Map();
   let stage = form, cap = level;
   while (stage) {
@@ -38,7 +44,9 @@ export function movesAt(form, level) {
     }
     const prev = stage.prevoRef;
     if (!prev) break;
-    cap = Math.min(cap, stage.avail ?? cap);
+    // Évolution par pierre retardée (Pikachu garde Tonnerre appris au niv. 26 avant de devenir Raichu).
+    const wait = gen != null ? waitBeforeEvolving(stage, gen) : null;
+    cap = Math.min(cap, Math.max(stage.avail ?? cap, wait && wait.level <= level ? wait.level : 0));
     stage = prev;
   }
   return [...out.values()];
@@ -106,7 +114,7 @@ function evaluate(form, moves, boss, gen, bossLevel) {
 // `kit` : les CT/CS du build proposé (on les lui apprend dès qu'on les a).
 export function bossCheck(pokemon, boss, gen, badges = null, kit = []) {
   const level = Math.max(...boss.team.map(f => f.level || 0));
-  const form = formAt(pokemon, level, badges);
+  const form = formAt(pokemon, level, badges, gen);
   if (!form) return { boss, level, badges, form: null, verdict: "absent" };
   const natural = movesAt(form, level).filter(m => moveCategory(m, gen) !== "status");
   const kitNow = kit.filter(m => !natural.some(x => x.id === m.id) && canHaveTM(form, m, badges));

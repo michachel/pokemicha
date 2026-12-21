@@ -299,7 +299,8 @@ export function waitBeforeEvolving(pokemon, gen) {
   }
   // Attendre au-delà du niveau 40 n'est pas réaliste ; et inutile si la forme évoluée a déjà une bonne attaque à elle.
   if (!best || best.level > 40 || best.move.power < 60) return null;
-  const ownStab = pokemon.learnset.filter(l => l.method === "L" && (l.level || 1) <= 50 && l.move.power &&
+  // Ses attaques de niveau 1 ne comptent pas : après une pierre, il ne les a pas (Raichu et Tonnerre en Gen 3).
+  const ownStab = pokemon.learnset.filter(l => l.method === "L" && (l.level || 1) > 1 && (l.level || 1) <= 50 && l.move.power &&
     pokemon.types.includes(l.move.type) && moveCategory(l.move, gen) !== "status");
   if (Math.max(0, ...ownStab.map(l => l.move.power)) >= 60) return null;
   // Seulement si c'est nettement mieux que ce qu'il sait déjà au moment où on peut le faire évoluer.

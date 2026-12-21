@@ -179,7 +179,8 @@ export function journey(team, bosses, gen) {
     }
     const v = best?.v ?? -1;
     // Facile : au moins 2 membres gagnent sans souci (ou tous ceux qu'on a déjà, au tout début de l'aventure).
-    const easy = strong >= Math.max(1, Math.min(2, present));
+    // Contre un champion à 2 Pokémon (Pierre, Ondine), un seul membre qui gagne sans souci suffit.
+    const easy = strong >= Math.max(1, Math.min(2, present, Math.ceil(c.boss.team.length / 2)));
     const label = easy ? "Facile" : v >= 1.5 ? "Serré" : v >= 0 ? "Difficile" : VERDICT_FR.absent;
     const cls = easy ? "easy" : v >= 1.5 ? "close" : "hard";
     const tm = best?.ck?.tmHelp && RANK[best.ck.tmHelp.verdict] - 0.5 > RANK[best.ck.verdict] ? best.ck.tmHelp.move : null;
@@ -334,12 +335,12 @@ export function timeline(team, bosses, gen) {
     return {
       boss: b, level, badges,
       members: members.map(m => {
-        const form = formAt(m.pokemon, level, badges);
+        const form = formAt(m.pokemon, level, badges, gen);
         const build = m.moves.map(mv => ({ move: mv, ready: !!form && moveReady(m, mv, level, badges) }));
         // Ce qu'il a vraiment à ce moment-là : les attaques du build déjà prêtes, complétées par ses meilleures attaques
         // apprises en montant de niveau (celles qu'il remplacera plus tard).
         const ready = build.filter(x => x.ready).map(x => x.move);
-        const natural = form ? movesAt(form, level).filter(x => !ready.some(r => r.id === x.id)).sort((a, b) => (b.power || 0) - (a.power || 0)) : [];
+        const natural = form ? movesAt(form, level, gen).filter(x => !ready.some(r => r.id === x.id)).sort((a, b) => (b.power || 0) - (a.power || 0)) : [];
         const now = [...ready.map(move => ({ move, build: true })), ...natural.slice(0, Math.max(0, 4 - ready.length)).map(move => ({ move, build: false }))];
         return { member: m, form, build, now };
       }),

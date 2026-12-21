@@ -42,7 +42,10 @@ const JOHTO = {
 };
 const JOHTO_METHODS = { 2: 1, 3: 4, 4: 9, 5: 4, 6: 3, 7: 2 }; // Canne, Super Canne, Méga Canne, Surf, Éclate-Roc, Coup d'Boule
 
-const kanto = { places: KANTO, methods: KANTO_METHODS, other: 9 };
+// Lieu + façon de l'obtenir plus tard que le reste du lieu : la maison de l'échange de M. Mime (Route 2) est dans
+// la partie sud-est de la Route 2, qu'on atteint par la Grotte Taupiqueur depuis Carmin (après 2 badges).
+const KANTO_SPOTS = { "kanto-route-2:36": 2 };
+const kanto = { places: KANTO, methods: KANTO_METHODS, spots: KANTO_SPOTS, other: 9 };
 // Sons de Hoenn / Sinnoh (carte d'extension de Lavanville) et essaims (HGSS) : après la Ligue.
 const JOHTO_CONDITIONS = { "radio-hoenn": 9, "radio-sinnoh": 9, "swarm-yes": 9, "story-progress-zephyr-badge": 1 };
 const johto = { places: JOHTO, methods: JOHTO_METHODS, conditions: JOHTO_CONDITIONS, other: 9 }; // lieux de Kanto : après la Ligue
@@ -67,7 +70,7 @@ export function badgesFor(gameId, location, methodId, conditions = []) {
   const p = PROGRESS[gameId];
   if (!p || !location) return null;
   const place = p.places[location] ?? p.other;
-  return Math.max(place, p.methods[methodId] ?? 0, ...conditions.map(c => p.conditions?.[c] ?? 0));
+  return Math.max(place, p.methods[methodId] ?? 0, p.spots?.[`${location}:${methodId}`] ?? 0, ...conditions.map(c => p.conditions?.[c] ?? 0));
 }
 
 // Rencontres qu'on ne compte pas pour dire « dès quand » : œufs de Primo (mot de passe calculé hors du jeu).
