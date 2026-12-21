@@ -9,7 +9,6 @@ import { defensiveMultiplier, TYPE_FR } from "./types";
 export const STYLES = {
   early: { label: "Fort dès le début", text: "Des Pokémon qu'on attrape tôt et qui gagnent les premiers combats." },
   balanced: { label: "Équilibré jusqu'à la Ligue", text: "La meilleure équipe sur toute l'aventure, même si certains arrivent plus tard." },
-  favorites: { label: "Mes chouchous d'abord", text: "Tes favoris de « Mon top » passent avant, s'ils sont dans le jeu." },
 };
 
 const GRADE_VALUE = { A: 4, B: 3, C: 2, D: 1 };
@@ -56,7 +55,8 @@ function soloValue(p, rating, style, favorites) {
   if (b != null && b >= 9) v -= 4;
   else if (b != null && b >= 6) v -= style === "early" ? 1.5 : 0.8;
   else if (rating.start != null && rating.start >= 40) v -= 0.8;
-  if (favorites.has(p.species) || favorites.has(p.id)) v += style === "favorites" ? 4 : 0.5;
+  // « Mes chouchous d'abord » (favorites.first) : les favoris de « Mon top » passent avant, quel que soit le style.
+  if (favorites.has(p.species) || favorites.has(p.id)) v += favorites.first ? 4 : 0.5;
   return v;
 }
 

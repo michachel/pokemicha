@@ -28,6 +28,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const [step, setStep] = useState(groups.length ? 1 : 2);
   const [starters, setStarters] = useState([]);
   const [style, setStyle] = useState(null);
+  const [favFirst, setFavFirst] = useState(false);
   const [legendary, setLegendary] = useState(false);
   const [wanted, setWanted] = useState([]);
   const [query, setQuery] = useState("");
@@ -42,7 +43,9 @@ export default function Wizard({ game, onLeave, onExpert }) {
   if (data) setGameContext(data.tm, game.gen, data.tmBadges, data.bosses);
   const rate = p => { if (!cache.has(p.id)) cache.set(p.id, soloRating(p, game.gen)); return cache.get(p.id); };
   const hms = useMemo(() => (data ? requiredHMs(game, data) : []), [data, game]);
-  const answers = { starterChains: starters, style, allowLegendary: legendary, mustHave: wanted, favorites, hm, hms };
+  const favs = useMemo(() => (favFirst ? Object.assign(new Set(favorites), { first: true }) : favorites), [favFirst, favorites]);
+  const answers = { starterChains: starters, style, allowLegendary: legendary, mustHave: wanted, favorites: favs, hm, hms };
+  const maxWanted = 6 - Math.max(1, starters.filter(Boolean).length);
   const pool = useMemo(() => (data ? candidates(data, game, { starterChains: starters, allowLegendary: legendary }) : []),
     [data, game, starters, legendary]);
 
@@ -124,10 +127,18 @@ export default function Wizard({ game, onLeave, onExpert }) {
             {Object.entries(STYLES).map(([k, s]) => (
               <button key={k} className={`choice-line${style === k ? " on" : ""}`} aria-pressed={style === k} onClick={() => { setStyle(k); setTeam(null); }}>
                 <strong>{s.label}</strong>
-                <span>{s.text}{k === "favorites" && !favorites.size ? " Tu n'as pas encore de favoris : ça revient à « Équilibré »." : ""}</span>
+                <span>{s.text}</span>
               </button>
             ))}
           </div>
+          <label className="check big">
+            <input type="checkbox" checked={favFirst} onChange={e => { setFavFirst(e.target.checked); setTeam(null); }} />
+            Mes chouchous d'abord
+          </label>
+          <p className="muted small">
+            {favorites.size ? "Tes favoris de « Mon top » passent avant les autres, s'ils sont dans le jeu."
+              : "Tu n'as pas encore de favoris dans « Mon top » : cette option ne change rien pour l'instant."}
+          </p>
           <div className="wizard-nav">
             {groups.length ? <button className="link-button" onClick={() => go(1)}>Retour</button> : <span />}
             <button className="primary-button" disabled={!style} onClick={() => go(3)}>Continuer</button>
@@ -142,7 +153,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
             <input type="checkbox" checked={legendary} onChange={e => { setLegendary(e.target.checked); setTeam(null); }} />
             Accepter les légendaires et fabuleux
           </label>
-          <h3>Jusqu'à 2 Pokémon que tu veux absolument</h3>
+          <h3>Les Pokémon que tu veux absolument (jusqu'à {maxWanted})</h3>
           <div className="wanted">
             {wanted.map(id => {
               const p = data.byId.get(id);
@@ -153,11 +164,11 @@ export default function Wizard({ game, onLeave, onExpert }) {
                 </span>
               );
             })}
-            {wanted.length < 2 && (
+            {wanted.length < maxWanted && (
               <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Chercher un Pokémon (facultatif)" aria-label="Chercher un Pokémon" />
             )}
           </div>
-          {wantList.length > 0 && wanted.length < 2 && (
+          {wantList.length > 0 && wanted.length < maxWanted && (
             <ul className="want-results">
               {wantList.map(p => (
                 <li key={p.id}>
@@ -212,7 +223,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
                           <Grade rating={r} />
                         </div>
                         <span className="slot-types">{m.pokemon.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
-                        <p>{reasonFor(m, team, r, { starter: isStarter, wanted: wanted.includes(m.pokemon.id), favorites }, game.gen)}</p>
+                        <p>{reasonFor(m, team, r, { starter: isStarter, wanted: wanted.includes(m.pokemon.id), favorites: favs }, game.gen)}</p>
                         <span className="slot-moves">{m.moves.map(mv => <span key={mv.id} className="move-chip" data-type={mv.type}>{mv.name}{m.hms?.includes(mv.id) && <abbr className="hm-tag" title="CS obligatoire">CS</abbr>}</span>)}</span>
                       </div>
                       {!isStarter && (
