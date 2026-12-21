@@ -1,7 +1,7 @@
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
-import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves, usableLearn, avoided, gameBosses } from "./team";
+import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
 import { formAt, movesAt, progression } from "./progress";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
@@ -152,7 +152,17 @@ export function soloRating(pokemon, gen) {
   const stab = naturalStab(pokemon, gen);
   const best = bestNatural(pokemon, gen);
   const bp = best ? best.score : 0;
-  const n = bp >= 110 ? 2 : bp >= 75 ? 1 : 0;
+  let n = bp >= 110 ? 2 : bp >= 75 ? 1 : 0;
+  // Une CS de son type compte presque comme une attaque naturelle : elle s'utilise autant qu'on veut et on l'a
+  // forcément dans l'aventure (Léviator avec Surf en Gen 1).
+  const hmStab = pokemon.learnset
+    .filter(l => l.method === "M" && /^CS/.test(tmLabel(l.move.id) || "") && l.move.power && pokemon.types.includes(l.move.type) &&
+      moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon) && (l.move.accuracy ?? 100) >= 90)
+    .sort((x, y) => y.move.power - x.move.power)[0];
+  if (hmStab && n < 2 && hmStab.move.power * 1.5 > bp) {
+    const hn = hmStab.move.power * 1.5 >= 110 ? 2 : 1;
+    if (hn > n) { n = hn; reasons.push(["+", `${tmLabel(hmStab.move.id)} ${hmStab.move.name} (puissance ${hmStab.move.power}, de son type) : une CS se garde toute l'aventure`]); }
+  }
   if (stab) reasons.push([stab.move.power >= 60 ? "+" : "-", `Sans CT : ${stab.move.name} (niv. ${stab.level}${stab.from ? ` en tant que ${stab.from}` : ""}, puissance ${stab.move.power})${stab.move.power < 60 ? ", un peu juste" : ""}`]);
   else reasons.push(["-", "Aucune attaque de son type sans CT avant le niveau 50 : risque d'être bloqué"]);
   if (best && (!stab || best.move.id !== stab.move.id) && best.score > (stab ? stab.move.power * 1.5 : 0))
@@ -233,6 +243,9 @@ export function soloRating(pokemon, gen) {
     }
   }
   if (pokemon.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
+  // Reçu par échange avec un PNJ (M. Mime contre Abra) : il gagne 50 % d'expérience en plus, il rattrape vite.
+  const traded = catchFrom.how?.locations?.length && catchFrom.how.locations.every(l => l[1] === "Échange PNJ");
+  if (traded) { cost -= 0.5; reasons.push(["+", `Reçu par échange${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} : il gagne 50 % d'expérience en plus`]); }
   const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr - lateRest - cost;
   let grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
   // La note globale reste entre la plus mauvaise et la meilleure note du parcours (Braségali : B partout → B).
