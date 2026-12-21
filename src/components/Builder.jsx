@@ -11,6 +11,7 @@ import WeaknessView from "./WeaknessView";
 import CoverageView from "./CoverageView";
 import Suggestions from "./Suggestions";
 import BossView from "./BossView";
+import TeamGuide from "./TeamGuide";
 
 const TABS = [
   { key: "dex", label: "Pokédex" },
@@ -20,7 +21,7 @@ const TABS = [
   { key: "bosses", label: "Grands combats" },
 ];
 
-export default function Builder({ game, share, onLeave }) {
+export default function Builder({ game, share, onLeave, onGuided }) {
   const { loading, data, error } = useGameData(game.id);
   const [team, setTeam] = useState(EMPTY_TEAM);
   const [ready, setReady] = useState(false);
@@ -28,6 +29,7 @@ export default function Builder({ game, share, onLeave }) {
   const [preview, setPreview] = useState(null); // fiche d'un Pokémon du Pokédex, sans l'ajouter
   const [tab, setTab] = useState("dex");
   const [copied, setCopied] = useState(false);
+  const [guide, setGuide] = useState(false);
   const prefs = usePrefs();
   const pool = useMemo(() => data ? data.pokemon.filter(challengeFilter(game, prefs.challenge)) : [], [data, game, prefs.challenge]);
 
@@ -36,7 +38,7 @@ export default function Builder({ game, share, onLeave }) {
     if (!data) return;
     setTeam(share ? deserialize(decodeShare(share), data) : loadTeam(game.id, data));
     setReady(true);
-    if (share) history.replaceState(null, "", `#/${game.id}`);
+    if (share) history.replaceState(null, "", `#/${game.id}/expert`);
   }, [data, game.id, share]);
 
   useEffect(() => { if (ready) saveTeam(game.id, team); }, [ready, game.id, team]);
@@ -89,10 +91,11 @@ export default function Builder({ game, share, onLeave }) {
       <header className="game-bar">
         <button className="link-button" onClick={onLeave}>Changer de version</button>
         <div className="game-title">
-          <span className="brand">PokéBuilder</span>
+          <span className="brand">PokéBuilder · mode expert</span>
           <h1>{game.name}</h1>
         </div>
         <div className="game-actions">
+          <button className="ghost-button" onClick={onGuided}>Mode guidé</button>
           <button className="ghost-button" onClick={shareLink} disabled={!filled}>
             {copied ? "Lien copié" : "Copier le lien de l'équipe"}
           </button>
@@ -115,7 +118,10 @@ export default function Builder({ game, share, onLeave }) {
             <div className="team-head">
               <h2>Équipe <span className="count">{filled}/6</span></h2>
               {filled > 0 && (
-                <button className="link-button" onClick={() => setTeam(EMPTY_TEAM)}>Vider l'équipe</button>
+                <span className="team-head-actions">
+                  <button className="ghost-button" onClick={() => setGuide(true)}>Guide de mon équipe</button>
+                  <button className="link-button" onClick={() => setTeam(EMPTY_TEAM)}>Vider l'équipe</button>
+                </span>
               )}
             </div>
             {conflicts.length > 0 && (
@@ -182,6 +188,7 @@ export default function Builder({ game, share, onLeave }) {
               onClose={() => setPreview(null)}
             />
           )}
+          {guide && <TeamGuide team={team} game={game} data={data} onClose={() => setGuide(false)} />}
         </>
       )}
     </div>

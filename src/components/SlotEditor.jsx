@@ -160,7 +160,7 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
             <MoveCoverage moves={moves} gen={game.gen} />
             {ideas.length > 0 && (
               <div className="ideas">
-                <p className="muted small">Idées pour frapper nettement plus fort certains types (force actuelle → avec cette attaque){moves.length >= 4 ? " (retire une attaque pour en ajouter une)" : ""} :</p>
+                <p className="muted small">Pour frapper plus fort (force actuelle → avec cette attaque){moves.length >= 4 ? " (retire une attaque pour en ajouter une)" : ""} :</p>
                 <ul>
                   {ideas.map(({ move, gains }) => (
                     <li key={move.id}>
@@ -296,16 +296,13 @@ function BossInfo({ member, bosses, gen }) {
     else if (isDanger) danger.push(label);
   }
   return (
-    <>
-      <h3>Avec ton build, en fin de partie</h3>
+    <details className="fold">
+      <summary><h3>Avec ton build, en fin de partie</h3></summary>
       <p className="boss-mini"><strong>Efficace contre :</strong>{strong.length ? strong.join(", ") : "personne en particulier"}</p>
       {risky.length > 0 && <p className="boss-mini"><strong>Risqué contre :</strong>{risky.join(", ")}</p>}
       <p className="boss-mini"><strong>En danger contre :</strong>{danger.length ? danger.join(", ") : "personne en particulier"}</p>
-      <p className="muted small">
-        Avec ses 4 attaques actuelles et sa forme finale. « Efficace » : super efficace sur au moins la moitié de l'équipe
-        adverse. « Risqué » : il les touche fort, mais eux aussi.
-      </p>
-    </>
+      <p className="muted small">« Efficace » : super efficace sur au moins la moitié de l'équipe adverse. « Risqué » : eux aussi le touchent fort.</p>
+    </details>
   );
 }
 
@@ -315,8 +312,8 @@ function ProgressInfo({ pokemon, bosses, gen }) {
   const prog = progression(pokemon, bosses, gen);
   if (!prog) return null;
   return (
-    <>
-      <h3>Au fil de l'aventure</h3>
+    <details className="fold" open>
+      <summary><h3>Au fil de l'aventure</h3></summary>
       <div className="phases">
         {prog.phases.map(ph => (
           <div key={ph.label} className="phase">
@@ -339,12 +336,8 @@ function ProgressInfo({ pokemon, bosses, gen }) {
           </li>
         ))}
       </ul>
-      <p className="muted small">
-        Pour chaque champion : la forme qu'il a à ce moment-là, 2 niveaux au-dessus du meilleur Pokémon du champion,
-        avec ses attaques apprises par niveau et les CT/CS du build proposé qu'on peut déjà avoir. On compte, adversaire
-        par adversaire, qui met l'autre KO en premier. La ligne « avec … » donne une autre CT qui changerait le résultat.
-      </p>
-    </>
+      <p className="muted small">Sa forme et ses attaques à ce moment-là, 2 niveaux au-dessus du meilleur Pokémon du champion. « Avec … » : une CT qui changerait le résultat.</p>
+    </details>
   );
 }
 

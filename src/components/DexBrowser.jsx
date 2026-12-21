@@ -96,11 +96,13 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
           <option value="early">Obtenables le plus tôt</option>
           <option value="bst">Meilleures statistiques</option>
         </select>
+      </div>
+      <details className="more-filters">
+        <summary>Filtres</summary>
         <label className="check">
           <input type="checkbox" checked={finalOnly} onChange={e => setFinalOnly(e.target.checked)} />
           Seulement les stades finaux (en solo)
         </label>
-      </div>
       <fieldset className="status-filters">
         <legend>Afficher</legend>
         {STATUS_ORDER.filter(st => st === "ok" || counts[st] > 0).map(st => (
@@ -126,7 +128,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
       <fieldset className="status-filters">
         <legend>Défi</legend>
         {[
-          ["genOnly", `Seulement les nouveautés : Pokémon de la ${game.native === 1 ? "1re" : `${game.native}e`} génération et formes apparues dans ${game.name}`],
+          ["genOnly", `Seulement les nouveautés de ${game.name}`],
         ].filter(([k]) => counts[k] > 0).map(([k, label]) => (
           <label key={k} className="check">
             <input type="checkbox" checked={!!challenge[k]} onChange={() => toggleChallenge(k)} />
@@ -135,6 +137,7 @@ export default function DexBrowser({ game, pokemon, inTeam, teamFull, onAdd, onO
         ))}
         {challenge.genOnly && <span className="muted small">Les suggestions suivent aussi ce défi.</span>}
       </fieldset>
+      </details>
 
       {compare.length > 0 && <Compare list={compare} gen={game.gen} onRemove={toggleCompare} onClear={() => setCompare([])} />}
       <ul className="dex-list">

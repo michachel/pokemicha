@@ -252,7 +252,7 @@ export function soloRating(pokemon, gen) {
     grade = "B";
     reasons.push(["-", `Pas plus que B : on passe presque toute l'aventure avec ${first.name}, ${pokemon.name} n'arrive qu'à la fin`]);
   }
-  return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null };
+  return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null, prog };
 }
 
 // « dès le départ », « après 3 badges », « après la Ligue »…
