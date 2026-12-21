@@ -873,3 +873,4 @@ summary.tl-head:hover { background: #fff; }
 .team-head { flex-wrap: wrap; row-gap: 8px; }
 .team-head h2 { white-space: nowrap; }
 .editor:focus, .editor:focus-visible { outline: none; }
+.casino-warn { color: var(--trade); font-weight: 600; white-space: nowrap; }

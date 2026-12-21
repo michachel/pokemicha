@@ -56,7 +56,24 @@ const UTILITY = [147, 79, 86, 261, 105, 355, 135, 208, 235, 234, 236, 92, 73, 78
 // Règle de Micha : seulement ce qu'on apprend en montant de niveau (avant la fin du jeu) ou par CT/CS ;
 // pas les attaques par reproduction, par tuteur ou apprises tout à la fin.
 export const LATE_LEVEL = 60;
-export const usableLearn = l => l.method === "M" || (l.method === "L" && (l.level || 1) <= LATE_LEVEL);
+export const usableLearn = l => (l.method === "M" && !gameCtx.casino.has(l.move.id)) || (l.method === "L" && (l.level || 1) <= LATE_LEVEL);
+
+// CT qu'on n'obtient qu'au casino (jetons à gagner) : on les évite, ça prend trop de temps (Micha).
+// Psyko en Or/Argent/Cristal est aussi donnée par M. Psy à Safrania : pas comptée ici.
+const GEN1_CASINO = [82, 63, 164]; // Draco-Rage, Ultralaser, Clonage
+const FRLG_CASINO = [58, 231, 85, 247, 53]; // Laser Glace, Queue de Fer, Tonnerre, Ball'Ombre, Lance-Flammes
+const GSC_CASINO = [87, 59, 126, 104, 63]; // Fatal-Foudre, Blizzard, Déflagration, Reflet, Ultralaser
+const HOENN_CASINO = [104, 94, 53, 85, 58]; // Reflet, Psyko, Lance-Flammes, Tonnerre, Laser Glace
+const HGSS_CASINO = [164, 14, 156, 53, 58, 85]; // Clonage, Danse Lames, Repos, Lance-Flammes, Laser Glace, Tonnerre
+const SINNOH_CASINO = [164, 203, 14, 104, 156, 237, 216, 218, 53, 85, 58, 94, 360, 416]; // … Gyroballe, Giga Impact
+const CASINO_TMS = {
+  red: GEN1_CASINO, blue: GEN1_CASINO, yellow: GEN1_CASINO,
+  firered: FRLG_CASINO, leafgreen: FRLG_CASINO,
+  gold: GSC_CASINO, silver: GSC_CASINO, crystal: GSC_CASINO,
+  ruby: HOENN_CASINO, sapphire: HOENN_CASINO, emerald: HOENN_CASINO,
+  heartgold: HGSS_CASINO, soulsilver: HGSS_CASINO,
+  diamond: SINNOH_CASINO, pearl: SINNOH_CASINO, platinum: SINNOH_CASINO,
+};
 
 function uniqueMoves(pokemon) {
   const seen = new Map();
@@ -114,10 +131,14 @@ export const drawbackNote = move => DRAWBACK[move.id]?.[1] ?? null;
 
 // CT / CS du jeu en cours. Jusqu'à la 4e génération, une CT ne sert qu'une fois : on préfère les attaques
 // apprises en montant de niveau, et une CT déjà donnée à un autre membre de l'équipe n'est plus proposée.
-let gameCtx = { tm: {}, singleUse: false };
-export function setGameContext(tm, gen, tmBadges = null, bosses = null) { gameCtx = { tm: tm || {}, singleUse: gen <= 4, tmBadges, bosses }; }
+let gameCtx = { tm: {}, singleUse: false, casino: new Set() };
+export function setGameContext(tm, gen, tmBadges = null, bosses = null, gameId = null) {
+  gameCtx = { tm: tm || {}, singleUse: gen <= 4, tmBadges, bosses, casino: new Set(CASINO_TMS[gameId] || []) };
+}
 export const gameBosses = () => gameCtx.bosses || null;
 export const tmLabel = id => gameCtx.tm[id] ?? null;
+// Cette CT ne s'obtient-elle qu'au casino dans ce jeu ?
+export const casinoOnly = id => gameCtx.casino.has(id);
 // Badges qu'il faut pour avoir cette CT/CS : un nombre, ou undefined si on ne sait pas pour ce jeu.
 export const tmBadges = id => (gameCtx.tmBadges ? gameCtx.tmBadges[id] ?? 9 : undefined);
 export const learnsByLevel = (move, pokemon) => pokemon.learnset.some(l => l.move.id === move.id && l.method === "L" && (l.level || 1) <= LATE_LEVEL);

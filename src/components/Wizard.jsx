@@ -40,7 +40,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const cache = useMemo(() => new Map(), [game.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const favorites = useMemo(topFavorites, []);
 
-  if (data) setGameContext(data.tm, game.gen, data.tmBadges, data.bosses);
+  if (data) setGameContext(data.tm, game.gen, data.tmBadges, data.bosses, game.id);
   const rate = p => { if (!cache.has(p.id)) cache.set(p.id, soloRating(p, game.gen)); return cache.get(p.id); };
   const hms = useMemo(() => (data ? requiredHMs(game, data) : []), [data, game]);
   const favs = useMemo(() => (favFirst ? Object.assign(new Set(favorites), { first: true }) : favorites), [favFirst, favorites]);

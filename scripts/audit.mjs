@@ -12,7 +12,7 @@ const games = read("games.json"), movesRaw = read("moves.json"), abilities = rea
 const out = [];
 for (const g of games) {
   const data = prepareGame(read(`game-${g.id}.json`), movesRaw, abilities);
-  setGameContext(data.tm, g.gen, data.tmBadges, data.bosses);
+  setGameContext(data.tm, g.gen, data.tmBadges, data.bosses, g.id);
   for (const p of data.pokemon) {
     if (p.status !== "ok" || p.mega) continue;
     const r = soloRating(p, g.gen);

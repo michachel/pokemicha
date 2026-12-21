@@ -1,7 +1,7 @@
 // Progression : comment le Pokémon s'en sort au fil de l'aventure, champion par champion,
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
 import { moveCategory, effectiveness } from "./types";
-import { avoided, tmBadges, drawbackFactor, defaultMoves } from "./team";
+import { avoided, tmBadges, drawbackFactor, defaultMoves, casinoOnly } from "./team";
 import { waitBeforeEvolving } from "./rating";
 
 // La famille, du premier stade au Pokémon lui-même (seulement les formes obtenables en solo).
@@ -125,7 +125,7 @@ export function bossCheck(pokemon, boss, gen, badges = null, kit = []) {
     const seen = new Set(moves.map(m => m.id));
     for (const l of form.learnset) {
       const m = l.move;
-      if (l.method !== "M" || seen.has(m.id) || !m.power || moveCategory(m, gen) === "status" || avoided(m, form) || drawbackFactor(m) < 0.8) continue;
+      if (l.method !== "M" || casinoOnly(m.id) || seen.has(m.id) || !m.power || moveCategory(m, gen) === "status" || avoided(m, form) || drawbackFactor(m) < 0.8) continue;
       seen.add(m.id);
       // Séisme en Rouge Feu : cadeau de Giovanni, donc pas contre Major Bob.
       const need = tmBadges(m.id);

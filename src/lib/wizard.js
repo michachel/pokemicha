@@ -2,7 +2,7 @@
 // S'appuie sur la note solo (rating.js), le parcours contre les champions (progress.js) et les attaques proposées (team.js).
 import { soloRating, whenText, badgeText } from "./rating";
 import { progression, VERDICT_FR, formAt, movesAt } from "./progress";
-import { defaultMoves, takenTMs, setValue, moveValue, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM } from "./team";
+import { defaultMoves, takenTMs, setValue, moveValue, casinoOnly, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM } from "./team";
 import { weaknessReport, coverageReport } from "./analysis";
 import { defensiveMultiplier, TYPE_FR } from "./types";
 
@@ -162,6 +162,7 @@ const MUST_GIVE = [58, 85]; // Laser Glace, Tonnerre
 function giveMustHaves(team, gen) {
   const next = team.map(m => m && { ...m, moves: [...m.moves] });
   for (const id of MUST_GIVE) {
+    if (casinoOnly(id)) continue; // seulement au casino (Rouge Feu…) : on ne l'impose pas
     if (next.some(m => m?.moves.some(mv => mv.id === id))) continue;
     let best = null;
     for (const m of next) {

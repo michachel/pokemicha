@@ -43,7 +43,7 @@ export default function Builder({ game, share, onLeave, onGuided }) {
 
   useEffect(() => { if (ready) saveTeam(game.id, team); }, [ready, game.id, team]);
 
-  if (data) setGameContext(data.tm, game.gen, data.tmBadges, data.bosses);
+  if (data) setGameContext(data.tm, game.gen, data.tmBadges, data.bosses, game.id);
   const filled = team.filter(Boolean).length;
   // CT à usage unique données à plusieurs Pokémon (jusqu'à la 4e génération).
   const tmClashes = (() => {

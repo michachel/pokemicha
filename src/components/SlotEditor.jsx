@@ -6,7 +6,7 @@ import { usePrefs } from "../lib/prefs";
 import { soloRating } from "../lib/rating";
 import { progression, VERDICT_FR } from "../lib/progress";
 import { matchup } from "../lib/analysis";
-import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage, tmLabel } from "../lib/team";
+import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage, tmLabel, casinoOnly } from "../lib/team";
 
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
 const CATEGORY = { physical: "Physique", special: "Spéciale", status: "Statut" };
@@ -228,7 +228,10 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
                       </td>
                       <td>{move.accuracy ?? "–"}</td>
                       <td>{force ? Math.round(force) : "–"}{move.range && force ? "*" : ""}</td>
-                      <td className="muted">{methods.join(", ")}</td>
+                      <td className="muted">
+                        {methods.join(", ")}
+                        {casinoOnly(move.id) && <span className="casino-warn" title="Cette CT ne s'obtient qu'au casino : beaucoup de jetons à gagner. Le site ne la propose pas."> ⚠ casino seulement</span>}
+                      </td>
                     </tr>
                     </Fragment>
                   );
