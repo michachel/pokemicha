@@ -156,9 +156,34 @@ export function allocateTMs(team, gen) {
   });
 }
 
-// Builds définitifs : CT à usage unique partagées au mieux, puis CS réparties si on l'a demandé.
+// Attaques trop fortes pour qu'aucun membre ne les ait : si personne ne les a, elles vont à celui
+// qui y gagne le plus (en remplaçant son attaque la moins utile).
+const MUST_GIVE = [58, 85]; // Laser Glace, Tonnerre
+function giveMustHaves(team, gen) {
+  const next = team.map(m => m && { ...m, moves: [...m.moves] });
+  for (const id of MUST_GIVE) {
+    if (next.some(m => m?.moves.some(mv => mv.id === id))) continue;
+    let best = null;
+    for (const m of next) {
+      if (!m) continue;
+      const l = m.pokemon.learnset.find(x => x.move.id === id && (x.method === "M" || (x.method === "L" && (x.level || 1) <= 60)));
+      if (!l) continue;
+      const before = setValue(m.moves, m.pokemon, gen);
+      const tries = m.moves.length < 4 ? [[...m.moves, l.move]] : m.moves.map((_, k) => m.moves.map((y, j) => (j === k ? l.move : y)));
+      for (const t of tries) {
+        const gain = setValue(t, m.pokemon, gen) - before;
+        if (!best || gain > best.gain) best = { m, t, gain };
+      }
+    }
+    if (best && best.gain > 0) best.m.moves = best.t;
+  }
+  return next;
+}
+
+// Builds définitifs : CT à usage unique partagées au mieux, Laser Glace et Tonnerre donnés à quelqu'un,
+// puis CS réparties si on l'a demandé.
 export function finalizeTeam(team, gen, hms = []) {
-  const next = allocateTMs(team, gen);
+  const next = giveMustHaves(allocateTMs(team, gen), gen);
   return hms.length ? assignHMs(next, hms, gen).team : next;
 }
 
@@ -272,8 +297,8 @@ export function catchSteps(pokemon) {
   return steps;
 }
 
-// ── CS obligatoires pour finir l'aventure (Bulbapedia, page « HM ») ──
-export const HM = { cut: 15, surf: 57, strength: 70, waterfall: 127, rockSmash: 249, whirlpool: 250, dive: 291, rockClimb: 431 };
+// ── CS à prévoir : celles qu'il faut pour finir l'aventure (Bulbapedia, page « HM »), plus Vol, indispensable en pratique ──
+export const HM = { cut: 15, fly: 19, surf: 57, strength: 70, waterfall: 127, rockSmash: 249, whirlpool: 250, dive: 291, rockClimb: 431 };
 const KANTO = [HM.cut, HM.surf, HM.strength];
 const JOHTO2 = [HM.cut, HM.surf, HM.strength, HM.whirlpool, HM.waterfall];
 const HOENN = [HM.surf, HM.strength, HM.rockSmash, HM.waterfall, HM.dive];
@@ -288,7 +313,12 @@ const REQUIRED_HMS = {
   black: [HM.cut], white: [HM.cut], "black-2": [HM.surf, HM.strength], "white-2": [HM.surf, HM.strength],
   x: [HM.surf, HM.strength], y: [HM.surf, HM.strength],
 };
-export const requiredHMs = (game, data) => (REQUIRED_HMS[game.id] || []).map(id => data.moves[id]).filter(Boolean);
+// Vol est une CS jusqu'à la 6e génération : on la compte partout où elle en est une (Micha : « il faut vraiment Vol »).
+export const requiredHMs = (game, data) => {
+  const ids = REQUIRED_HMS[game.id] || [];
+  const all = ids.length && game.gen <= 6 ? [ids[0], HM.fly, ...ids.slice(1)] : ids;
+  return all.map(id => data.moves[id]).filter(Boolean);
+};
 const learnsTM = (p, id) => familyOf(p).some(s => s.learnset.some(l => l.method === "M" && l.move.id === id)) || p.learnset.some(l => l.method === "M" && l.move.id === id);
 
 // Répartit les CS dans l'équipe : chaque CS va au membre qui y perd le moins (une CS déjà dans son build ne coûte rien),
@@ -330,8 +360,10 @@ export function assignHMs(team, hms, gen) {
 // Le meilleur « esclave à CS » : hors de l'équipe, il apprend le plus de CS obligatoires et s'attrape tôt.
 export function hmSlave(data, game, team, hms) {
   const chains = new Set(team.filter(Boolean).map(m => m.pokemon.chain));
+  // Ni un autre starter (un seul en solo), ni un cadeau d'après la Ligue.
+  const off = new Set([...(game.starters || []).flat(), ...(POSTGAME[game.id] || [])]);
   const list = data.pokemon
-    .filter(p => p.status === "ok" && !p.mega && !p.legendary && !p.mythical && !chains.has(p.chain))
+    .filter(p => p.status === "ok" && !p.mega && !p.legendary && !p.mythical && !chains.has(p.chain) && !off.has(p.chain))
     .map(p => ({ p, can: hms.filter(h => p.learnset.some(l => l.method === "M" && l.move.id === h.id)) }))
     .filter(x => x.can.length)
     .sort((a, b) => b.can.length - a.can.length || (a.p.badges ?? 9) - (b.p.badges ?? 9) || (a.p.avail ?? 99) - (b.p.avail ?? 99));

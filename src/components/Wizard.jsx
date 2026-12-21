@@ -184,7 +184,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
           {q && !wantList.length && <p className="muted small">Aucun Pokémon de ce nom ne s'obtient en solo dans {game.name} (sous sa forme finale).</p>}
           {hms.length > 0 && (
             <>
-              <h3>Les CS obligatoires ({hms.map(h => h.name).join(", ")})</h3>
+              <h3>Les CS à prévoir ({hms.map(h => h.name).join(", ")})</h3>
               <div className="choice-list">
                 {[
                   ["slave", "Un Pokémon à part pour les CS", "Un « esclave à CS » les apprend toutes : ton équipe garde ses meilleures attaques."],
@@ -260,7 +260,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
 
               {hms.length > 0 && (
                 <>
-                  <h3>Les CS obligatoires</h3>
+                  <h3>Les CS à prévoir</h3>
                   <HmSummary data={data} game={game} team={team} />
                 </>
               )}

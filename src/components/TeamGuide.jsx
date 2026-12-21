@@ -63,7 +63,7 @@ export default function TeamGuide({ team, game, data, onClose }) {
           {members.length > 0 && data && (
             <>
               <section className="guide-section">
-                <h3>Les CS obligatoires</h3>
+                <h3>Les CS à prévoir</h3>
                 <HmSummary data={data} game={game} team={members} />
               </section>
               {data.bosses?.length > 0 && (
