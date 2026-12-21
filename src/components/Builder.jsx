@@ -12,6 +12,8 @@ import CoverageView from "./CoverageView";
 import Suggestions from "./Suggestions";
 import BossView from "./BossView";
 import TeamGuide from "./TeamGuide";
+import RulesPanel from "./RulesPanel";
+import { changedRules } from "../lib/rules";
 
 const TABS = [
   { key: "dex", label: "Pokédex" },
@@ -30,6 +32,7 @@ export default function Builder({ game, share, onLeave, onGuided }) {
   const [tab, setTab] = useState("dex");
   const [copied, setCopied] = useState(false);
   const [guide, setGuide] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const prefs = usePrefs();
   const pool = useMemo(() => data ? data.pokemon.filter(challengeFilter(game, prefs.challenge)) : [], [data, game, prefs.challenge]);
 
@@ -96,11 +99,20 @@ export default function Builder({ game, share, onLeave, onGuided }) {
         </div>
         <div className="game-actions">
           <button className="ghost-button" onClick={onGuided}>Mode guidé</button>
+          <button className="ghost-button" onClick={() => setRulesOpen(true)}>Mes règles{changedRules.length ? ` (${changedRules.length})` : ""}</button>
           <button className="ghost-button" onClick={shareLink} disabled={!filled}>
             {copied ? "Lien copié" : "Copier le lien de l'équipe"}
           </button>
         </div>
       </header>
+
+      {changedRules.length > 0 && (
+        <p className="notice">
+          Tes règles perso sont actives ({changedRules.length} réglage{changedRules.length > 1 ? "s" : ""} changé{changedRules.length > 1 ? "s" : ""}) : les notes et les builds en tiennent compte.{" "}
+          <button className="link-button" onClick={() => setRulesOpen(true)}>Modifier</button>
+        </p>
+      )}
+      {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
 
       {game.approx && (
         <p className="notice">

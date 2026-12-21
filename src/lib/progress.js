@@ -1,6 +1,6 @@
 // Progression : comment le Pokémon s'en sort au fil de l'aventure, champion par champion,
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
-import RULES from "../rules.json";
+import { RULES } from "./rules";
 import { moveCategory, effectiveness } from "./types";
 import { avoided, tmBadges, drawbackFactor, defaultMoves, casinoOnly, critFactor } from "./team";
 import { waitBeforeEvolving } from "./rating";

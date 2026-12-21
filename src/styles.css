@@ -874,3 +874,11 @@ summary.tl-head:hover { background: #fff; }
 .team-head h2 { white-space: nowrap; }
 .editor:focus, .editor:focus-visible { outline: none; }
 .casino-warn { color: var(--trade); font-weight: 600; white-space: nowrap; }
+.rules-dialog { width: min(720px, calc(100vw - 24px)); }
+.rules-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.rules-list li { padding: 8px 10px; border-left: 4px solid transparent; border-radius: 4px; }
+.rules-list li.changed { border-left-color: var(--v); background: #f4f6fa; }
+.rules-list .check.big { margin: 0; align-items: flex-start; }
+.rules-list label > span { display: flex; flex-direction: column; }
+.rules-number { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.rules-number input { width: 80px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 6px; font-weight: 700; }

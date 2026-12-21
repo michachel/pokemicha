@@ -1,4 +1,4 @@
-import RULES from "../rules.json";
+import { RULES } from "./rules";
 // Équipe : sauvegarde locale, lien de partage et choix automatique des attaques.
 import { accuracyFactor } from "./prefs";
 import { moveCategory, effectiveness, typesOfGen, strikeForce } from "./types";
@@ -144,7 +144,7 @@ export function takenTMs(team, exceptSlot = -1) {
 // Pince-Masse et Tranche ; un critique fait à peu près double dégâts. Dégâts moyens = × (1 + taux).
 const HIGH_CRIT_GEN1 = new Set(RULES.highCritGen1);
 export function critFactor(move, baseSpeed, gen) {
-  if (gen !== 1 || !move.power) return 1;
+  if (gen !== 1 || !move.power || !RULES.gen1Crit) return 1;
   const rate = Math.min(255, Math.floor(baseSpeed / 2) * (HIGH_CRIT_GEN1.has(move.id) ? 8 : 1)) / 256;
   return 1 + rate;
 }

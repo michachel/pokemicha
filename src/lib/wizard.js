@@ -1,4 +1,4 @@
-import RULES from "../rules.json";
+import { RULES } from "./rules";
 // Mode guidé : compose une équipe de 6 à partir de quelques réponses (starter, style, envies).
 // S'appuie sur la note solo (rating.js), le parcours contre les champions (progress.js) et les attaques proposées (team.js).
 import { soloRating, whenText, badgeText } from "./rating";

@@ -1,4 +1,4 @@
-import RULES from "../rules.json";
+import { RULES } from "./rules";
 // Chargement des données générées par scripts/build-data.mjs (dossier public/data).
 import { useEffect, useState } from "react";
 

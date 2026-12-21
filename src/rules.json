@@ -95,6 +95,11 @@
       "sujet": "Site",
       "regle": "Doit marcher sur téléphone (vérifier à 390 px) et s'installer (PWA). Domaine pokeapp.michachel.fr (public/CNAME à garder).",
       "ou": "public/"
+    },
+    {
+      "sujet": "Mes règles",
+      "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
+      "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
     }
   ],
   "casinoTms": {
@@ -530,5 +535,6 @@
     92,
     73,
     78
-  ]
+  ],
+  "gen1Crit": true
 }
