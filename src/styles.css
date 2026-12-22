@@ -883,3 +883,4 @@ summary.tl-head:hover { background: #fff; }
 .rules-number { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .rules-number input { width: 80px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 6px; font-weight: 700; }
 .rules-group h3 { margin: 18px 0 2px; font-size: 1rem; }
+.row-harmless { opacity: .45; }

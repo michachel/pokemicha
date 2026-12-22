@@ -34,7 +34,7 @@ export default function WeaknessView({ team, gen }) {
           </thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.type} className={r.net >= 2 ? "row-alert" : ""}>
+              <tr key={r.type} className={r.net >= 2 ? "row-alert" : r.harmless ? "row-harmless" : ""} title={r.harmless ? "Pas de vraie attaque de ce type dans cette génération : ne compte pas" : undefined}>
                 <th scope="row"><TypeBadge type={r.type} /></th>
                 {r.mults.map((m, i) => <td key={i}><Mult value={m} /></td>)}
                 <td className={r.weak ? "num bad" : "num"}>{r.weak}</td>
@@ -44,6 +44,7 @@ export default function WeaknessView({ team, gen }) {
           </tbody>
         </table>
       </div>
+      {rows.some(r => r.harmless) && <p className="muted small">Grisés : types sans vraie attaque dans cette génération (Insecte, Spectre, Dragon en 1G), leurs faiblesses ne comptent pas.</p>}
       <p className="muted small">Le talent choisi pour chaque Pokémon est pris en compte (Lévitation, Absorb'Eau, Isograisse…).</p>
     </div>
   );

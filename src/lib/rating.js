@@ -147,6 +147,7 @@ const GIFT_TMS = RULES.giftTms;
   // Faiblesses (une double faiblesse ×4 compte pour deux).
   let weak = 0, quad = [];
   for (const t of typesOfGen(gen)) {
+    if ((RULES.harmlessTypes[gen] || []).includes(t)) continue; // Insecte en Gen 1 : pas de vraie attaque
     const e = effectiveness(t, pokemon.types, gen);
     if (e >= 4) { weak += 2; quad.push(TYPE_FR[t]); } else if (e >= 2) weak += 1;
   }

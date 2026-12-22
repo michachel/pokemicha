@@ -9,10 +9,12 @@ export function weaknessReport(team, gen) {
   const members = team.filter(Boolean);
   return typesOfGen(gen).map(type => {
     const mults = members.map(m => defensiveMultiplier(type, m.pokemon.types, gen, m.ability));
-    const weak = mults.filter(x => x > 1).length;
-    const resist = mults.filter(x => x < 1).length;
-    const immune = mults.filter(x => x === 0).length;
-    return { type, mults, weak, resist, immune, net: weak - resist };
+    // Type sans vraie attaque dans cette génération (Insecte en Gen 1) : ses faiblesses ne comptent pas.
+    const harmless = (RULES.harmlessTypes[gen] || []).includes(type);
+    const weak = harmless ? 0 : mults.filter(x => x > 1).length;
+    const resist = harmless ? 0 : mults.filter(x => x < 1).length;
+    const immune = harmless ? 0 : mults.filter(x => x === 0).length;
+    return { type, mults, weak, resist, immune, net: weak - resist, harmless };
   });
 }
 

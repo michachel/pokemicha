@@ -162,6 +162,11 @@
       "ou": "statusMoves, utilityMoves"
     },
     {
+      "sujet": "Faiblesses sans danger",
+      "regle": "En Gen 1, les types Insecte, Spectre et Dragon n'ont pas de vraie attaque (Double-Dard 2 × 25, Léchouille 20, Draco-Rage à dégâts fixes) : une faiblesse à ces types ne compte pas (note, faiblesses de l'équipe, suggestions).",
+      "ou": "harmlessTypes"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
@@ -702,5 +707,13 @@
       "D": -1
     }
   },
-  "statusMoves": false
+  "statusMoves": false,
+  "harmlessTypes": {
+    "_doc": "Types sans vraie attaque dans cette génération : une faiblesse à ces types ne compte pas",
+    "1": [
+      "bug",
+      "ghost",
+      "dragon"
+    ]
+  }
 }
