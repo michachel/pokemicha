@@ -122,6 +122,11 @@
       "ou": "wrongCategory"
     },
     {
+      "sujet": "Mon top",
+      "regle": "Chaque Pokémon est rangé dans la génération où il est apparu. Les formes (régionales, Méga, Primo, Gigamax) aussi : Méga-Dracaufeu en 6G (X/Y), Méga-Goupelin en 9G (Légendes Z-A), Gigamax en 8G.",
+      "ou": "scripts/build-data.mjs (top.json)"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"

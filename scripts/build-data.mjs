@@ -553,7 +553,7 @@ fs.writeFileSync(path.join(OUT, "games.json"), JSON.stringify(gamesIndex, null, 
 // « Mon top » : chaque Pokémon rangé dans la génération où il est apparu, avec ses types actuels.
 // [id, nom, types, 1 légendaire / 2 fabuleux / 3 Chimère / 4 Paradoxe / 5 légendaire mineur, génération, sorte : "" | "mega" | "primal" | "gmax" | "form"]
 // Formes alternatives (Motisma Lavage, Terapagos Téracristal, Superdofin Super…) : génération de leur apparition.
-// Méga-Évolutions et Gigamax : génération de l'espèce (Méga-Dracaufeu avec la 1re génération).
+// Méga-Évolutions, Primo et Gigamax aussi : génération de leur apparition (Méga-Dracaufeu en 6G, Gigamax en 8G).
 const TOP_REGIONS = { alola: [7, "Alola"], galar: [8, "Galar"], hisui: [8, "Hisui"], paldea: [9, "Paldea"] };
 const ULTRA_BEASTS = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806]);
 // Légendaires « mineurs » : trios et groupes (oiseaux, chiens, Regi, lacs, épées, Tokos, Trésors du Fléau, Loyaux…),
@@ -579,7 +579,9 @@ for (const p of pokemon.values()) {
   const reg = Object.keys(TOP_REGIONS).find(k => p.identifier.endsWith(`-${k}`) || p.identifier.includes(`-${k}-`));
   const kind = p.isDefault ? "" : /-gmax|eternamax/.test(p.identifier) ? "gmax" : /-primal$/.test(p.identifier) ? "primal" : megaForms.has(p.id) || /-mega/.test(p.identifier) ? "mega" : "form";
   if (kind === "form" && (SKIP_FORM.test(p.identifier) || p.species === 25)) continue;
-  const gen = kind === "form" ? (reg ? TOP_REGIONS[reg][0] : vgById.get(formIntro.get(p.id))?.gen ?? sp.gen) : sp.gen;
+  // Méga, Primo et Gigamax : génération de leur apparition (Méga-Dracaufeu en 6G avec X/Y, Méga-Goupelin en 9G avec Z-A).
+  const intro = vgById.get(kind === "mega" || kind === "primal" ? megaForms.get(p.id)?.intro ?? formIntro.get(p.id) : formIntro.get(p.id))?.gen;
+  const gen = kind === "" ? sp.gen : kind === "form" && reg ? TOP_REGIONS[reg][0] : intro ?? sp.gen;
   const name = formFr.get(p.id) || (speciesName(p.species) + (reg ? ` (${TOP_REGIONS[reg][1]})` : ""));
   if (top.some(t => t[1] === name) || / Normal$/.test(name)) continue;
   const types = (typesNow.get(p.id) || []).slice().sort((a, b) => a.slot - b.slot).map(r => TYPE_IDS[Number(r.type_id)]);
