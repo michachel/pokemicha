@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { damageReport, bestMovesAgainst, boostFor } from "../lib/analysis";
-import { uselessMoves, drawbackNote } from "../lib/team";
+import { uselessMoves, drawbackNote, tmLabel } from "../lib/team";
 import { sprite } from "../lib/data";
 import { LEVEL, TYPE_FR } from "../lib/types";
 import { TypeBadge } from "./ui";
@@ -74,13 +74,17 @@ export default function CoverageView({ team, gen, onChange }) {
               <th scope="col">Type adverse</th>
               <th scope="col">Bilan</th>
               {members.map(m => {
-                const useless = uselessMoves(m.moves, m.pokemon, gen);
+                // Une CS sert hors combat (Coupe, Surf…) : jamais « ne sert pas », sauf si un autre membre l'a déjà.
+                const isHM = mv => /^CS/.test(tmLabel(mv.id) || "");
+                const useless = uselessMoves(m.moves, m.pokemon, gen)
+                  .map(u => ({ ...u, other: isHM(u) ? members.find(o => o.slot !== m.slot && o.moves.some(x => x.id === u.id)) : null }))
+                  .filter(u => !isHM(u) || u.other);
                 return (
                   <th key={m.slot} scope="col" title={m.pokemon.name}>
                     <img src={sprite(m.pokemon.id)} alt={m.pokemon.name} width="40" height="40" />
                     {useless.map(u => (
                       <span key={u.id} className="useless" title="Cette attaque n'est la meilleure option contre aucun type : tu peux la remplacer sans rien perdre.">
-                        {u.name} ne sert pas
+                        {u.other ? `${u.name} : déjà sur ${u.other.pokemon.name}` : `${u.name} ne sert pas`}
                       </span>
                     ))}
                   </th>

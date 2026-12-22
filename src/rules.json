@@ -172,6 +172,11 @@
       "ou": "coverageVerdict, coverageVerdict.stabTolerance"
     },
     {
+      "sujet": "CS dans la couverture",
+      "regle": "Une CS n'est jamais marquée « ne sert pas » : elle sert hors combat. Sauf si un autre Pokémon de l'équipe l'a déjà (« déjà sur … »).",
+      "ou": "src/components/CoverageView.jsx"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
