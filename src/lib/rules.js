@@ -29,6 +29,8 @@ export const SETTINGS = [
     hint: "Une attaque ne compte dans son choix d'attaques que si sa stat (Attaque ou Attaque Spéciale) atteint ce niveau.", apply: (r, v) => { r.movePool.statMin = v; } },
   { group: "Note", key: "movePoolGreat", kind: "number", def: BASE.movePool.great, min: 1, max: 10, step: 1, label: "Types d'attaques pour un très bon choix",
     hint: "Nombre de types d'attaques puissantes, bien utilisées et pratiques, pour un très bon choix d'attaques.", apply: (r, v) => { r.movePool.great = v; r.movePool.good = Math.min(r.movePool.good, v - 1); } },
+  { group: "Combats contre les champions", key: "maxHitsToWin", kind: "number", def: BASE.maxHitsToWin, min: 1, max: 10, step: 1,
+    label: "Coups maximum pour gagner un combat", hint: "Au-delà, le combat est trop long pour compter comme gagné.", apply: (r, v) => { r.maxHitsToWin = v; } },
   { group: "Combats contre les champions", key: "gen1Crit", kind: "bool", def: true, label: "Coups critiques selon la Vitesse (Gen 1)", hint: "Dans les combats contre les champions.",
     apply: (r, v) => { r.gen1Crit = v; } },
   { group: "Combats contre les champions", key: "bossLevelEdge", kind: "number", def: BASE.bossLevelEdge, min: 0, max: 10, step: 1, label: "Niveaux d'avance sur les champions",

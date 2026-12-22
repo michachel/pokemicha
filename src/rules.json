@@ -137,6 +137,11 @@
       "ou": "shopTms"
     },
     {
+      "sujet": "Combat gagné",
+      "regle": "Contre un Pokémon de champion, on ne compte une victoire que s'il le met K.O. en 4 coups au plus. Un combat interminable (Raichu avec Plaquage contre l'Onix d'Aldo, 7 coups) n'est pas gagné, même s'il tape en premier.",
+      "ou": "maxHitsToWin"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
@@ -649,5 +654,6 @@
       36,
       66
     ]
-  }
+  },
+  "maxHitsToWin": 4
 }

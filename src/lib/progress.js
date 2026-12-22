@@ -93,7 +93,8 @@ function evaluate(form, moves, boss, gen, bossLevel) {
     const myKO = mine ? Math.min(10, Math.ceil(hpAt(foe.stats[0], fl) / Math.max(1, mine.dmg))) : 10;
     const theirKO = theirs ? Math.min(10, Math.ceil(myHp / Math.max(1, theirs.dmg))) : 10;
     const faster = mySpe >= statAt(foe.stats[5], fl);
-    if (myKO < theirKO || (myKO === theirKO && faster)) wins++;
+    // Un combat interminable n'est pas gagné (Raichu contre Onix : Plaquage en 7 coups, l'Électrik ne le touche pas).
+    if (myKO <= RULES.maxHitsToWin && (myKO < theirKO || (myKO === theirKO && faster))) wins++;
     if (theirKO <= 2) threatened++;
     offense += myKO <= 1 ? 3 : myKO === 2 ? 2 : myKO === 3 ? 1.2 : myKO <= 5 ? 0.6 : 0;
     if (mine) counts.set(mine.move, (counts.get(mine.move) || 0) + 1);
