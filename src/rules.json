@@ -143,8 +143,8 @@
     },
     {
       "sujet": "Notes plus strictes",
-      "regle": "A à partir de 8,5 points (B 6,5, C 4,5), et pas de A s'il est « Difficile » contre un des champions qu'il affronte (Dracaufeu contre Pierre). Les combats contre les champions peuvent la faire monter d'une lettre au plus, et jamais jusqu'à A (Feunard et Spectrum en Bleu : C de base, donc B au mieux). Une double faiblesse ×4 (Dracaufeu contre Roche) retire encore 0,5 point. Un Pokémon qu'on n'a qu'après la Ligue (Mewtwo) ne dépasse pas D : il ne sert pas pendant l'aventure. À partir de 2 badges, il faut le faire remonter s'il arrive 8 niveaux sous l'équipe (Tauros au Parc Safari). Un Pokémon qu'on n'a qu'après 4 badges ou plus (Tauros, Ronflex) ne peut pas être A : on fait la moitié de l'aventure sans lui.",
-      "ou": "grades, relevelGap, relevelMinBadges, quadWeakness"
+      "regle": "A à partir de 8,5 points (B 6,5, C 4,5), et pas de A s'il est « Difficile » contre un champion à partir de la 4e arène (au début du jeu, ça compte moins : Nidoking contre Pierre ne l'empêche pas d'être A). Les combats contre les champions peuvent la faire monter d'une lettre au plus, et jamais jusqu'à A (Feunard et Spectrum en Bleu : C de base, donc B au mieux). Une double faiblesse ×4 (Dracaufeu contre Roche) retire encore 0,5 point. Un Pokémon qu'on n'a qu'après la Ligue (Mewtwo) ne dépasse pas D : il ne sert pas pendant l'aventure. À partir de 2 badges, il faut le faire remonter s'il arrive 8 niveaux sous l'équipe (Tauros au Parc Safari). Un Pokémon qu'on n'a qu'après 4 badges ou plus (Tauros, Ronflex) ne peut pas être A : on fait la moitié de l'aventure sans lui.",
+      "ou": "grades, relevelGap, relevelMinBadges, quadWeakness, grades.hardIgnoreFirstGyms"
     },
     {
       "sujet": "PP",
@@ -675,7 +675,8 @@
     "postgameMax": "D",
     "noHardForA": true,
     "raiseCap": "B",
-    "lateBadgesNoA": 4
+    "lateBadgesNoA": 4,
+    "hardIgnoreFirstGyms": 3
   },
   "relevelGap": 8,
   "relevelMinBadges": 2,

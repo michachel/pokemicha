@@ -305,7 +305,12 @@ const GIFT_TMS = RULES.giftTms;
     reasons.push(["-", `Pas plus que ${WC.cap} : ses attaques de son type utilisent ${offName === "Attaque" ? "son Attaque" : `son ${offName}`} (${off}), pas ${offCat === "physical" ? (gen === 1 ? "son Spécial" : "son Attaque Spéciale") : "son Attaque"} (${otherStat})`]);
   }
   // Pas de A s'il est en difficulté contre un des champions (Dracaufeu contre Pierre en Bleu).
-  const hardFight = prog?.checks?.find(c => c.verdict === "hard" && (!c.tmHelp || c.tmHelp.verdict === "hard"));
+  // Au début du jeu, ça compte moins (Micha) : on ne regarde pas les 3 premières arènes (Nidoking contre Pierre).
+  let gymNo = 0;
+  const hardFight = prog?.checks?.find(c => {
+    const early = c.boss.role === "Champion d'arène" && ++gymNo <= G.hardIgnoreFirstGyms;
+    return !early && c.verdict === "hard" && (!c.tmHelp || c.tmHelp.verdict === "hard");
+  });
   if (G.noHardForA && grade === "A" && hardFight) {
     grade = "B";
     reasons.push(["-", `Pas de A : en difficulté contre ${hardFight.boss.name}`]);
