@@ -31,6 +31,8 @@ export const SETTINGS = [
     hint: "Nombre de types d'attaques puissantes, bien utilisées et pratiques, pour un très bon choix d'attaques.", apply: (r, v) => { r.movePool.great = v; r.movePool.good = Math.min(r.movePool.good, v - 1); } },
   { group: "Combats contre les champions", key: "maxHitsToWin", kind: "number", def: BASE.maxHitsToWin, min: 1, max: 10, step: 1,
     label: "Coups maximum pour gagner un combat", hint: "Au-delà, le combat est trop long pour compter comme gagné.", apply: (r, v) => { r.maxHitsToWin = v; } },
+  { group: "Combats contre les champions", key: "easyHits", kind: "number", def: BASE.easyHits, min: 1, max: 10, step: 1,
+    label: "Coups maximum pour un combat « Facile »", hint: "Il doit mettre K.O. la plupart des Pokémon du champion en ce nombre de coups.", apply: (r, v) => { r.easyHits = v; } },
   { group: "Combats contre les champions", key: "gen1Crit", kind: "bool", def: true, label: "Coups critiques selon la Vitesse (Gen 1)", hint: "Dans les combats contre les champions.",
     apply: (r, v) => { r.gen1Crit = v; } },
   { group: "Combats contre les champions", key: "bossLevelEdge", kind: "number", def: BASE.bossLevelEdge, min: 0, max: 10, step: 1, label: "Niveaux d'avance sur les champions",

@@ -138,8 +138,8 @@
     },
     {
       "sujet": "Combat gagné",
-      "regle": "Contre un Pokémon de champion, on ne compte une victoire que s'il le met K.O. en 4 coups au plus. Un combat interminable (Raichu avec Plaquage contre l'Onix d'Aldo, 7 coups) n'est pas gagné, même s'il tape en premier.",
-      "ou": "maxHitsToWin"
+      "regle": "Contre un Pokémon de champion, on ne compte une victoire que s'il le met K.O. en 4 coups au plus. Un combat interminable (Raichu avec Plaquage contre l'Onix d'Aldo, 7 coups) n'est pas gagné, même s'il tape en premier. Et un combat n'est « Facile » que s'il met K.O. en 2 coups au plus la plupart des Pokémon du champion (4 sur 5).",
+      "ou": "maxHitsToWin, easyHits"
     },
     {
       "sujet": "Mes règles",
@@ -655,5 +655,6 @@
       66
     ]
   },
-  "maxHitsToWin": 4
+  "maxHitsToWin": 4,
+  "easyHits": 2
 }

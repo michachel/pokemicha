@@ -83,7 +83,7 @@ function evaluate(form, moves, boss, gen, bossLevel) {
   const level = bossLevel + LEVEL_EDGE;
   const me = { types: form.types, stats: form.stats };
   const myHp = hpAt(form.stats[0], level), mySpe = statAt(form.stats[5], level);
-  let wins = 0, offense = 0, threatened = 0;
+  let wins = 0, easyWins = 0, offense = 0, threatened = 0;
   const counts = new Map();
   for (const foe of boss.team) {
     const fl = foe.level || level;
@@ -94,7 +94,10 @@ function evaluate(form, moves, boss, gen, bossLevel) {
     const theirKO = theirs ? Math.min(10, Math.ceil(myHp / Math.max(1, theirs.dmg))) : 10;
     const faster = mySpe >= statAt(foe.stats[5], fl);
     // Un combat interminable n'est pas gagné (Raichu contre Onix : Plaquage en 7 coups, l'Électrik ne le touche pas).
-    if (myKO <= RULES.maxHitsToWin && (myKO < theirKO || (myKO === theirKO && faster))) wins++;
+    const won = myKO <= RULES.maxHitsToWin && (myKO < theirKO || (myKO === theirKO && faster));
+    if (won) wins++;
+    // « Facile » : il le met K.O. en 2 coups au plus (Micha : 4 coups, c'est beaucoup).
+    if (won && myKO <= RULES.easyHits) easyWins++;
     if (theirKO <= 2) threatened++;
     offense += myKO <= 1 ? 3 : myKO === 2 ? 2 : myKO === 3 ? 1.2 : myKO <= 5 ? 0.6 : 0;
     if (mine) counts.set(mine.move, (counts.get(mine.move) || 0) + 1);
@@ -104,7 +107,7 @@ function evaluate(form, moves, boss, gen, bossLevel) {
   const winRate = wins / n;
   const bestMove = [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
   const danger = threatened * 2 >= n;
-  const verdict = winRate >= 0.8 && offense >= 1.6 ? (danger ? "risky" : "strong")
+  const verdict = winRate >= 0.8 && easyWins / n >= 0.8 ? (danger ? "risky" : "strong")
     : winRate >= 0.5 ? (danger && winRate < 0.67 ? "risky" : "ok")
     : winRate >= 0.34 ? "risky" : "hard";
   return { offense: offense + winRate, danger, verdict, bestMove, winRate };
