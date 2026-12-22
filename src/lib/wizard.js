@@ -233,7 +233,7 @@ export function journey(team, bosses, gen) {
     const v = best?.v ?? -1;
     // Facile : au moins 2 membres gagnent sans souci (ou tous ceux qu'on a déjà, au tout début de l'aventure).
     // Contre un champion à 2 Pokémon (Pierre, Ondine), un seul membre qui gagne sans souci suffit.
-    const easy = strong >= Math.max(1, Math.min(2, present, Math.ceil(c.boss.team.length / 2)));
+    const easy = strong >= Math.max(1, Math.min(RULES.easyMinWinners, present, Math.ceil(c.boss.team.length / 2)));
     const label = easy ? "Facile" : v >= 1.5 ? "Serré" : v >= 0 ? "Difficile" : VERDICT_FR.absent;
     const cls = easy ? "easy" : v >= 1.5 ? "close" : "hard";
     const tm = best?.ck?.tmHelp && RANK[best.ck.tmHelp.verdict] - 0.5 > RANK[best.ck.verdict] ? best.ck.tmHelp.move : null;

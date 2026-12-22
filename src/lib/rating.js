@@ -100,10 +100,10 @@ export function soloRating(pokemon, gen) {
     const finalLevel = wait ? Math.max(av, wait.level) : av;
     const late = finalLevel > 50 ? 2 : finalLevel > 40 ? 1 : finalLevel > 30 && wait ? 0.5 : 0;
     // Le malus compte en entier, même s'il s'obtient tard (Draco après 3 badges, Dracolosse au niveau 55).
-    lateRest = Math.max(0, late - a);
-    a = Math.max(0, a - late);
+    lateRest = RULES.timeCosts.lateEvolution ? Math.max(0, late - a) : 0;
+    if (RULES.timeCosts.lateEvolution) a = Math.max(0, a - late);
     // Forme finale au niveau 50 ou plus : on joue presque toute l'aventure avec la pré-évolution.
-    if (finalLevel >= 50) lateCap = true;
+    if (finalLevel >= 50 && RULES.timeCosts.lateEvolution) lateCap = true;
     const evo = pokemon.how?.evolution;
     if (wait && wait.level > av) {
       reasons.push(["-", `Mieux vaut attendre le niveau ${wait.level} pour le faire évoluer : ${wait.from} apprend alors ${wait.move.name}, que ${pokemon.name} n'apprend pas tout seul`]);
@@ -244,19 +244,21 @@ const GIFT_TMS = RULES.giftTms;
   for (let q = first.prevoRef; !first.catchLevel && q && q.badges === badges; q = q.prevoRef) {
     if (q.catchLevel) { viaCasino = q.casino; catchFrom = q; break; }
   }
-  if (viaCasino) { cost += 0.5; reasons.push(["-", `Le plus tôt, c'est au casino : il faut gagner beaucoup de jetons`]); }
-  if (badges != null && catchFrom.catchLevel) {
+  if (viaCasino && RULES.timeCosts.casino) { cost += 0.5; reasons.push(["-", `Le plus tôt, c'est au casino : il faut gagner beaucoup de jetons`]); }
+  if (badges != null && catchFrom.catchLevel && RULES.timeCosts.relevel) {
     const teamLevel = Math.min(60, 12 + badges * 6);
     if (teamLevel - catchFrom.catchLevel >= 10) {
       cost += 0.5;
       reasons.push(["-", `Arrive au niveau ${catchFrom.catchLevel}${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} quand ton équipe est vers le niveau ${teamLevel} : il faut le faire remonter`]);
     }
   }
-  if (pokemon.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
+  if (pokemon.slowGrowth && RULES.timeCosts.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
   // Reçu par échange avec un PNJ (M. Mime contre Abra) : il gagne 50 % d'expérience en plus, il rattrape vite.
   const traded = catchFrom.how?.locations?.length && catchFrom.how.locations.every(l => l[1] === "Échange PNJ");
   if (traded) { cost -= 0.5; reasons.push(["+", `Reçu par échange${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} : il gagne 50 % d'expérience en plus`]); }
-  const total = a + o + v + r + s + w + nEff + m + vr + st + mp + pr - lateRest - cost;
+  // Poids de « Mes règles » (1 partout par défaut).
+  const W = RULES.weights;
+  const total = a + W.attack * o + W.speed * v + W.bulk * (r + s) + W.weakness * w + W.moves * (nEff + m + vr + st + mp) + pr - lateRest - cost;
   let grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
   // La note globale reste entre la plus mauvaise et la meilleure note du parcours (Braségali : B partout → B).
   const phaseGrades = prog ? prog.phases.map(ph => ph.grade).filter(Boolean) : [];
@@ -270,6 +272,18 @@ const GIFT_TMS = RULES.giftTms;
         ? `Ramené à ${grade} : contre les champions, il ne fait jamais mieux que ${grade}`
         : `Remonté à ${grade} : contre les champions, il fait toujours au moins ${grade}`]);
     }
+  }
+  // Mauvaise catégorie : ses attaques de son type passent par sa stat faible (Krabboss en Gen 1 : 130 en Attaque,
+  // mais l'Eau est spéciale et il n'a que 50 en Spécial). Il ne dépasse pas C, même s'il passe contre les champions.
+  const WC = RULES.wrongCategory;
+  const otherStat = offCat === "physical" ? spa : atk;
+  // Sauf s'il a une grosse attaque dans sa bonne catégorie (Spectrum en Gen 1 : Psyko et Tonnerre, spéciales).
+  const goodCat = offCat === "physical" ? "special" : "physical";
+  const rescue = pokemon.learnset.find(l => usableLearn(l) && l.move.power >= WC.rescuePower && moveCategory(l.move, gen) === goodCat &&
+    !avoided(l.move, pokemon) && drawbackFactor(l.move) === 1 && (l.move.accuracy ?? 100) >= RULES.lowAccuracy);
+  if (WC.on && offCat && !rescue && off < WC.statMax && otherStat - off >= WC.gap && "DCBA".indexOf(grade) > "DCBA".indexOf(WC.cap)) {
+    grade = WC.cap;
+    reasons.push(["-", `Pas plus que ${WC.cap} : ses attaques de son type utilisent ${offName === "Attaque" ? "son Attaque" : `son ${offName}`} (${off}), pas ${offCat === "physical" ? (gen === 1 ? "son Spécial" : "son Attaque Spéciale") : "son Attaque"} (${otherStat})`]);
   }
   if (lateCap && grade === "A") {
     grade = "B";
@@ -296,6 +310,7 @@ export function whenText(r) {
 // Évolution par pierre ou objet : la forme évoluée apprend souvent peu d'attaques. Si la pré-évolution apprend
 // une bonne attaque de son type plus tard (Pikachu : Tonnerre au niveau 26), mieux vaut attendre avant d'évoluer.
 export function waitBeforeEvolving(pokemon, gen) {
+  if (!RULES.waitBeforeStone) return null;
   const evo = pokemon.how?.evolution, prev = pokemon.prevoRef;
   if (!evo || /Niv\./.test(evo) || !prev) return null;
   const own = new Set(pokemon.learnset.filter(l => l.method === "L" && (l.level || 1) > 1 && (l.level || 1) <= 60).map(l => l.move.id));

@@ -29,7 +29,8 @@ function expand(p, moves, abilities) {
     species: p.s,
     name: p.n,
     types: p.t,
-    status: p.st,
+    // « Mes règles » : évolutions par échange et exclusifs de l'autre version permis pour qui a deux consoles.
+    status: (p.st === "trade" && RULES.solo.tradeEvolutions) || (p.st === "exclusive" && RULES.solo.otherVersion) ? "ok" : p.st,
     why: p.w ?? null,
     dex: p.d,
     stats: p.b,
@@ -48,7 +49,7 @@ function expand(p, moves, abilities) {
     newForm: !!p.nv,
     prevo: p.pf ?? null,
     chain: p.ch,
-    abilities: (p.a || []).map(([id, hidden]) => ({ id, name: abilities[id] ?? `#${id}`, hidden: !!hidden })),
+    abilities: (p.a || []).map(([id, hidden]) => ({ id, name: abilities[id] ?? `#${id}`, hidden: !!hidden && !RULES.hiddenAbilities })),
     how: p.h ? {
       locations: p.h.l || [],
       evolution: p.h.e || null,

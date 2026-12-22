@@ -56,7 +56,8 @@ const UTILITY = RULES.utilityMoves;
 // Règle de Micha : seulement ce qu'on apprend en montant de niveau (avant la fin du jeu) ou par CT/CS ;
 // pas les attaques par reproduction, par tuteur ou apprises tout à la fin.
 export const LATE_LEVEL = RULES.lateLevel;
-export const usableLearn = l => (l.method === "M" && !gameCtx.casino.has(l.move.id)) || (l.method === "L" && (l.level || 1) <= LATE_LEVEL);
+export const usableLearn = l => (l.method === "M" && !gameCtx.casino.has(l.move.id)) || (l.method === "L" && (l.level || 1) <= LATE_LEVEL) ||
+  (l.method === "E" && RULES.moveSources.egg) || (l.method === "T" && RULES.moveSources.tutor);
 
 // CT qu'on n'obtient qu'au casino : on les évite, ça prend trop de temps (src/rules.json, casinoTms).
 const CASINO_TMS = RULES.casinoTms;

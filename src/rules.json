@@ -97,6 +97,31 @@
       "ou": "public/"
     },
     {
+      "sujet": "Poids de la note",
+      "regle": "Chaque critère compte une fois : attaque, vitesse, résistance (PV, défenses, total), faiblesses, attaques (sans CT, choix, variété, démarrage). Réglable dans « Mes règles ».",
+      "ou": "weights"
+    },
+    {
+      "sujet": "Temps de jeu",
+      "regle": "Malus de temps : Pokémon du casino, Pokémon à faire remonter de niveau, courbe d'expérience lente, forme finale tardive (et pas plus que B si elle arrive au niveau 50 ou plus).",
+      "ou": "timeCosts"
+    },
+    {
+      "sujet": "Sources d'attaques",
+      "regle": "Par défaut, seulement les attaques par niveau et par CT/CS : pas d'attaques par œuf ni par tuteur, pas de talents cachés.",
+      "ou": "moveSources, hiddenAbilities"
+    },
+    {
+      "sujet": "Facile",
+      "regle": "Un champion est « Facile » si au moins 2 membres gagnent sans souci (1 seul contre un champion à 2 Pokémon, ou tous ceux qu'on a au tout début).",
+      "ou": "easyMinWinners"
+    },
+    {
+      "sujet": "Mauvaise catégorie",
+      "regle": "Si ses attaques de son type utilisent sa stat faible (moins de 80) alors que l'autre est bien plus forte (30 de plus), et qu'il ne peut apprendre aucune attaque de puissance 90 ou plus dans sa bonne catégorie, il ne dépasse pas C, même s'il s'en sort contre les champions. Ex. Krabboss en Gen 1 : 130 en Attaque mais ses attaques Eau sont spéciales (50), et pas de grosse attaque physique. Spectrum est sauvé par Psyko et Tonnerre.",
+      "ou": "wrongCategory"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
@@ -536,5 +561,36 @@
     73,
     78
   ],
-  "gen1Crit": true
+  "gen1Crit": true,
+  "weights": {
+    "attack": 1,
+    "speed": 1,
+    "bulk": 1,
+    "weakness": 1,
+    "moves": 1
+  },
+  "timeCosts": {
+    "casino": true,
+    "relevel": true,
+    "slowGrowth": true,
+    "lateEvolution": true
+  },
+  "moveSources": {
+    "egg": false,
+    "tutor": false
+  },
+  "hiddenAbilities": false,
+  "solo": {
+    "tradeEvolutions": false,
+    "otherVersion": false
+  },
+  "easyMinWinners": 2,
+  "waitBeforeStone": true,
+  "wrongCategory": {
+    "on": true,
+    "statMax": 80,
+    "gap": 30,
+    "cap": "C",
+    "rescuePower": 90
+  }
 }
