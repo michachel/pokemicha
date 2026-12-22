@@ -18,6 +18,8 @@ export const SETTINGS = [
     apply: (r, v) => { if (!v) r.giftTms = {}; } },
   { group: "Attaques et CT", key: "sureMoveStatMin", kind: "number", def: BASE.sureMoveStatMin, min: 0, max: 150, step: 5, label: "Stat minimale pour qu'une CS compte",
     hint: "Une CS de son type compte comme attaque sans CT s'il frappe au moins aussi fort.", apply: (r, v) => { r.sureMoveStatMin = v; } },
+  { group: "Attaques et CT", key: "statusMoves", kind: "bool", def: BASE.statusMoves, label: "Proposer des attaques de statut",
+    hint: "Cage Éclair, Toxik, Feu Follet, Hypnose… dans les builds proposés.", apply: (r, v) => { r.statusMoves = v; } },
   { group: "Attaques et CT", key: "mustGive", kind: "bool", def: true, label: "Toujours donner Laser Glace et Tonnerre", hint: "À celui de l'équipe qui y gagne le plus.",
     apply: (r, v) => { if (!v) r.mustGive = []; } },
   { group: "Parcours", key: "fly", kind: "bool", def: true, label: "Compter Vol dans les CS à prévoir", hint: "Jusqu'à la 6e génération.",

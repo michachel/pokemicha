@@ -157,6 +157,11 @@
       "ou": "suggestions"
     },
     {
+      "sujet": "Attaques de statut",
+      "regle": "Par défaut, les builds ne proposent pas d'attaques de statut (Cage Éclair, Toxik, Feu Follet, Hypnose…). Les boosts (Danse Lames, Plénitude…) restent. Réactivable dans « Mes règles ».",
+      "ou": "statusMoves, utilityMoves"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
@@ -690,5 +695,6 @@
   "suggestions": {
     "counterWeight": 1,
     "sameTypePenalty": 1.5
-  }
+  },
+  "statusMoves": false
 }

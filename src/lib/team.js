@@ -188,10 +188,27 @@ export function setValue(moves, pokemon, gen) {
   }, 0);
 }
 // Attaques offensives qui ne sont la meilleure option contre aucun type (on pourrait les retirer sans rien perdre).
+// On juge sur les dégâts réels (comme dans la couverture : précision et critiques Gen 1 comprises), pas sur les
+// préférences du build (PP, côté physique/spécial…) : Blizzard de Léviator en Bleu frappe le plus fort les Plante
+// et les Dragon, elle sert donc à quelque chose.
+const realValue = (m, pokemon, gen) => (m.power > 20 ? neutralDamage(m, pokemon, gen) * accuracyFactor(m) * critFactor(m, pokemon.stats[5], gen) : 0);
+const realSet = (moves, pokemon, gen) => typesOfGen(gen).reduce((sum, def) => {
+  const weight = effectiveness(def, pokemon.types, gen) >= 2 ? THREAT_WEIGHT : 1;
+  return sum + weight * Math.max(0, ...moves.map(m => realValue(m, pokemon, gen) * effectiveness(m.type, [def], gen)));
+}, 0);
 export function uselessMoves(moves, pokemon, gen) {
-  const damaging = moves.filter(m => moveValue(m, pokemon, gen) > 0);
-  const total = setValue(damaging, pokemon, gen);
-  return damaging.filter(m => total - setValue(damaging.filter(x => x !== m), pokemon, gen) < total * 0.01);
+  // Deux attaques qui font la même chose (Laser Glace et Blizzard) : seule la plus faible est inutile.
+  let left = moves.filter(m => realValue(m, pokemon, gen) > 0);
+  const out = [];
+  for (;;) {
+    const total = realSet(left, pokemon, gen);
+    const extra = left.filter(m => total - realSet(left.filter(x => x !== m), pokemon, gen) < total * 0.01);
+    if (!extra.length) return out;
+    // On garde celle que le build préfère (Laser Glace, plus de PP, plutôt que Blizzard).
+    const worst = extra.sort((a, b) => moveValue(a, pokemon, gen) - moveValue(b, pokemon, gen))[0];
+    out.push(worst);
+    left = left.filter(x => x !== worst);
+  }
 }
 
 // Build : une attaque par type du Pokémon, puis les attaques qui apportent le plus sur l'ensemble des types
@@ -233,7 +250,8 @@ export function defaultMoves(pokemon, gen, taken = new Set()) {
   }
   // 4. Dernière place : une attaque qui apporte vraiment quelque chose, sinon une attaque de statut utile.
   while (picked.length < 4 && addBest(0.03));
-  for (const id of UTILITY) {
+  // Attaques de statut (Cage Éclair, Toxik…) : seulement si on les a activées dans « Mes règles » (Micha : pas par défaut).
+  for (const id of RULES.statusMoves ? UTILITY : []) {
     if (picked.length >= 4) break;
     const util = pool.find(m => m.id === id);
     if (util && !picked.includes(util)) picked.push(util);
