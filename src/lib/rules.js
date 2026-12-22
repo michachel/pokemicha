@@ -25,14 +25,18 @@ export const SETTINGS = [
   { group: "Note", key: "wrongCategory", kind: "bool", def: BASE.wrongCategory.on, label: "Limiter à C une attaque dans la mauvaise catégorie",
     hint: "Ses attaques de son type passent par sa stat faible (Krabboss en Gen 1 : Eau spéciale, 50 en Spécial, 130 en Attaque).",
     apply: (r, v) => { r.wrongCategory.on = v; } },
+  { group: "Note", key: "movePoolStatMin", kind: "number", def: BASE.movePool.statMin, min: 0, max: 150, step: 5, label: "Stat minimale pour le choix d'attaques",
+    hint: "Une attaque ne compte dans son choix d'attaques que si sa stat (Attaque ou Attaque Spéciale) atteint ce niveau.", apply: (r, v) => { r.movePool.statMin = v; } },
+  { group: "Note", key: "movePoolGreat", kind: "number", def: BASE.movePool.great, min: 1, max: 10, step: 1, label: "Types d'attaques pour un très bon choix",
+    hint: "Nombre de types d'attaques puissantes, bien utilisées et pratiques, pour un très bon choix d'attaques.", apply: (r, v) => { r.movePool.great = v; r.movePool.good = Math.min(r.movePool.good, v - 1); } },
   { group: "Combats contre les champions", key: "gen1Crit", kind: "bool", def: true, label: "Coups critiques selon la Vitesse (Gen 1)", hint: "Dans les combats contre les champions.",
     apply: (r, v) => { r.gen1Crit = v; } },
   { group: "Combats contre les champions", key: "bossLevelEdge", kind: "number", def: BASE.bossLevelEdge, min: 0, max: 10, step: 1, label: "Niveaux d'avance sur les champions",
     hint: "Ton Pokémon a ce nombre de niveaux de plus que le meilleur Pokémon du champion.", apply: (r, v) => { r.bossLevelEdge = v; } },
   // Poids de chaque critère dans la note (1 = normal, 2 = compte double, 0 = ignoré).
-  ...[["attack", "l'attaque"], ["speed", "la vitesse"], ["bulk", "la résistance"], ["weakness", "les faiblesses"], ["moves", "les attaques apprises"]].map(([k, what]) => ({
+  ...[["attack", "Poids de l'attaque"], ["speed", "Poids de la vitesse"], ["bulk", "Poids de la résistance"], ["weakness", "Poids des faiblesses"], ["moves", "Poids des attaques apprises"]].map(([k, label]) => ({
     key: `w_${k}`, kind: "number", def: BASE.weights[k], min: 0, max: 3, step: 0.5, group: "Poids dans la note",
-    label: `Poids de ${what}`, hint: "1 = normal, 2 = compte double, 0 = ignoré.", apply: (r, v) => { r.weights[k] = v; } })),
+    label, hint: "1 = normal, 2 = compte double, 0 = ignoré. Ça change l'équilibre entre les critères, pas le niveau des notes.", apply: (r, v) => { r.weights[k] = v; } })),
   ...[["casino", "Pénaliser les Pokémon du casino", "Il faut gagner beaucoup de jetons."],
       ["relevel", "Pénaliser un Pokémon à faire remonter", "Il arrive bien plus bas que ton équipe."],
       ["slowGrowth", "Pénaliser la courbe d'expérience lente", "Minidraco, Lokhlass…"],

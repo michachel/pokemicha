@@ -3,7 +3,7 @@ import { RULES } from "./rules";
 // S'appuie sur la note solo (rating.js), le parcours contre les champions (progress.js) et les attaques proposées (team.js).
 import { soloRating, whenText, badgeText } from "./rating";
 import { progression, VERDICT_FR, formAt, movesAt } from "./progress";
-import { defaultMoves, takenTMs, setValue, moveValue, casinoOnly, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM } from "./team";
+import { defaultMoves, takenTMs, setValue, moveValue, casinoOnly, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM, infiniteTM, shopTM } from "./team";
 import { weaknessReport, coverageReport } from "./analysis";
 import { defensiveMultiplier, TYPE_FR } from "./types";
 
@@ -271,7 +271,8 @@ export function moveSources(member, gen) {
       const need = tmNeed(move.id);
       const when = need === undefined ? null : need >= 9 ? "après la Ligue" : badgeText(need);
       const once = gen <= 4 && label.startsWith("CT") && singleTM(move, member.pokemon);
-      return { move, kind: "tm", text: `${label}${when ? `, ${when}` : ""}${once ? " (une seule utilisation)" : ""}` };
+      const inf = infiniteTM(move.id) ? (shopTM(move.id) ? " ∞ (s'achète à volonté au Centre Commercial de Céladon)" : " ∞ (autant de fois qu'on veut)") : "";
+      return { move, kind: "tm", text: `${label}${inf}${when ? `, ${when}` : ""}${once ? " (une seule utilisation)" : ""}` };
     }
     const evo = member.pokemon.learnset.find(l => l.move.id === move.id && l.method === "L");
     if (evo) return { move, kind: "level", text: "En évoluant" };

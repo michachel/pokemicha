@@ -98,7 +98,7 @@
     },
     {
       "sujet": "Poids de la note",
-      "regle": "Chaque critère compte une fois : attaque, vitesse, résistance (PV, défenses, total), faiblesses, attaques (sans CT, choix, variété, démarrage). Réglable dans « Mes règles ».",
+      "regle": "Chaque critère compte une fois : attaque, vitesse, résistance (PV, défenses, total), faiblesses, attaques (sans CT, choix, variété, démarrage). Réglable dans « Mes règles ». Les poids changent l'équilibre entre critères sans faire monter ou baisser toutes les notes (le total est ramené au même maximum).",
       "ou": "weights"
     },
     {
@@ -125,6 +125,16 @@
       "sujet": "Mon top",
       "regle": "Chaque Pokémon est rangé dans la génération où il est apparu. Les formes (régionales, Méga, Primo, Gigamax) aussi : Méga-Dracaufeu en 6G (X/Y), Méga-Goupelin en 9G (Légendes Z-A), Gigamax en 8G.",
       "ou": "scripts/build-data.mjs (top.json)"
+    },
+    {
+      "sujet": "Choix d'attaques",
+      "regle": "Choix d'attaques : on compte les types d'attaques puissantes (70 ou plus) qu'il utilise bien et qui sont pratiques : sa stat pour cette attaque (Attaque ou Attaque Spéciale / Spécial) d'au moins 75, précise, sans défaut, apprise par niveau ou par CT/CS hors casino. 3 types ou plus : très bon choix ; 2 : correct ; 1 seul : peu de choix. Voltali en Gen 1 (65 en Attaque) ne profite pas des CT physiques ; Krabboss (50 en Spécial) pas des CT spéciales.",
+      "ou": "movePool"
+    },
+    {
+      "sujet": "CT à volonté",
+      "regle": "Icône ∞ sur les attaques qu'on peut apprendre autant qu'on veut : CS, CT réutilisables (5e génération et après) et CT achetables à volonté. En Rouge/Bleu/Jaune : Centre Commercial de Céladon (Reflet, Protection, Coupe-Vent, Empal'Korne, Bombe Œuf, Ultimapoing, Ultimawashi, Bélier, Sacrifice). Elles ne comptent pas comme CT à usage unique.",
+      "ou": "shopTms"
     },
     {
       "sujet": "Mes règles",
@@ -597,5 +607,46 @@
     "gap": 30,
     "cap": "C",
     "rescuePower": 90
+  },
+  "movePool": {
+    "statMin": 75,
+    "great": 3,
+    "good": 2
+  },
+  "shopTms": {
+    "_doc": "CT achetables à volonté (Centre Commercial de Céladon, 2e étage, d'après pret/pokered)",
+    "red": [
+      104,
+      115,
+      13,
+      32,
+      121,
+      5,
+      25,
+      36,
+      66
+    ],
+    "blue": [
+      104,
+      115,
+      13,
+      32,
+      121,
+      5,
+      25,
+      36,
+      66
+    ],
+    "yellow": [
+      104,
+      115,
+      13,
+      32,
+      121,
+      5,
+      25,
+      36,
+      66
+    ]
   }
 }

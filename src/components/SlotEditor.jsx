@@ -6,7 +6,7 @@ import { usePrefs } from "../lib/prefs";
 import { soloRating } from "../lib/rating";
 import { progression, VERDICT_FR } from "../lib/progress";
 import { matchup } from "../lib/analysis";
-import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage, tmLabel, casinoOnly } from "../lib/team";
+import { defaultMoves, coverageIdeas, neutralDamage, drawbackNote, typeCoverage, tmLabel, casinoOnly, infiniteTM, shopTM } from "../lib/team";
 
 const METHOD = { L: "Niveau", M: "CT / CS", T: "Tuteur", E: "Reproduction" };
 const CATEGORY = { physical: "Physique", special: "Spéciale", status: "Statut" };
@@ -30,7 +30,7 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
     const map = new Map();
     for (const l of pokemon.learnset) {
       if (!map.has(l.move.id)) map.set(l.move.id, { move: l.move, methods: [] });
-      map.get(l.move.id).methods.push(l.method === "L" ? `Niv. ${l.level || 1}` : l.method === "M" ? (tmLabel(l.move.id) ?? METHOD.M) : METHOD[l.method]);
+      map.get(l.move.id).methods.push(l.method === "L" ? `Niv. ${l.level || 1}` : l.method === "M" ? (tmLabel(l.move.id) ? `${tmLabel(l.move.id)}${infiniteTM(l.move.id) ? " ∞" : ""}` : METHOD.M) : METHOD[l.method]);
       map.get(l.move.id).keys = [...(map.get(l.move.id).keys || []), l.method];
       if (l.method === "L") map.get(l.move.id).level = Math.min(map.get(l.move.id).level ?? 999, l.level || 1);
     }
@@ -228,8 +228,9 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
                       </td>
                       <td>{move.accuracy ?? "–"}</td>
                       <td>{force ? Math.round(force) : "–"}{move.range && force ? "*" : ""}</td>
-                      <td className="muted">
+                      <td className="muted" title={methods.some(x => x.endsWith("∞")) ? "∞ : s'apprend autant de fois qu'on veut (CS, CT réutilisable ou achetable à volonté)" : undefined}>
                         {methods.join(", ")}
+                        {methods.some(x => x.endsWith("∞")) && <span className="infinite-note" title="S'apprend autant de fois qu'on veut (CS, CT réutilisable ou achetable à volonté)"> </span>}
                         {casinoOnly(move.id) && <span className="casino-warn" title="Cette CT ne s'obtient qu'au casino : beaucoup de jetons à gagner. Le site ne la propose pas."> ⚠ casino seulement</span>}
                       </td>
                     </tr>
@@ -239,6 +240,9 @@ export default function SlotEditor({ member, game, bosses = [], taken, onChange,
               </tbody>
             </table>
             {!shown.length && <p className="muted">Aucune attaque ne correspond.</p>}
+            {shown.some(r => r.methods.some(x => x.endsWith("∞"))) && (
+              <p className="muted small">∞ : s'apprend autant de fois qu'on veut (CS{shown.some(r => shopTM(r.move.id)) ? ", CT achetable à volonté au Centre Commercial de Céladon" : ", CT réutilisable"}).</p>
+            )}
             {shown.some(r => r.move.range && r.force) && (
               <p className="muted small">* Puissance variable : la force est calculée avec une valeur typique (Retour avec l'amitié au maximum, 60 pour Balayage ou Nœud Herbe).</p>
             )}

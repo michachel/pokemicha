@@ -205,15 +205,20 @@ const GIFT_TMS = RULES.giftTms;
       }
     }
   }
-  // Move pool : combien de types d'attaques puissantes il peut apprendre (niveau ou CT/CS). Nidoking peut tout
-  // prendre (Séisme, Surf, Tonnerre, Laser Glace, Lance-Flammes…) : il s'adapte à n'importe quelle équipe.
+  // Choix d'attaques (idée de Micha) : 3 types d'attaques puissantes qu'il utilise bien et qui sont pratiques,
+  // c'est un très bon choix. « Bien » : sa stat pour cette attaque est correcte (Voltali en Gen 1, 65 en Attaque, ne
+  // profite pas des CT physiques). « Pratique » : précise, sans défaut, par niveau ou CT/CS hors casino.
+  const MP = RULES.movePool;
   const poolTypes = new Set(pokemon.learnset
-    .filter(l => usableLearn(l) && l.move.power >= 70 && moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon))
+    .filter(l => usableLearn(l) && l.move.power >= 70 && moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon) &&
+      drawbackFactor(l.move) === 1 && (l.move.accuracy ?? 100) >= RULES.lowAccuracy &&
+      (moveCategory(l.move, gen) === "physical" ? atk : spa) >= MP.statMin)
     .map(l => l.move.type));
-  const mp = poolTypes.size >= 8 ? 1.5 : poolTypes.size >= 6 ? 0.5 : poolTypes.size <= 2 ? -0.5 : 0;
-  if (mp) reasons.push([mp > 0 ? "+" : "-", mp > 0
-    ? `Grand choix d'attaques : ${poolTypes.size} types d'attaques puissantes possibles (niveau ou CT)`
-    : `Peu de choix d'attaques : ${poolTypes.size} type${poolTypes.size > 1 ? "s" : ""} d'attaques puissantes seulement`]);
+  const mp = poolTypes.size >= MP.great ? 1 : poolTypes.size >= MP.good ? 0 : -1;
+  reasons.push([mp >= 0 ? "+" : "-", mp >= 1
+    ? `Très bon choix d'attaques : ${poolTypes.size} types d'attaques puissantes qu'il utilise bien (niveau ou CT)`
+    : mp === 0 ? `Choix d'attaques correct : ${poolTypes.size} types d'attaques puissantes qu'il utilise bien`
+    : `Peu de choix d'attaques : ${poolTypes.size ? "un seul type" : "aucune"} d'attaque puissante qu'il utilise bien`]);
   // Variété : combien de types son build touche en super efficace. Raichu n'a presque que de l'Électrik.
   const built = defaultMoves(pokemon, gen).filter(mv => mv.power && moveCategory(mv, gen) !== "status");
   const superTypes = typesOfGen(gen).filter(t => built.some(mv => effectiveness(mv.type, [t], gen) >= 2)).length;
@@ -226,7 +231,7 @@ const GIFT_TMS = RULES.giftTms;
     : `Peu de variété : super efficace contre ${superTypes} types seulement${badTypes ? `, et ${badTypes} types lui résistent` : ""}`]);
   // Sur 13 : disponibilité 3, attaque 4 (celle de ses attaques de son type), total 1, vitesse −1 à 2, résistance 1, total 2, faiblesses ±1, attaques sans CT 2.
   // Avec un très grand choix de CT, on ne reste pas bloqué même si ses attaques par niveau sont faibles.
-  const nEff = mp >= 1.5 && n < 1 ? 1 : n;
+  const nEff = mp >= 1 && n < 1 ? 1 : n;
   if (nEff > n) reasons.push(["+", "Ses CT compensent ses attaques apprises par niveau"]);
   // Contre les champions, une fois qu'on l'a (« Au fil de l'aventure ») : la note globale doit aller dans le même sens.
   let pr = 0;
@@ -258,7 +263,13 @@ const GIFT_TMS = RULES.giftTms;
   if (traded) { cost -= 0.5; reasons.push(["+", `Reçu par échange${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} : il gagne 50 % d'expérience en plus`]); }
   // Poids de « Mes règles » (1 partout par défaut).
   const W = RULES.weights;
-  const total = a + W.attack * o + W.speed * v + W.bulk * (r + s) + W.weakness * w + W.moves * (nEff + m + vr + st + mp) + pr - lateRest - cost;
+  // Les poids changent l'équilibre entre les critères, pas le niveau des notes : on ramène le total au même
+  // maximum qu'avec les poids normaux (attaque 4, vitesse 2, résistance 2, faiblesses 1, attaques 4).
+  const MAX = { attack: 4, speed: 2, bulk: 2, weakness: 1, moves: 4 };
+  const maxW = Object.keys(MAX).reduce((t, k) => t + MAX[k] * W[k], 0);
+  const scale = maxW > 0 ? Object.values(MAX).reduce((t, x) => t + x, 0) / maxW : 1;
+  const weighted = W.attack * o + W.speed * v + W.bulk * (r + s) + W.weakness * w + W.moves * (nEff + m + vr + st + mp);
+  const total = a + scale * weighted + pr - lateRest - cost;
   let grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
   // La note globale reste entre la plus mauvaise et la meilleure note du parcours (Braségali : B partout → B).
   const phaseGrades = prog ? prog.phases.map(ph => ph.grade).filter(Boolean) : [];
