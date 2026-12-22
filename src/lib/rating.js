@@ -2,7 +2,7 @@ import { RULES } from "./rules";
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
-import { drawbackFactor, drawbackNote, lowAccuracyFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
+import { drawbackFactor, drawbackNote, lowAccuracyFactor, lowPP, lowPPFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
 import { formAt, movesAt, progression } from "./progress";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
@@ -28,7 +28,7 @@ export function naturalLearnset(pokemon) {
 }
 
 // Pour ne pas être bloqué, une attaque avec un défaut dépanne quand même : on la compte un peu moins seulement.
-const softFlaw = m => Math.max(0.85, drawbackFactor(m) * lowAccuracyFactor(m));
+const softFlaw = m => Math.max(0.85, drawbackFactor(m) * lowAccuracyFactor(m) * lowPPFactor(m));
 
 // Meilleure attaque de son type apprise par niveau (sans CT) avant le niveau `upTo`.
 export function naturalStab(pokemon, gen, upTo = 50) {
@@ -150,8 +150,9 @@ const GIFT_TMS = RULES.giftTms;
     const e = effectiveness(t, pokemon.types, gen);
     if (e >= 4) { weak += 2; quad.push(TYPE_FR[t]); } else if (e >= 2) weak += 1;
   }
-  const w = weak <= 2 ? 1 : weak >= 5 ? -1 : 0;
-  if (w) reasons.push([w > 0 ? "+" : "-", w > 0 ? "Peu de faiblesses" : `Beaucoup de faiblesses${quad.length ? ` (dont ×4 contre ${quad.join(", ")})` : ""}`]);
+  // Une double faiblesse ×4 (Dracaufeu contre Roche) se paie en plus : un seul coup et c'est fini.
+  const w = (weak <= 2 ? 1 : weak >= 5 ? -1 : 0) - (quad.length ? RULES.quadWeakness : 0);
+  if (w) reasons.push([w > 0 ? "+" : "-", w > 0 ? "Peu de faiblesses" : weak >= 5 ? `Beaucoup de faiblesses${quad.length ? ` (dont ×4 contre ${quad.join(", ")})` : ""}` : `Double faiblesse ×4 contre ${quad.join(", ")}`]);
   // Attaques naturelles : la meilleure attaque apprise sans CT (×1,5 si elle est de son type),
   // pour ne pas se retrouver bloqué sans CT. Mania (90) compte pour Nidoking même si elle n'est pas de son type.
   const stab = naturalStab(pokemon, gen);
@@ -180,11 +181,14 @@ const GIFT_TMS = RULES.giftTms;
   // Si le build proposé doit garder une attaque avec un défaut (Close Combat, Rapace…) faute de mieux,
   // il s'affaiblit en combattant : petit malus.
   let m = 0;
-  const flawed = defaultMoves(pokemon, gen).filter(mv => mv.power && (drawbackFactor(mv) < 1 || lowAccuracyFactor(mv) < 1));
+  const kit = defaultMoves(pokemon, gen);
+  // Peu de PP : seulement s'il n'a pas d'autre vraie attaque à côté (Feunard qui n'a que Déflagration).
+  const backup = kit.some(mv => mv.power >= 70 && !lowPP(mv) && drawbackFactor(mv) === 1 && lowAccuracyFactor(mv) === 1);
+  const flawed = kit.filter(mv => mv.power && (drawbackFactor(mv) < 1 || lowAccuracyFactor(mv) < 1 || (lowPP(mv) && !backup)));
   if (flawed.length) {
     // Une baisse de stats ou un contrecoup coûte plus qu'une précision un peu juste (Mégacorne, 85 %).
     m = flawed.some(mv => drawbackFactor(mv) < 1) ? -1 : -0.5;
-    reasons.push(["-", `Doit compter sur ${flawed.map(mv => `${mv.name} (${drawbackNote(mv) ?? "peu précise"})`).join(", ")} faute de mieux : il s'affaiblit en combattant`]);
+    reasons.push(["-", `Doit compter sur ${flawed.map(mv => `${mv.name} (${drawbackNote(mv) ?? (lowAccuracyFactor(mv) < 1 ? "peu précise" : `${mv.pp} PP seulement`)})`).join(", ")} faute de mieux : il s'affaiblit en combattant`]);
   }
   // Démarrage : au moment où on l'obtient, a-t-il vite une vraie attaque (sans CT) ? Lippoutou en Rouge n'a
   // qu'Écras'Face jusqu'à Poing Glace au niveau 31.
@@ -211,7 +215,7 @@ const GIFT_TMS = RULES.giftTms;
   const MP = RULES.movePool;
   const poolTypes = new Set(pokemon.learnset
     .filter(l => usableLearn(l) && l.move.power >= 70 && moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon) &&
-      drawbackFactor(l.move) === 1 && (l.move.accuracy ?? 100) >= RULES.lowAccuracy &&
+      drawbackFactor(l.move) === 1 && (l.move.accuracy ?? 100) >= RULES.lowAccuracy && !lowPP(l.move) &&
       (moveCategory(l.move, gen) === "physical" ? atk : spa) >= MP.statMin &&
       // Une attaque Normal n'élargit pas le choix d'attaques, sauf pour un Pokémon Normal (Micha).
       (l.move.type !== "normal" || !MP.normalOnlyForNormal || pokemon.types.includes("normal")))
@@ -254,7 +258,7 @@ const GIFT_TMS = RULES.giftTms;
   if (viaCasino && RULES.timeCosts.casino) { cost += 0.5; reasons.push(["-", `Le plus tôt, c'est au casino : il faut gagner beaucoup de jetons`]); }
   if (badges != null && catchFrom.catchLevel && RULES.timeCosts.relevel) {
     const teamLevel = Math.min(60, 12 + badges * 6);
-    if (teamLevel - catchFrom.catchLevel >= 10) {
+    if (badges >= RULES.relevelMinBadges && teamLevel - catchFrom.catchLevel >= RULES.relevelGap) {
       cost += 0.5;
       reasons.push(["-", `Arrive au niveau ${catchFrom.catchLevel}${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} quand ton équipe est vers le niveau ${teamLevel} : il faut le faire remonter`]);
     }
@@ -272,13 +276,15 @@ const GIFT_TMS = RULES.giftTms;
   const scale = maxW > 0 ? Object.values(MAX).reduce((t, x) => t + x, 0) / maxW : 1;
   const weighted = W.attack * o + W.speed * v + W.bulk * (r + s) + W.weakness * w + W.moves * (nEff + m + vr + st + mp);
   const total = a + scale * weighted + pr - lateRest - cost;
-  let grade = total >= 8.5 ? "A" : total >= 6.5 ? "B" : total >= 4.5 ? "C" : "D";
+  const G = RULES.grades;
+  let grade = total >= G.A ? "A" : total >= G.B ? "B" : total >= G.C ? "C" : "D";
   // La note globale reste entre la plus mauvaise et la meilleure note du parcours (Braségali : B partout → B).
   const phaseGrades = prog ? prog.phases.map(ph => ph.grade).filter(Boolean) : [];
   if (phaseGrades.length >= 2) {
     const ORDER = "DCBA";
     const lo = Math.min(...phaseGrades.map(g => ORDER.indexOf(g))), hi = Math.max(...phaseGrades.map(g => ORDER.indexOf(g)));
-    const cur = ORDER.indexOf(grade), fixed = Math.max(lo, Math.min(hi, cur));
+    // Les champions font monter la note d'une lettre au plus (Feunard en Bleu : C de base, pas A).
+    const cur = ORDER.indexOf(grade), fixed = Math.min(Math.max(cur, ORDER.indexOf(G.raiseCap)), cur + G.maxRaise, Math.max(lo, Math.min(hi, cur)));
     if (fixed !== cur) {
       grade = ORDER[fixed];
       reasons.push([fixed < cur ? "-" : "+", fixed < cur
@@ -293,10 +299,26 @@ const GIFT_TMS = RULES.giftTms;
   // Sauf s'il a une grosse attaque dans sa bonne catégorie (Spectrum en Gen 1 : Psyko et Tonnerre, spéciales).
   const goodCat = offCat === "physical" ? "special" : "physical";
   const rescue = pokemon.learnset.find(l => usableLearn(l) && l.move.power >= WC.rescuePower && moveCategory(l.move, gen) === goodCat &&
-    !avoided(l.move, pokemon) && drawbackFactor(l.move) === 1 && (l.move.accuracy ?? 100) >= RULES.lowAccuracy);
+    !avoided(l.move, pokemon) && drawbackFactor(l.move) === 1 && !lowPP(l.move) && (l.move.accuracy ?? 100) >= RULES.lowAccuracy);
   if (WC.on && offCat && !rescue && off < WC.statMax && otherStat - off >= WC.gap && "DCBA".indexOf(grade) > "DCBA".indexOf(WC.cap)) {
     grade = WC.cap;
     reasons.push(["-", `Pas plus que ${WC.cap} : ses attaques de son type utilisent ${offName === "Attaque" ? "son Attaque" : `son ${offName}`} (${off}), pas ${offCat === "physical" ? (gen === 1 ? "son Spécial" : "son Attaque Spéciale") : "son Attaque"} (${otherStat})`]);
+  }
+  // Pas de A s'il est en difficulté contre un des champions (Dracaufeu contre Pierre en Bleu).
+  const hardFight = prog?.checks?.find(c => c.verdict === "hard" && (!c.tmHelp || c.tmHelp.verdict === "hard"));
+  if (G.noHardForA && grade === "A" && hardFight) {
+    grade = "B";
+    reasons.push(["-", `Pas de A : en difficulté contre ${hardFight.boss.name}`]);
+  }
+  // Obtenu tard (Tauros au Parc Safari, après 4 badges) : on fait la moitié de l'aventure sans lui.
+  if (grade === "A" && badges != null && badges >= G.lateBadgesNoA && badges < 9) {
+    grade = "B";
+    reasons.push(["-", `Pas de A : on ne l'a qu'${badgeText(badges)}, on fait la moitié de l'aventure sans lui`]);
+  }
+  // Obtenu seulement après la Ligue (Mewtwo) : il ne sert pas pendant l'aventure.
+  if (badges != null && badges >= 9 && "DCBA".indexOf(grade) > "DCBA".indexOf(G.postgameMax)) {
+    grade = G.postgameMax;
+    reasons.push(["-", `Pas plus que ${G.postgameMax} : on ne l'a qu'après la Ligue, il ne sert pas pendant l'aventure`]);
   }
   if (lateCap && grade === "A") {
     grade = "B";

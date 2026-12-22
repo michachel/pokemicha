@@ -1,5 +1,5 @@
 import { accuracyFactor } from "./prefs";
-import { avoided, drawbackFactor, lowAccuracyFactor, usableLearn } from "./team";
+import { avoided, drawbackFactor, lowAccuracyFactor, lowPPFactor, usableLearn } from "./team";
 import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory, strikeForce } from "./types";
 
 // team : [{ pokemon, ability, moves }] (emplacements vides = null)
@@ -82,7 +82,7 @@ function hitOn(member, move, def, gen) {
   const stab = member.pokemon.types.includes(move.type) ? (member.ability === ADAPTABILITY ? 2 : 1.5) : 1;
   const stat = member.pokemon.stats[cat === "physical" ? 1 : 3];
   const force = strikeForce(move.power, stat, stab, eff);
-  return { move, eff, stab, force, score: force * accuracyFactor(move) * lowAccuracyFactor(move) * drawbackFactor(move), stat, cat };
+  return { move, eff, stab, force, score: force * accuracyFactor(move) * lowAccuracyFactor(move) * lowPPFactor(move) * drawbackFactor(move), stat, cat };
 }
 
 export function damageReport(team, gen) {

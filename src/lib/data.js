@@ -121,8 +121,8 @@ function defaultFoeMoves(p, level) {
 
 export function prepareGame(game, movesRaw, abilities) {
   const moves = {};
-  for (const [id, [name, type, power, accuracy, cls]] of Object.entries(movesRaw)) {
-    moves[id] = { id: Number(id), name, type, power, accuracy, cls };
+  for (const [id, [name, type, power, accuracy, cls, , pp]] of Object.entries(movesRaw)) {
+    moves[id] = { id: Number(id), name, type, power, accuracy, cls, pp: pp ?? null };
   }
   // Valeurs propres à l'époque du jeu (ex. Morsure était de type Normal en Gen 1).
   for (const [id, [type, power, accuracy]] of Object.entries(game.moves || {})) {

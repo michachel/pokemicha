@@ -105,6 +105,9 @@ export const drawbackFactor = move => DRAWBACK[move.id]?.[0] ?? 1;
 // Règle de Micha pour le solo : pas d'attaque à moins de 90 % de précision, sauf s'il n'y a rien d'autre.
 const LOW_ACCURACY = 0.7;
 export const lowAccuracyFactor = move => (move.accuracy ?? 100) < RULES.lowAccuracy ? LOW_ACCURACY : 1;
+// Peu de PP (Déflagration : 5) : elle s'épuise vite en solo, on la compte un peu moins.
+export const lowPP = move => move.pp != null && move.pp <= RULES.lowPP;
+export const lowPPFactor = move => (lowPP(move) ? LOW_ACCURACY : 1);
 // Les attaques qui ne ratent jamais (Aéropique, Météores…) passent devant à puissance égale.
 const sureHitFactor = move => move.power && move.accuracy == null ? 1.02 : 1;
 
@@ -155,7 +158,7 @@ export function critFactor(move, baseSpeed, gen) {
 
 export function moveValue(move, pokemon, gen) {
   if (!move.power || move.power <= 20) return 0;
-  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen) * (usesSingleTM(move, pokemon) ? 0.9 : 1);
+  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * lowPPFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen) * (usesSingleTM(move, pokemon) ? 0.9 : 1);
 }
 // Un Pokémon nettement plus fort d'un côté (Aligatueur : 105 en Attaque, 79 en Attaque Spéciale) garde plutôt
 // des attaques de ce côté : ses boosts (Danse Lames…) ne servent qu'à elles.

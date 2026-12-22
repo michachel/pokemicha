@@ -142,6 +142,16 @@
       "ou": "maxHitsToWin, easyHits"
     },
     {
+      "sujet": "Notes plus strictes",
+      "regle": "A à partir de 8,5 points (B 6,5, C 4,5), et pas de A s'il est « Difficile » contre un des champions qu'il affronte (Dracaufeu contre Pierre). Les combats contre les champions peuvent la faire monter d'une lettre au plus, et jamais jusqu'à A (Feunard et Spectrum en Bleu : C de base, donc B au mieux). Une double faiblesse ×4 (Dracaufeu contre Roche) retire encore 0,5 point. Un Pokémon qu'on n'a qu'après la Ligue (Mewtwo) ne dépasse pas D : il ne sert pas pendant l'aventure. À partir de 2 badges, il faut le faire remonter s'il arrive 8 niveaux sous l'équipe (Tauros au Parc Safari). Un Pokémon qu'on n'a qu'après 4 badges ou plus (Tauros, Ronflex) ne peut pas être A : on fait la moitié de l'aventure sans lui.",
+      "ou": "grades, relevelGap, relevelMinBadges, quadWeakness"
+    },
+    {
+      "sujet": "PP",
+      "regle": "Une attaque avec 5 PP ou moins (Déflagration, Fatal-Foudre, Blizzard, Hydrocanon…) s'épuise vite : elle compte comme une attaque à défaut (un peu moins dans les builds, malus si le Pokémon doit compter dessus, elle n'entre pas dans le choix d'attaques pratiques).",
+      "ou": "lowPP"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
@@ -656,5 +666,19 @@
     ]
   },
   "maxHitsToWin": 4,
-  "easyHits": 2
+  "easyHits": 2,
+  "grades": {
+    "A": 8.5,
+    "B": 6.5,
+    "C": 4.5,
+    "maxRaise": 1,
+    "postgameMax": "D",
+    "noHardForA": true,
+    "raiseCap": "B",
+    "lateBadgesNoA": 4
+  },
+  "relevelGap": 8,
+  "relevelMinBadges": 2,
+  "lowPP": 5,
+  "quadWeakness": 0.5
 }

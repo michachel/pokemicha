@@ -542,7 +542,7 @@ const moves = {};
 for (const m of T.moves) {
   const id = Number(m.id);
   if (!usedMoves.has(id)) continue;
-  moves[id] = [moveName(id), TYPE_IDS[Number(m.type_id)], num(m.power), num(m.accuracy), Number(m.damage_class_id), Number(m.generation_id)];
+  moves[id] = [moveName(id), TYPE_IDS[Number(m.type_id)], num(m.power), num(m.accuracy), Number(m.damage_class_id), Number(m.generation_id), num(m.pp)];
 }
 const abilities = {};
 for (const id of usedAbilities) abilities[id] = abilityName(id);
