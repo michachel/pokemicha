@@ -153,7 +153,7 @@
     },
     {
       "sujet": "Suggestions (mode expert)",
-      "regle": "Pour une faiblesse de l'équipe, on propose les Pokémon qui y résistent ET ceux qui frappent fort ce type sans y être faibles (Feu contre Glace). Un type déjà dans l'équipe coûte plus cher (pas un 2e Pokémon Eau). S'il y a des faiblesses, un Pokémon qui n'en règle aucune n'est pas proposé (pas d'Électrik qui ne sert à rien).",
+      "regle": "Pour une faiblesse de l'équipe, on propose les Pokémon qui y résistent ET ceux qui frappent fort ce type sans y être faibles (Feu contre Glace). Un type déjà dans l'équipe coûte plus cher (pas un 2e Pokémon Eau). S'il y a des faiblesses, un Pokémon qui n'en règle aucune n'est pas proposé (pas d'Électrik qui ne sert à rien). La note solo du Pokémon est affichée et compte aussi (A +1,5, B +1, D −1).",
       "ou": "suggestions"
     },
     {
@@ -694,7 +694,13 @@
   "quadWeakness": 0.5,
   "suggestions": {
     "counterWeight": 1,
-    "sameTypePenalty": 1.5
+    "sameTypePenalty": 1.5,
+    "gradeBonus": {
+      "A": 1.5,
+      "B": 1,
+      "C": 0,
+      "D": -1
+    }
   },
   "statusMoves": false
 }

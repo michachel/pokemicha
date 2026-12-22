@@ -1,12 +1,19 @@
 import { useMemo, useState } from "react";
 import { suggest } from "../lib/analysis";
 import { sprite } from "../lib/data";
-import { TypeBadge } from "./ui";
+import { TypeBadge, Grade } from "./ui";
+import { soloRating } from "../lib/rating";
+import { RULES } from "../lib/rules";
 import { HowToGet } from "./SlotEditor";
 
 export default function Suggestions({ team, pool, gen, accuracy, teamFull, onAdd }) {
   const [legendary, setLegendary] = useState(false);
-  const list = useMemo(() => suggest(team, pool, gen, { allowLegendary: legendary }), [team, pool, gen, legendary, accuracy]); // eslint-disable-line react-hooks/exhaustive-deps
+  // La note solo compte aussi : entre deux Pokémon qui règlent la même faiblesse, le meilleur passe devant.
+  const ratings = useMemo(() => new Map(), [pool, gen]);
+  const rate = p => { if (!ratings.has(p.id)) ratings.set(p.id, soloRating(p, gen)); return ratings.get(p.id); };
+  const list = useMemo(() => suggest(team, pool, gen, { allowLegendary: legendary, limit: 30 })
+    .map(x => ({ ...x, rating: rate(x.pokemon), score: x.score + (RULES.suggestions.gradeBonus[rate(x.pokemon)?.grade] ?? 0) }))
+    .sort((a, b) => b.score - a.score).slice(0, 8), [team, pool, gen, legendary, accuracy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!team.some(Boolean)) {
     return <p className="muted empty">Commence ton équipe avec un ou deux Pokémon, les suggestions viendront compléter ses faiblesses.</p>;
@@ -22,11 +29,12 @@ export default function Suggestions({ team, pool, gen, accuracy, teamFull, onAdd
       </div>
       {!list.length && <p className="muted empty">Rien à suggérer : ton équipe n'a pas de faiblesse marquée.</p>}
       <ul className="suggest-list">
-        {list.map(({ pokemon: p, fixes, hurts, hits, counters }) => (
+        {list.map(({ pokemon: p, fixes, hurts, hits, counters, rating }) => (
           <li key={p.id} className="suggest-card">
             <img src={sprite(p.id)} alt="" width="72" height="72" loading="lazy" />
             <div className="suggest-main">
               <div className="suggest-title">
+                <Grade rating={rating} />
                 <strong>{p.name}</strong>
                 {p.types.map(t => <TypeBadge key={t} type={t} small />)}
               </div>
