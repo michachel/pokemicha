@@ -22,7 +22,7 @@ export default function Suggestions({ team, pool, gen, accuracy, teamFull, onAdd
       </div>
       {!list.length && <p className="muted empty">Rien à suggérer : ton équipe n'a pas de faiblesse marquée.</p>}
       <ul className="suggest-list">
-        {list.map(({ pokemon: p, fixes, hurts, hits }) => (
+        {list.map(({ pokemon: p, fixes, hurts, hits, counters }) => (
           <li key={p.id} className="suggest-card">
             <img src={sprite(p.id)} alt="" width="72" height="72" loading="lazy" />
             <div className="suggest-main">
@@ -31,6 +31,7 @@ export default function Suggestions({ team, pool, gen, accuracy, teamFull, onAdd
                 {p.types.map(t => <TypeBadge key={t} type={t} small />)}
               </div>
               {fixes.length > 0 && <p>Résiste à {fixes.map(t => <TypeBadge key={t} type={t} small />)}</p>}
+              {counters.length > 0 && <p>Frappe fort ce qui menace ton équipe : {counters.map(t => <TypeBadge key={t} type={t} small />)}</p>}
               {hits.length > 0 && <p>Touche fort {hits.map(t => <TypeBadge key={t} type={t} small />)}</p>}
               {hurts.length > 0 && <p className="muted">Mais aussi faible à {hurts.map(t => <TypeBadge key={t} type={t} small />)}</p>}
               <HowToGet pokemon={p} />

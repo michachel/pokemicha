@@ -152,6 +152,11 @@
       "ou": "lowPP"
     },
     {
+      "sujet": "Suggestions (mode expert)",
+      "regle": "Pour une faiblesse de l'équipe, on propose les Pokémon qui y résistent ET ceux qui frappent fort ce type sans y être faibles (Feu contre Glace). Un type déjà dans l'équipe coûte plus cher (pas un 2e Pokémon Eau). S'il y a des faiblesses, un Pokémon qui n'en règle aucune n'est pas proposé (pas d'Électrik qui ne sert à rien).",
+      "ou": "suggestions"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
@@ -681,5 +686,9 @@
   "relevelGap": 8,
   "relevelMinBadges": 2,
   "lowPP": 5,
-  "quadWeakness": 0.5
+  "quadWeakness": 0.5,
+  "suggestions": {
+    "counterWeight": 1,
+    "sameTypePenalty": 1.5
+  }
 }

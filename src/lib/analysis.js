@@ -1,3 +1,4 @@
+import { RULES } from "./rules";
 import { accuracyFactor } from "./prefs";
 import { avoided, drawbackFactor, lowAccuracyFactor, lowPPFactor, usableLearn } from "./team";
 import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory, strikeForce } from "./types";
@@ -42,21 +43,25 @@ export function suggest(team, pool, gen, { allowLegendary = false, limit = 8 } =
     .filter(p => p.status === "ok" && p.final && !p.mega && !taken.has(p.chain) && (allowLegendary || (!p.legendary && !p.mythical)))
     .map(p => {
       let score = 0;
-      const fixes = [], hurts = [];
+      const fixes = [], hurts = [], counters = [];
       for (const r of weak) {
         const m = Math.min(...[null, ...p.abilities.filter(a => !a.hidden).map(a => a.id)]
           .map(a => defensiveMultiplier(r.type, p.types, gen, a)));
         const w = Math.max(r.net, 1);
         if (m < 1) { score += w * (m === 0 ? 1.5 : 1); fixes.push(r.type); }
         else if (m > 1) { score -= w; hurts.push(r.type); }
+        // Il frappe fort ce qui menace l'équipe, sans y être faible (Feu contre Glace).
+        if (m <= 1 && p.types.some(t => effectiveness(t, [r.type], gen) >= 2)) { score += w * RULES.suggestions.counterWeight; counters.push(r.type); }
       }
       const hits = cover.filter(def => p.types.some(t => effectiveness(t, [def], gen) >= 2));
       score += hits.length * 0.5;
-      score -= p.types.filter(t => teamTypes.has(t)).length * 0.75;
+      // Un 2e Pokémon du même type n'apporte pas grand-chose.
+      score -= p.types.filter(t => teamTypes.has(t)).length * RULES.suggestions.sameTypePenalty;
       score += p.bst / 600;
-      return { pokemon: p, score, fixes, hurts, hits };
+      return { pokemon: p, score, fixes, hurts, hits, counters };
     })
-    .filter(s => s.fixes.length || s.hits.length)
+    // S'il y a des faiblesses, il doit en régler au moins une (pas un Électrik qui ne sert à rien).
+    .filter(s => (weak.length ? s.fixes.length || s.counters.length : s.hits.length))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }
