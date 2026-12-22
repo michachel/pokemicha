@@ -168,8 +168,8 @@
     },
     {
       "sujet": "Couverture (mode expert)",
-      "regle": "Pour chaque type adverse : « Validé » si au moins 2 Pokémon de l'équipe le touchent en super efficace ; « Sans souci » si en plus l'un d'eux résiste à ce type ; sinon « Neutre » (« Manque » si personne ne le touche en super efficace).",
-      "ou": "coverageVerdict"
+      "regle": "Pour chaque type adverse : « Validé » si au moins 2 Pokémon de l'équipe le touchent en super efficace ; « Sans souci » si en plus l'un d'eux résiste à ce type ; sinon « Neutre » (« Manque » si personne ne le touche en super efficace). Dans chaque case, on prend l'attaque qui fait le plus de dégâts, sans regarder la précision ni les PP ; si une attaque de son type fait presque autant (90 % ou plus), on prend celle de son type.",
+      "ou": "coverageVerdict, coverageVerdict.stabTolerance"
     },
     {
       "sujet": "Mes règles",
@@ -722,6 +722,7 @@
     ]
   },
   "coverageVerdict": {
-    "validMin": 2
+    "validMin": 2,
+    "stabTolerance": 0.9
   }
 }

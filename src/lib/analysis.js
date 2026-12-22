@@ -97,15 +97,16 @@ export function damageReport(team, gen) {
   const members = team.filter(Boolean);
   return typesOfGen(gen).map(def => {
     const per = members.map(m => {
-      let best = null;
-      for (const move of m.moves || []) {
-        const h = hitOn(m, move, def, gen);
-        if (h && (!best || h.score > best.score)) best = h;
-      }
-      return best;
+      // L'attaque qui fait le plus mal, sans regarder la précision ni les PP (Micha) ; si une attaque de son type
+      // fait presque autant, on prend celle de son type.
+      const hits = (m.moves || []).map(move => hitOn(m, move, def, gen)).filter(h => h && h.force > 0);
+      if (!hits.length) return null;
+      const top = hits.reduce((a, b) => (b.force > a.force ? b : a));
+      const stab = hits.filter(h => h.stab > 1).reduce((a, b) => (!a || b.force > a.force ? b : a), null);
+      return stab && stab.force >= top.force * RULES.coverageVerdict.stabTolerance ? stab : top;
     });
     let top = -1;
-    per.forEach((b, i) => { if (b && (top === -1 || b.score > per[top].score)) top = i; });
+    per.forEach((b, i) => { if (b && (top === -1 || b.force > per[top].force)) top = i; });
     // Verdict (Micha) : au moins 2 membres super efficaces = validé ; si en plus l'un d'eux résiste à ce type,
     // sans souci ; sinon neutre (ou manque si personne).
     const se = members.filter((m, i) => per[i] && per[i].eff >= 2);

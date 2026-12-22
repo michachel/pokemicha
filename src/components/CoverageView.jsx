@@ -3,7 +3,7 @@ import { damageReport, bestMovesAgainst, boostFor } from "../lib/analysis";
 import { uselessMoves, drawbackNote } from "../lib/team";
 import { sprite } from "../lib/data";
 import { LEVEL, TYPE_FR } from "../lib/types";
-import { TypeBadge, AccuracyChoice } from "./ui";
+import { TypeBadge } from "./ui";
 
 const VERDICT_LABEL = { safe: "Sans souci", valid: "Validé", neutral: "Neutre", missing: "Manque" };
 const VERDICT_HELP = {
@@ -59,12 +59,11 @@ export default function CoverageView({ team, gen, onChange }) {
       <p className="muted small">
         Pour chaque type adverse, la meilleure des 4 attaques de chaque Pokémon et sa force de frappe : puissance de
         l'attaque × Attaque (ou Attaque Spéciale) du Pokémon au niveau {LEVEL} ÷ 100 × 1,5 si l'attaque est de son type ×
-        efficacité. Encadré en vert : le meilleur choix de l'équipe. Clique sur une case pour voir les 5 meilleures
+        efficacité (sans regarder la précision ni les PP ; à dégâts presque égaux, l'attaque de son type passe devant). Encadré en vert : le meilleur choix de l'équipe. Clique sur une case pour voir les 5 meilleures
         attaques qu'il peut apprendre contre ce type. « Ne sert pas » : l'attaque n'est la meilleure contre aucun type, tu
         peux la remplacer sans rien perdre. Si le Pokémon a une attaque de boost (Danse Lames, Danse Draco…), la
         force après une utilisation est indiquée en dessous.
       </p>
-      <p className="muted small accuracy-line">Pour choisir les attaques : <AccuracyChoice /></p>
       {noMoves.length > 0 && (
         <p className="muted small">Sans attaque offensive choisie : {noMoves.map(m => m.pokemon.name).join(", ")}.</p>
       )}
