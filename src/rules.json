@@ -167,6 +167,11 @@
       "ou": "harmlessTypes"
     },
     {
+      "sujet": "Couverture (mode expert)",
+      "regle": "Pour chaque type adverse : « Validé » si au moins 2 Pokémon de l'équipe le touchent en super efficace ; « Sans souci » si en plus l'un d'eux résiste à ce type ; sinon « Neutre » (« Manque » si personne ne le touche en super efficace).",
+      "ou": "coverageVerdict"
+    },
+    {
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
@@ -715,5 +720,8 @@
       "ghost",
       "dragon"
     ]
+  },
+  "coverageVerdict": {
+    "validMin": 2
   }
 }

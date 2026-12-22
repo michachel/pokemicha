@@ -884,3 +884,8 @@ summary.tl-head:hover { background: #fff; }
 .rules-number input { width: 80px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 6px; font-weight: 700; }
 .rules-group h3 { margin: 18px 0 2px; font-size: 1rem; }
 .row-harmless { opacity: .45; }
+.cov-verdict { font-weight: 700; font-size: .85rem; white-space: nowrap; text-align: center; }
+.cov-safe { color: #1d7a3a; }
+.cov-valid { color: #2c6fb0; }
+.cov-neutral { color: #777; }
+.cov-missing { color: #c0392b; }

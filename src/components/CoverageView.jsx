@@ -5,6 +5,13 @@ import { sprite } from "../lib/data";
 import { LEVEL, TYPE_FR } from "../lib/types";
 import { TypeBadge, AccuracyChoice } from "./ui";
 
+const VERDICT_LABEL = { safe: "Sans souci", valid: "Validé", neutral: "Neutre", missing: "Manque" };
+const VERDICT_HELP = {
+  safe: "Au moins 2 Pokémon le touchent en super efficace, et l'un d'eux résiste à ses attaques.",
+  valid: "Au moins 2 Pokémon le touchent en super efficace.",
+  neutral: "Un seul Pokémon le touche en super efficace.",
+  missing: "Personne ne le touche en super efficace.",
+};
 const EFF_LABEL = { 0: "0", 0.25: "¼", 0.5: "½", 2: "2", 4: "4" };
 
 function EffTag({ eff }) {
@@ -66,6 +73,7 @@ export default function CoverageView({ team, gen, onChange }) {
           <thead>
             <tr>
               <th scope="col">Type adverse</th>
+              <th scope="col">Bilan</th>
               {members.map(m => {
                 const useless = uselessMoves(m.moves, m.pokemon, gen);
                 return (
@@ -99,6 +107,7 @@ function Row({ r, members, gen, missing, selected, pick, onChange }) {
     <>
       <tr className={missing ? "row-alert" : ""}>
         <th scope="row"><TypeBadge type={r.type} /></th>
+        <td className={`cov-verdict cov-${r.verdict}`} title={VERDICT_HELP[r.verdict]}>{VERDICT_LABEL[r.verdict]}</td>
         {r.per.map((b, i) => (
           <Cell key={members[i].slot} best={b} boost={b && boostFor(members[i], b.cat, gen)} highlight={i === r.top}
             selected={open?.slot === members[i].slot} onSelect={() => pick(members[i].slot, r.type)} />
@@ -106,7 +115,7 @@ function Row({ r, members, gen, missing, selected, pick, onChange }) {
       </tr>
       {open && (
         <tr className="dmg-detail">
-          <td colSpan={members.length + 1}>
+          <td colSpan={members.length + 2}>
             <BestMoves member={open} type={r.type} gen={gen} current={r.per[members.indexOf(open)]}
               onUse={(newMove, oldMove) => {
                 const moves = oldMove

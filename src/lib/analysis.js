@@ -106,7 +106,12 @@ export function damageReport(team, gen) {
     });
     let top = -1;
     per.forEach((b, i) => { if (b && (top === -1 || b.score > per[top].score)) top = i; });
-    return { type: def, per, top };
+    // Verdict (Micha) : au moins 2 membres super efficaces = validé ; si en plus l'un d'eux résiste à ce type,
+    // sans souci ; sinon neutre (ou manque si personne).
+    const se = members.filter((m, i) => per[i] && per[i].eff >= 2);
+    const safe = se.some(m => defensiveMultiplier(def, m.pokemon.types, gen, m.ability) < 1);
+    const verdict = se.length >= RULES.coverageVerdict.validMin ? (safe ? "safe" : "valid") : se.length ? "neutral" : "missing";
+    return { type: def, per, top, verdict, se: se.length };
   });
 }
 
