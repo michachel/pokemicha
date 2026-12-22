@@ -6,6 +6,7 @@ import { STYLES, buildTeam, alternatives, reasonFor, candidates, finalOf, member
 import { TeamTimeline, HmSummary } from "./TeamJourney";
 import { TypeBadge, Grade, inkOn } from "./ui";
 import TeamGuide from "./TeamGuide";
+import { changedRules, saveMyRules } from "../lib/rules";
 
 // Favoris de « Mon top » (toutes générations), pour le style « Mes chouchous d'abord ».
 function topFavorites() {
@@ -79,6 +80,12 @@ export default function Wizard({ game, onLeave, onExpert }) {
         </div>
       </header>
 
+      {changedRules.length > 0 && (
+        <p className="notice">
+          Tes règles perso sont actives ({changedRules.map(r => r.label.toLowerCase()).join(", ")}) : les notes en tiennent compte.{" "}
+          <button className="link-button" onClick={() => { saveMyRules({}); location.reload(); }}>Revenir aux règles du site</button>
+        </p>
+      )}
       <ol className="wizard-steps" aria-label="Étapes">
         {STEPS.map((label, k) => (
           <li key={label} className={k === at ? "on" : k < at ? "done" : ""} aria-current={k === at ? "step" : undefined}>
