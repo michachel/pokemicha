@@ -212,7 +212,9 @@ const GIFT_TMS = RULES.giftTms;
   const poolTypes = new Set(pokemon.learnset
     .filter(l => usableLearn(l) && l.move.power >= 70 && moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon) &&
       drawbackFactor(l.move) === 1 && (l.move.accuracy ?? 100) >= RULES.lowAccuracy &&
-      (moveCategory(l.move, gen) === "physical" ? atk : spa) >= MP.statMin)
+      (moveCategory(l.move, gen) === "physical" ? atk : spa) >= MP.statMin &&
+      // Une attaque Normal n'élargit pas le choix d'attaques, sauf pour un Pokémon Normal (Micha).
+      (l.move.type !== "normal" || !MP.normalOnlyForNormal || pokemon.types.includes("normal")))
     .map(l => l.move.type));
   const mp = poolTypes.size >= MP.great ? 1 : poolTypes.size >= MP.good ? 0 : -1;
   reasons.push([mp >= 0 ? "+" : "-", mp >= 1

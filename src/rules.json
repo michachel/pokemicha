@@ -128,7 +128,7 @@
     },
     {
       "sujet": "Choix d'attaques",
-      "regle": "Choix d'attaques : on compte les types d'attaques puissantes (70 ou plus) qu'il utilise bien et qui sont pratiques : sa stat pour cette attaque (Attaque ou Attaque Spéciale / Spécial) d'au moins 75, précise, sans défaut, apprise par niveau ou par CT/CS hors casino. 3 types ou plus : très bon choix ; 2 : correct ; 1 seul : peu de choix. Voltali en Gen 1 (65 en Attaque) ne profite pas des CT physiques ; Krabboss (50 en Spécial) pas des CT spéciales.",
+      "regle": "Choix d'attaques : on compte les types d'attaques puissantes (70 ou plus) qu'il utilise bien et qui sont pratiques : sa stat pour cette attaque (Attaque ou Attaque Spéciale / Spécial) d'au moins 75, précise, sans défaut, apprise par niveau ou par CT/CS hors casino. 3 types ou plus : très bon choix ; 2 : correct ; 1 seul : peu de choix. Voltali en Gen 1 (65 en Attaque) ne profite pas des CT physiques ; Krabboss (50 en Spécial) pas des CT spéciales. Une attaque Normal ne compte pas dans le choix d'attaques, sauf pour un Pokémon de type Normal.",
       "ou": "movePool"
     },
     {
@@ -611,7 +611,8 @@
   "movePool": {
     "statMin": 75,
     "great": 3,
-    "good": 2
+    "good": 2,
+    "normalOnlyForNormal": true
   },
   "shopTms": {
     "_doc": "CT achetables à volonté (Centre Commercial de Céladon, 2e étage, d'après pret/pokered)",
