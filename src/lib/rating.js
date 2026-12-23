@@ -2,7 +2,7 @@ import { RULES } from "./rules";
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
-import { harmlessType, currentGameId, boostingAbility, abilityFactor, drawbackFactor, drawbackNote, lowAccuracyFactor, lowPP, lowPPFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
+import { harmlessType, currentGameId, boostingAbility, abilityFactor, drawbackFactor, drawbackNote, lowAccuracyFactor, lowPP, lowPPFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel, tmBadges } from "./team";
 import { formAt, movesAt, progression } from "./progress";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
@@ -271,6 +271,41 @@ const GIFT_TMS = RULES.giftTms;
       reasons.push(["-", `Arrive au niveau ${catchFrom.catchLevel}${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} quand ton équipe est vers le niveau ${teamLevel} : il faut le faire remonter`]);
     }
   }
+  // Jouable tout le long (Micha : Scarhino en Argent n'a que des attaques Normal jusqu'à Mégacorne au niv. 54, c'est un
+  // poids mort pendant l'aventure). On regarde ses attaques sans CT tous les 5 niveaux, de son obtention au niveau 45 :
+  // a-t-il une bonne attaque (de son type, puissance 60 ou plus ; ou une autre de puissance 80 ou plus), sans défaut ?
+  const PL = RULES.playable;
+  let playShare = null;
+  if (PL?.on && startLevel != null && startLevel < PL.toLevel) {
+    // CT et CS (Micha : des CT intéressantes tout le long de l'histoire, ça compte aussi) : seulement une fois qu'on
+    // les a (badges estimés d'après le niveau : 12 + 6 par badge) ; jeux sans dates des CT : à partir du niveau 30.
+    const machines = pokemon.learnset.filter(l => l.method === "M" && l.move.power && usableLearn(l));
+    const tmFrom = l => {
+      if ((GIFT_TMS[currentGameId()] || GIFT_TMS[gen] || []).includes(l.move.id)) return 0;
+      const b = tmBadges(l.move.id);
+      return b === undefined ? PL.unknownTmLevel : b >= 9 ? 99 : 12 + 6 * b;
+    };
+    // Une attaque Normal ne rend pas un Pokémon jouable, sauf s'il est de type Normal (Micha : « des attaques normales »).
+    const good = (m, f) => m.power && moveCategory(m, gen) !== "status" && !avoided(m, f) && drawbackFactor(m) === 1 &&
+      (m.accuracy ?? 100) >= RULES.lowAccuracy && (m.type !== "normal" || f.types.includes("normal")) &&
+      (f.types.includes(m.type) ? m.power >= PL.stabPower : m.power >= PL.otherPower);
+    let ok = 0, n = 0, firstOk = null;
+    for (let lv = Math.max(PL.fromLevel, startLevel); lv <= PL.toLevel; lv += PL.step) {
+      const f = formAt(pokemon, lv, null, gen) || pokemon;
+      n++;
+      const tms = machines.filter(l => tmFrom(l) <= lv).map(l => l.move);
+      if ([...movesAt(f, lv, gen), ...tms].some(m => good(m, f))) { ok++; if (firstOk == null) firstOk = lv; }
+    }
+    const share = n ? ok / n : 1;
+    playShare = share;
+    if (share < PL.okShare) {
+      const pen = share < PL.badShare ? PL.badPenalty : PL.midPenalty;
+      cost += pen;
+      reasons.push(["-", firstOk == null
+        ? `Pas de bonne attaque (niveau ou CT déjà obtenue) avant le niveau ${PL.toLevel} : un poids mort pendant l'aventure`
+        : `Pas de bonne attaque (niveau ou CT déjà obtenue) avant le niveau ${firstOk} environ : peu jouable une bonne partie de l'aventure`]);
+    }
+  }
   if (pokemon.slowGrowth && RULES.timeCosts.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
   // Reçu par échange avec un PNJ (M. Mime contre Abra) : il gagne 50 % d'expérience en plus, il rattrape vite.
   const traded = catchFrom.how?.locations?.length && catchFrom.how.locations.every(l => l[1] === "Échange PNJ");
@@ -337,7 +372,7 @@ const GIFT_TMS = RULES.giftTms;
     grade = "B";
     reasons.push(["-", `Pas plus que B : on passe presque toute l'aventure avec ${first.name}, ${pokemon.name} n'arrive qu'à la fin`]);
   }
-  return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null, prog };
+  return { grade, total, reasons, stab, start, badges, startFrom: first !== pokemon ? first.name : null, prog, playShare };
 }
 
 // « dès le départ », « après 3 badges », « après la Ligue »…

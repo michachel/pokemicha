@@ -195,6 +195,11 @@
       "sujet": "Mode guidé : chaque membre doit apporter quelque chose",
       "regle": "Un Pokémon proposé (hors starter et Pokémon demandés) doit protéger l'équipe contre une faiblesse que plusieurs membres partagent, ou toucher en super efficace un type que l'équipe ne touchait pas, avec une vraie attaque de son type (puissance 60 ou plus, apprise avant le niveau 40, ou une CS). Sinon, il passe nettement derrière les autres (Granbull en Argent ; Scarhino en Argent : pas d'attaque Combat, Mégacorne au niveau 54).",
       "ou": "wizard.uselessMemberPenalty, wizard.stabMinPower, wizard.stabByLevel, src/lib/wizard.js"
+    },
+    {
+      "sujet": "Jouable tout le long de l'aventure",
+      "regle": "De son obtention (au plus tôt niveau 7) au niveau 45, on regarde tous les 5 niveaux s'il a une bonne attaque : par niveau, ou par CS / CT déjà obtenue à ce moment de l'histoire (badges estimés : 12 + 6 par badge ; jeux sans dates des CT : à partir du niveau 30). Bonne attaque = de son type et de puissance 55 ou plus (Tranch'Herbe), ou d'un autre type et de puissance 80 ou plus, précise et sans défaut ; une attaque Normal ne compte que pour un Pokémon Normal. S'il en a moins de 60 % du temps : −0,5 ; moins de 30 % du temps : −1 (Scarhino en Argent : que des attaques Normal jusqu'à Mégacorne au niveau 54).",
+      "ou": "playable"
     }
   ],
   "casinoTms": {
@@ -1242,6 +1247,20 @@
   "wizard": {
     "uselessMemberPenalty": 2,
     "stabMinPower": 60,
-    "stabByLevel": 40
+    "stabByLevel": 40,
+    "deadWeightPenalty": 2
+  },
+  "playable": {
+    "on": true,
+    "fromLevel": 7,
+    "toLevel": 45,
+    "step": 5,
+    "stabPower": 55,
+    "otherPower": 80,
+    "okShare": 0.6,
+    "badShare": 0.3,
+    "midPenalty": 0.5,
+    "badPenalty": 1,
+    "unknownTmLevel": 30
   }
 }

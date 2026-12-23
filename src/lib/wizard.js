@@ -40,6 +40,8 @@ export function candidates(data, game, { starterChains = [], allowLegendary, gen
 function soloValue(p, rating, style, favorites) {
   if (!rating) return -10;
   let v = GRADE_VALUE[rating.grade] + rating.total / 20;
+  // Poids mort pendant l'aventure (Micha : Scarhino, Kapoera en Argent) : on le propose en dernier recours.
+  if (rating.playShare != null && rating.playShare < RULES.playable.badShare) v -= RULES.wizard.deadWeightPenalty;
   const phases = rating.prog?.phases || [];
   if (style === "early") {
     const early = phases[0]?.grade;
