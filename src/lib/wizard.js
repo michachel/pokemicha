@@ -121,6 +121,11 @@ export function reasonFor(member, team, rating, { starter, wanted, favorites }, 
     const weak = weaknessReport(others, gen).filter(r => r.weak >= 2 && r.resist === 0);
     const covers = weak.filter(r => defensiveMultiplier(r.type, p.types, gen, member.ability) < 1).map(r => TYPE_FR[r.type]);
     if (covers.length) out.push(`protège l'équipe contre ${covers.slice(0, 2).join(" et ")}`);
+    // Types que le reste de l'équipe ne touche pas en super efficace et que ses vraies attaques touchent.
+    const hit = new Set(coverageReport(others, gen).filter(r => r.best >= 2).map(r => r.type));
+    const mine = usefulTypes(p);
+    const adds = typesOfGen(gen).filter(t => !hit.has(t) && mine.some(a => effectiveness(a, [t], gen) >= 2)).map(t => TYPE_FR[t]);
+    if (adds.length) out.push(`touche en super efficace ${adds.slice(0, 2).join(" et ")}${adds.length > 2 ? "…" : ""}`);
   }
   if (rating) {
     const when = whenText(rating);
@@ -128,6 +133,8 @@ export function reasonFor(member, team, rating, { starter, wanted, favorites }, 
     const best = rating.prog?.phases?.filter(ph => ph.grade === "A").map(ph => ph.label.toLowerCase());
     if (best?.length) out.push(`très fort en ${best.join(" et ")} d'aventure`);
   }
+  // Sans données de capture ni de champions (Violet…), au moins sa note en solo.
+  if (!out.length && rating) out.push(`note ${rating.grade} en solo`);
   const text = out.join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1) + ".";
 }
