@@ -46,6 +46,7 @@ export const SETTINGS = [
   ...[["casino", "Pénaliser les Pokémon du casino", "Il faut gagner beaucoup de jetons."],
       ["relevel", "Pénaliser un Pokémon à faire remonter", "Il arrive bien plus bas que ton équipe."],
       ["slowGrowth", "Pénaliser la courbe d'expérience lente", "Minidraco, Lokhlass…"],
+      ["friendship", "Pénaliser l'évolution par bonheur", "Mentali, Noctali, Nostenfer…"],
       ["lateEvolution", "Pénaliser une forme finale tardive", "Dracolosse au niveau 55 : pas plus que B."]].map(([k, label, hint]) => ({
     key: `t_${k}`, kind: "bool", def: BASE.timeCosts[k], group: "Temps de jeu", label, hint, apply: (r, v) => { r.timeCosts[k] = v; } })),
   { key: "egg", kind: "bool", def: BASE.moveSources.egg, group: "Attaques et talents", label: "Compter les attaques par œuf", hint: "Pour ceux qui font de la reproduction.",

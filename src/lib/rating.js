@@ -271,6 +271,10 @@ const GIFT_TMS = RULES.giftTms;
       reasons.push(["-", `Arrive au niveau ${catchFrom.catchLevel}${catchFrom !== pokemon ? ` (${catchFrom.name})` : ""} quand ton équipe est vers le niveau ${teamLevel} : il faut le faire remonter`]);
     }
   }
+  // Évolution par bonheur (Mentali, Noctali, Nostenfer…) : il faut le garder longtemps dans l'équipe (Micha : Mentali en Argent).
+  if (RULES.timeCosts.friendship && /Bonheur/.test(pokemon.how?.evolution || "")) {
+    cost += 0.5; reasons.push(["-", "Évolue par bonheur : il faut le garder longtemps dans l'équipe avant qu'il évolue"]);
+  }
   if (pokemon.slowGrowth && RULES.timeCosts.slowGrowth) { cost += 0.5; reasons.push(["-", "Monte lentement en niveau (courbe d'expérience lente)"]); }
   // Reçu par échange avec un PNJ (M. Mime contre Abra) : il gagne 50 % d'expérience en plus, il rattrape vite.
   const traded = catchFrom.how?.locations?.length && catchFrom.how.locations.every(l => l[1] === "Échange PNJ");
@@ -311,6 +315,11 @@ const GIFT_TMS = RULES.giftTms;
   if (WC.on && offCat && !rescue && off < WC.statMax && otherStat - off >= WC.gap && "DCBA".indexOf(grade) > "DCBA".indexOf(WC.cap)) {
     grade = WC.cap;
     reasons.push(["-", `Pas plus que ${WC.cap} : ses attaques de son type utilisent ${offName === "Attaque" ? "son Attaque" : `son ${offName}`} (${off}), pas ${offCat === "physical" ? (gen === 1 ? "son Spécial" : "son Attaque Spéciale") : "son Attaque"} (${otherStat})`]);
+  }
+  // Un seul type d'attaque puissante (Mentali en Argent : que du Psy) : il bloque contre ce qui lui résiste, pas de A.
+  if (MP.singleTypeCap && poolTypes.size <= 1 && "DCBA".indexOf(grade) > "DCBA".indexOf(MP.singleTypeCap)) {
+    grade = MP.singleTypeCap;
+    reasons.push(["-", `Pas plus que ${MP.singleTypeCap} : il ne frappe fort qu'avec ${poolTypes.size ? "un seul type" : "aucun type"} d'attaque`]);
   }
   // Pas de A s'il est en difficulté contre un des champions (Dracaufeu contre Pierre en Bleu).
   // Au début du jeu, ça compte moins (Micha) : on ne regarde pas les 3 premières arènes (Nidoking contre Pierre).

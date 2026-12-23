@@ -190,6 +190,16 @@
       "sujet": "Fabuleux",
       "regle": "Les Pokémon fabuleux (Manaphy, Darkrai, Shaymin, Arceus, Celebi, Jirachi, Deoxys, Mew, Victini, Magearna…) ne comptent pas en solo : ils viennent d'une distribution, d'un Pass ou d'un autre jeu. Exceptions, obtenus dans le jeu même : Pêchaminus (Écarlate/Violet, extension), Arceus, Phione et Manaphy (Légendes Arceus).",
       "ou": "solo.events, inGameMythicals"
+    },
+    {
+      "sujet": "Évolution par bonheur",
+      "regle": "Un Pokémon qui évolue par bonheur (Mentali, Noctali, Nostenfer, Leveinard…) perd 0,5 : il faut le garder longtemps dans l'équipe avant qu'il évolue.",
+      "ou": "timeCosts.friendship"
+    },
+    {
+      "sujet": "Un seul type d'attaque",
+      "regle": "Un Pokémon qui ne frappe fort qu'avec un seul type d'attaque (puissance 70 ou plus, qu'il utilise bien) ne dépasse pas B : il bloque contre ce qui lui résiste (Mentali en Argent, Voltali en Bleu).",
+      "ou": "movePool.singleTypeCap"
     }
   ],
   "casinoTms": {
@@ -784,7 +794,8 @@
     "casino": true,
     "relevel": true,
     "slowGrowth": true,
-    "lateEvolution": true
+    "lateEvolution": true,
+    "friendship": true
   },
   "moveSources": {
     "egg": false,
@@ -809,7 +820,8 @@
     "statMin": 75,
     "great": 3,
     "good": 2,
-    "normalOnlyForNormal": true
+    "normalOnlyForNormal": true,
+    "singleTypeCap": "B"
   },
   "shopTms": {
     "_doc": "CT achetables à volonté (Centre Commercial de Céladon, 2e étage, d'après pret/pokered)",
