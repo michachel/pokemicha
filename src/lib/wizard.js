@@ -90,11 +90,20 @@ function synergy(member, team, gen) {
   // Micha (Granbull en Argent) : un membre qui ne protège de rien et dont les types (ses attaques de son type) ne
   // touchent en super efficace aucun type que l'équipe ne touche pas déjà n'apporte rien à l'équipe.
   // Une CT de couverture (Ball'Ombre) ne suffit pas : n'importe qui peut l'apprendre.
+  if (!protects && !newStabFor(member, team, gen)) s -= RULES.wizard.uselessMemberPenalty;
+  return s;
+}
+function newStabFor(member, team, gen) {
   const hit = new Set(coverageReport(team, gen).filter(r => r.best >= 2).map(r => r.type));
   const mine = usefulTypes(member.pokemon);
-  const newStab = typesOfGen(gen).some(t => !hit.has(t) && mine.some(a => effectiveness(a, [t], gen) >= 2));
-  if (!protects && !newStab) s -= RULES.wizard.uselessMemberPenalty;
-  return s;
+  return typesOfGen(gen).some(t => !hit.has(t) && mine.some(a => effectiveness(a, [t], gen) >= 2));
+}
+// Apporte quelque chose : protège d'une faiblesse partagée ou ajoute un type touché en super efficace (vraie attaque).
+function contributes(member, team, gen) {
+  if (!team.length) return true;
+  const protects = weaknessReport(team, gen).some(r => r.weak >= 2 && r.net > 0 &&
+    defensiveMultiplier(r.type, member.pokemon.types, gen, member.ability) < 1);
+  return protects || newStabFor(member, team, gen);
 }
 
 // Une raison courte et parlante pour chaque membre.
@@ -106,7 +115,8 @@ export function reasonFor(member, team, rating, { starter, wanted, favorites }, 
   else if (favorites.has(p.species) || favorites.has(p.id)) out.push("Un de tes chouchous");
   const others = team.filter(m => m && m.pokemon.id !== p.id);
   if (others.length) {
-    const weak = weaknessReport(others, gen).filter(r => r.weak >= 2);
+    // Micha (Voltali en Bleu avec Nidoking) : pas « protège contre Électrik » si un autre membre y résiste déjà.
+    const weak = weaknessReport(others, gen).filter(r => r.weak >= 2 && r.resist === 0);
     const covers = weak.filter(r => defensiveMultiplier(r.type, p.types, gen, member.ability) < 1).map(r => TYPE_FR[r.type]);
     if (covers.length) out.push(`protège l'équipe contre ${covers.slice(0, 2).join(" et ")}`);
   }
@@ -210,15 +220,18 @@ export function finalizeTeam(team, gen, hms = []) {
 export function bestAdditions(pool, team, gen, style, favorites, rate, used, n = 3, hms = []) {
   // CS réparties dans l'équipe : un Pokémon qui apprend une CS que personne n'a encore compte un peu plus.
   const uncovered = hms.filter(h => !team.some(m => learnsTM(m.pokemon, h.id)));
-  return pool
+  const scored = pool
     .filter(p => !used.has(p.chain))
     .map(p => {
       const m = memberOf(p, gen, team);
       const hmBonus = uncovered.filter(h => learnsTM(p, h.id)).length * 0.4;
-      return { pokemon: p, member: m, score: soloValue(p, rate(p), style, favorites) + synergy(m, team, gen) + hmBonus };
+      return { pokemon: p, member: m, score: soloValue(p, rate(p), style, favorites) + synergy(m, team, gen) + hmBonus,
+        good: RULES.wizard.minGrade.includes(rate(p)?.grade) && contributes(m, team, gen) };
     })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, n);
+    .sort((a, b) => b.score - a.score);
+  // Micha (Machopeur C en Bleu) : pas de Pokémon noté C ou D tant qu'un Pokémon noté A ou B apporte quelque chose.
+  const good = scored.filter(x => x.good);
+  return [...good, ...scored.filter(x => !x.good)].slice(0, n);
 }
 
 // Remplaçants pour la place `i` : les 3 meilleurs avec les 5 autres membres.

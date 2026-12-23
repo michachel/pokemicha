@@ -200,6 +200,11 @@
       "sujet": "Jouable tout le long de l'aventure",
       "regle": "De son obtention (au plus tôt niveau 7) au niveau 45, on regarde tous les 5 niveaux s'il a une bonne attaque : par niveau, ou par CS / CT déjà obtenue à ce moment de l'histoire (badges estimés : 12 + 6 par badge ; jeux sans dates des CT : à partir du niveau 30). Bonne attaque = de son type et de puissance 55 ou plus (Tranch'Herbe), ou d'un autre type et de puissance 80 ou plus, précise et sans défaut ; une attaque Normal ne compte que pour un Pokémon Normal. S'il en a moins de 60 % du temps : −0,5 ; moins de 30 % du temps : −1 (Scarhino en Argent : que des attaques Normal jusqu'à Mégacorne au niveau 54).",
       "ou": "playable"
+    },
+    {
+      "sujet": "Mode guidé : notes des Pokémon proposés",
+      "regle": "Le mode guidé ne propose un Pokémon noté C ou D (hors starter et Pokémon demandés) que si aucun Pokémon noté A ou B n'apporte quelque chose à l'équipe (Machopeur en Bleu : Kicklee passe devant).",
+      "ou": "wizard.minGrade, src/lib/wizard.js"
     }
   ],
   "casinoTms": {
@@ -1248,7 +1253,11 @@
     "uselessMemberPenalty": 2,
     "stabMinPower": 60,
     "stabByLevel": 40,
-    "deadWeightPenalty": 2
+    "deadWeightPenalty": 2,
+    "minGrade": [
+      "A",
+      "B"
+    ]
   },
   "playable": {
     "on": true,
