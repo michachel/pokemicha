@@ -190,6 +190,11 @@
       "sujet": "Fabuleux",
       "regle": "Les Pokémon fabuleux (Manaphy, Darkrai, Shaymin, Arceus, Celebi, Jirachi, Deoxys, Mew, Victini, Magearna…) ne comptent pas en solo : ils viennent d'une distribution, d'un Pass ou d'un autre jeu. Exceptions, obtenus dans le jeu même : Pêchaminus (Écarlate/Violet, extension), Arceus, Phione et Manaphy (Légendes Arceus).",
       "ou": "solo.events, inGameMythicals"
+    },
+    {
+      "sujet": "Mode guidé : chaque membre doit apporter quelque chose",
+      "regle": "Un Pokémon proposé (hors starter et Pokémon demandés) doit protéger l'équipe contre une de ses faiblesses ou toucher en super efficace un type que l'équipe ne touchait pas. Sinon, il passe nettement derrière les autres (Granbull en Argent).",
+      "ou": "wizard.uselessMemberPenalty, src/lib/wizard.js"
     }
   ],
   "casinoTms": {
@@ -1233,5 +1238,8 @@
       489,
       490
     ]
+  },
+  "wizard": {
+    "uselessMemberPenalty": 2
   }
 }

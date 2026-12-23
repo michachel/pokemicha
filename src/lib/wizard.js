@@ -6,7 +6,7 @@ import { soloRating, whenText, badgeText } from "./rating";
 import { progression, VERDICT_FR, formAt, movesAt } from "./progress";
 import { defaultMoves, takenTMs, setValue, moveValue, casinoOnly, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM, infiniteTM, shopTM } from "./team";
 import { weaknessReport, coverageReport } from "./analysis";
-import { defensiveMultiplier, TYPE_FR } from "./types";
+import { defensiveMultiplier, TYPE_FR, effectiveness, typesOfGen } from "./types";
 
 export const STYLES = {
   early: { label: "Fort dès le début", text: "Des Pokémon qu'on attrape tôt et qui gagnent les premiers combats." },
@@ -68,14 +68,21 @@ function synergy(member, team, gen) {
   const types = new Set(team.flatMap(m => m.pokemon.types));
   s -= member.pokemon.types.filter(t => types.has(t)).length * 0.9;
   const weak = weaknessReport(team, gen);
+  let protects = false;
   for (const r of weak) {
     const m = defensiveMultiplier(r.type, member.pokemon.types, gen, member.ability);
     if (r.weak >= 2 && m > 1) s -= 0.8 * (r.weak - 1);
-    if (r.net > 0 && m < 1) s += 0.5 * r.net;
+    if (r.net > 0 && m < 1) { s += 0.5 * r.net; if (r.weak >= 2) protects = true; }
   }
   const before = coverageReport(team, gen).filter(r => r.best >= 2).length;
   const after = coverageReport([...team, member], gen).filter(r => r.best >= 2).length;
   s += (after - before) * 0.35;
+  // Micha (Granbull en Argent) : un membre qui ne protège de rien et dont les types (ses attaques de son type) ne
+  // touchent en super efficace aucun type que l'équipe ne touche pas déjà n'apporte rien à l'équipe.
+  // Une CT de couverture (Ball'Ombre) ne suffit pas : n'importe qui peut l'apprendre.
+  const hit = new Set(coverageReport(team, gen).filter(r => r.best >= 2).map(r => r.type));
+  const newStab = typesOfGen(gen).some(t => !hit.has(t) && member.pokemon.types.some(a => effectiveness(a, [t], gen) >= 2));
+  if (!protects && !newStab) s -= RULES.wizard.uselessMemberPenalty;
   return s;
 }
 
