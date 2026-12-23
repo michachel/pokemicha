@@ -596,7 +596,7 @@ for (const p of pokemon.values()) {
   if (top.some(t => t[1] === name) || / Normal$/.test(name)) continue;
   const types = (typesNow.get(p.id) || []).slice().sort((a, b) => a.slot - b.slot).map(r => TYPE_IDS[Number(r.type_id)]);
   const rank = PARADOX.has(p.species) ? 4 : ULTRA_BEASTS.has(p.species) ? 3 : sp.mythical ? 2 : SUB_LEGENDARY.has(p.species) ? 5 : sp.legendary ? 1 : 0;
-  top.push([p.id, name, types, rank, gen, kind, SHAPE.get(p.species) || 0]);
+  top.push([p.id, name, types, rank, gen, kind, SHAPE.get(p.species) || 0, sp.gen]); // 8e : génération de l'espèce
 }
 top.sort((a, b) => a[4] - b[4] || (a[0] > 10000) - (b[0] > 10000) || a[0] - b[0]);
 fs.writeFileSync(path.join(OUT, "top.json"), JSON.stringify(top));

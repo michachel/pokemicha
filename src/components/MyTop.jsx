@@ -54,7 +54,7 @@ export default function MyTop({ onLeave }) {
   useEffect(() => {
     fetch((import.meta.env?.BASE_URL ?? "/") + "data/top.json")
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(rows => setAll(rows.map(([id, name, types, rank, g, kind, shape]) => ({ id, name, types, rank, gen: g, kind: kind || "", shape: shape || 0 }))))
+      .then(rows => setAll(rows.map(([id, name, types, rank, g, kind, shape, spGen]) => ({ id, name, types, rank, gen: g, kind: kind || "", shape: shape || 0, spGen: spGen || g }))))
       .catch(e => setError(String(e.message || e)));
   }, []);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(top)); } catch { /* stockage bloqué */ } }, [top]);
@@ -136,7 +136,8 @@ export default function MyTop({ onLeave }) {
     const { list } = slotsOf[gen];
     const mineNow = top[gen] || {};
     const base = isSecond(picking) ? picking.slice(0, -SECOND.length) : picking;
-    candidates = picking === "best" ? [...new Set(picksOf(gen))].map(id => byId.get(id)).filter(Boolean)
+    // Préféré de la génération (Micha) : seulement un Pokémon de cette génération, pas la Méga d'un plus ancien.
+    candidates = picking === "best" ? [...new Set(picksOf(gen))].map(id => byId.get(id)).filter(p => p && p.spGen === gen)
       : SPECIAL[base] ? list.filter(SPECIAL[base].test)
       : list.filter(p => inType(p, base) && !(isSecond(picking) && p.id === mineNow[base]));
     title = picking === "best" ? `Mon préféré de la ${genLabel(gen)}`
