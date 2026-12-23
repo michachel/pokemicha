@@ -2,9 +2,9 @@ import { RULES } from "./rules";
 import { isNew } from "./prefs";
 // Mode guidé : compose une équipe de 6 à partir de quelques réponses (starter, style, envies).
 // S'appuie sur la note solo (rating.js), le parcours contre les champions (progress.js) et les attaques proposées (team.js).
-import { soloRating, whenText, badgeText } from "./rating";
+import { soloRating, whenText, badgeText, naturalLearnset } from "./rating";
 import { progression, VERDICT_FR, formAt, movesAt } from "./progress";
-import { defaultMoves, takenTMs, setValue, moveValue, casinoOnly, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM, infiniteTM, shopTM } from "./team";
+import { avoided, defaultMoves, takenTMs, setValue, moveValue, casinoOnly, tmLabel as tmName, tmBadges as tmNeed, usesSingleTM as singleTM, infiniteTM, shopTM } from "./team";
 import { weaknessReport, coverageReport } from "./analysis";
 import { defensiveMultiplier, TYPE_FR, effectiveness, typesOfGen } from "./types";
 
@@ -62,6 +62,14 @@ function soloValue(p, rating, style, favorites) {
 
 // Ce qu'un Pokémon apporte à l'équipe déjà en place : moins de types en double, moins de faiblesses communes,
 // plus de types touchés super efficacement.
+// Types du Pokémon pour lesquels il a vraiment une bonne attaque assez tôt (Micha : Scarhino en Argent n'a pas
+// d'attaque Combat intéressante, et Mégacorne arrive au niveau 54) : par niveau avant wizard.stabByLevel, ou par CS.
+function usefulTypes(p) {
+  const W = RULES.wizard;
+  return p.types.filter(t => naturalLearnset(p).some(l => l.move.type === t && l.move.power >= W.stabMinPower &&
+      (l.level || 1) <= W.stabByLevel && !avoided(l.move, p)) ||
+    p.learnset.some(l => l.method === "M" && l.move.type === t && l.move.power >= W.stabMinPower && /^CS/.test(tmName(l.move.id) || "")));
+}
 function synergy(member, team, gen) {
   if (!team.length) return 0;
   let s = 0;
@@ -81,7 +89,8 @@ function synergy(member, team, gen) {
   // touchent en super efficace aucun type que l'équipe ne touche pas déjà n'apporte rien à l'équipe.
   // Une CT de couverture (Ball'Ombre) ne suffit pas : n'importe qui peut l'apprendre.
   const hit = new Set(coverageReport(team, gen).filter(r => r.best >= 2).map(r => r.type));
-  const newStab = typesOfGen(gen).some(t => !hit.has(t) && member.pokemon.types.some(a => effectiveness(a, [t], gen) >= 2));
+  const mine = usefulTypes(member.pokemon);
+  const newStab = typesOfGen(gen).some(t => !hit.has(t) && mine.some(a => effectiveness(a, [t], gen) >= 2));
   if (!protects && !newStab) s -= RULES.wizard.uselessMemberPenalty;
   return s;
 }

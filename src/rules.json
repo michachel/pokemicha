@@ -193,8 +193,8 @@
     },
     {
       "sujet": "Mode guidé : chaque membre doit apporter quelque chose",
-      "regle": "Un Pokémon proposé (hors starter et Pokémon demandés) doit protéger l'équipe contre une de ses faiblesses ou toucher en super efficace un type que l'équipe ne touchait pas. Sinon, il passe nettement derrière les autres (Granbull en Argent).",
-      "ou": "wizard.uselessMemberPenalty, src/lib/wizard.js"
+      "regle": "Un Pokémon proposé (hors starter et Pokémon demandés) doit protéger l'équipe contre une faiblesse que plusieurs membres partagent, ou toucher en super efficace un type que l'équipe ne touchait pas, avec une vraie attaque de son type (puissance 60 ou plus, apprise avant le niveau 40, ou une CS). Sinon, il passe nettement derrière les autres (Granbull en Argent ; Scarhino en Argent : pas d'attaque Combat, Mégacorne au niveau 54).",
+      "ou": "wizard.uselessMemberPenalty, wizard.stabMinPower, wizard.stabByLevel, src/lib/wizard.js"
     }
   ],
   "casinoTms": {
@@ -1240,6 +1240,8 @@
     ]
   },
   "wizard": {
-    "uselessMemberPenalty": 2
+    "uselessMemberPenalty": 2,
+    "stabMinPower": 60,
+    "stabByLevel": 40
   }
 }
