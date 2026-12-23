@@ -76,7 +76,44 @@ export function neutralDamage(move, pokemon, gen) {
   if (cat === "status" || !move.power) return 0;
   const stat = pokemon.stats[cat === "physical" ? 1 : 3];
   const stab = pokemon.types.includes(move.type) ? 1.5 : 1;
-  return strikeForce(move.power, stat, stab, 1);
+  return strikeForce(move.power, stat, stab, 1) * abilityFactor(move, pokemon, gen);
+}
+
+// ── Talents qui renforcent les attaques (rules.json : abilityBoosts) ──
+const ABILITY_BOOSTS = RULES.abilityBoosts?.on ? RULES.abilityBoosts.list : {};
+function boostFor(a, move, pokemon, gen) {
+  if (!a || gen < (a.from || 3) || !move.power) return 1;
+  if (a.maxPower) return (move.hitPower ?? move.power) <= a.maxPower ? a.factor : 1;
+  if (a.flag) return (move.flags || "").includes(a.flag) ? a.factor : 1;
+  if (a.moves) return a.moves.includes(move.id) ? a.factor : 1;
+  if (a.category) return moveCategory(move, gen) === a.category ? a.factor : 1;
+  if (a.type) return move.type === a.type ? a.factor : 1;
+  if (a.stab) return pokemon.types.includes(move.type) ? a.stab / 1.5 : 1;
+  if (a.multiHit) return move.hits === 3 ? a.multiHit / 3 : 1;
+  return 1;
+}
+// Talents possibles du Pokémon (jamais le talent caché) ; abilityId force un talent précis (mode expert).
+const abilityIds = (pokemon, abilityId) => abilityId != null ? [abilityId]
+  : (pokemon.abilities || []).filter(a => !a.hidden).map(a => a.id);
+// Multiplicateur de puissance : le meilleur des talents possibles (on peut attraper celui qui l'a).
+export function abilityFactor(move, pokemon, gen, abilityId = null) {
+  return Math.max(1, ...abilityIds(pokemon, abilityId).map(id => boostFor(ABILITY_BOOSTS[id], move, pokemon, gen)));
+}
+// Œil Composé : précision × 1,3 (Cru-Ailes, Éboulement…).
+export function abilityAccuracy(move, pokemon, gen, abilityId = null) {
+  const boost = Math.max(1, ...abilityIds(pokemon, abilityId).map(id => {
+    const a = ABILITY_BOOSTS[id];
+    return a?.accuracy && gen >= (a.from || 3) ? a.accuracy : 1;
+  }));
+  if (boost === 1 || move.accuracy == null) return move;
+  return { ...move, accuracy: Math.min(100, Math.round(move.accuracy * boost)) };
+}
+// Talent qui renforce les attaques de ce Pokémon (pour l'expliquer dans la fiche).
+export function boostingAbility(pokemon, gen) {
+  return (pokemon.abilities || []).filter(a => !a.hidden).find(a => {
+    const b = ABILITY_BOOSTS[a.id];
+    return b && gen >= (b.from || 3);
+  }) || null;
 }
 // Attaques qui affaiblissent le lanceur : en solo, un Pokémon enchaîne les combats, donc on les compte moins.
 // [coefficient, explication]
@@ -161,7 +198,8 @@ export function critFactor(move, baseSpeed, gen) {
 
 export function moveValue(move, pokemon, gen) {
   if (!move.power || move.power <= 20) return 0;
-  return neutralDamage(move, pokemon, gen) * accuracyFactor(move) * lowAccuracyFactor(move) * lowPPFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen) * (usesSingleTM(move, pokemon) ? 0.9 : 1);
+  const acc = abilityAccuracy(move, pokemon, gen);
+  return neutralDamage(move, pokemon, gen) * accuracyFactor(acc) * lowAccuracyFactor(acc) * lowPPFactor(move) * sureHitFactor(move) * drawbackFactor(move) * sideFactor(move, pokemon, gen) * (usesSingleTM(move, pokemon) ? 0.9 : 1);
 }
 // Un Pokémon nettement plus fort d'un côté (Aligatueur : 105 en Attaque, 79 en Attaque Spéciale) garde plutôt
 // des attaques de ce côté : ses boosts (Danse Lames…) ne servent qu'à elles.

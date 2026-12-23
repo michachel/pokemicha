@@ -180,6 +180,11 @@
       "sujet": "Mes règles",
       "regle": "En mode expert, chacun peut changer certaines règles pour lui (panneau « Mes règles », enregistré sur l'appareil) : les notes et les builds se recalculent avec ses réglages.",
       "ou": "src/lib/rules.js, src/components/RulesPanel.jsx"
+    },
+    {
+      "sujet": "Talents qui renforcent les attaques",
+      "regle": "Les talents comptent dans la force des attaques (note, constructions, combats contre les champions, couverture) : Technicien (attaques de puissance 60 ou moins × 1,5, coup par coup pour les attaques à plusieurs coups), Poing de Fer (poings × 1,2), Prognathe (morsures × 1,5), Méga Blaster (ondes × 1,5), Griffe Dure (attaques au contact × 1,3), Incisif (attaques tranchantes × 1,5), Téméraire (attaques avec contrecoup × 1,2), Coloforce et Force Pure (Attaque × 2), Agitation (× 1,5 mais moins précis : × 1,2), Entêtement (× 1,5), Adaptabilité (bonus de type × 2 au lieu de × 1,5), Multi-Coups (attaques à plusieurs coups : toujours 5 coups), Expert Acier, Aquabulle, Transistor, Dent de Dragon, Porte-Roche (leur type), Œil Composé (précision × 1,3). Seulement à partir de la génération où le talent existe, jamais le talent caché. Si le Pokémon peut avoir deux talents, on compte le meilleur.",
+      "ou": "abilityBoosts, src/lib/team.js"
     }
   ],
   "casinoTms": {
@@ -1047,5 +1052,166 @@
     "validMin": 2,
     "stabTolerance": 0.9
   },
-  "harmlessMaxPower": 55
+  "harmlessMaxPower": 55,
+  "abilityBoosts": {
+    "_doc": "Talents qui renforcent les attaques. from = génération d'apparition du talent. Si le Pokémon a deux talents possibles (hors talent caché), on compte le meilleur : on peut attraper celui qui l'a.",
+    "on": true,
+    "list": {
+      "101": {
+        "name": "Technicien",
+        "from": 4,
+        "maxPower": 60,
+        "factor": 1.5
+      },
+      "89": {
+        "name": "Poing de Fer",
+        "from": 4,
+        "flag": "p",
+        "factor": 1.2
+      },
+      "173": {
+        "name": "Prognathe",
+        "from": 6,
+        "flag": "b",
+        "factor": 1.5
+      },
+      "178": {
+        "name": "Méga Blaster",
+        "from": 6,
+        "flag": "u",
+        "factor": 1.5
+      },
+      "244": {
+        "name": "Punk Rock",
+        "from": 8,
+        "flag": "s",
+        "factor": 1.3
+      },
+      "181": {
+        "name": "Griffe Dure",
+        "from": 6,
+        "flag": "c",
+        "factor": 1.3
+      },
+      "292": {
+        "name": "Incisif",
+        "from": 9,
+        "moves": [
+          15,
+          75,
+          163,
+          210,
+          314,
+          332,
+          348,
+          400,
+          403,
+          404,
+          427,
+          440,
+          533,
+          534,
+          669,
+          781,
+          830,
+          845,
+          860,
+          869,
+          891,
+          895
+        ],
+        "factor": 1.5
+      },
+      "120": {
+        "name": "Téméraire",
+        "from": 4,
+        "moves": [
+          26,
+          36,
+          38,
+          66,
+          136,
+          344,
+          394,
+          413,
+          452,
+          457,
+          528,
+          543,
+          617,
+          834
+        ],
+        "factor": 1.2
+      },
+      "37": {
+        "name": "Coloforce",
+        "from": 3,
+        "category": "physical",
+        "factor": 2
+      },
+      "74": {
+        "name": "Force Pure",
+        "from": 3,
+        "category": "physical",
+        "factor": 2
+      },
+      "55": {
+        "name": "Agitation",
+        "from": 3,
+        "category": "physical",
+        "factor": 1.2
+      },
+      "255": {
+        "name": "Entêtement",
+        "from": 8,
+        "category": "physical",
+        "factor": 1.5
+      },
+      "91": {
+        "name": "Adaptabilité",
+        "from": 4,
+        "stab": 2
+      },
+      "92": {
+        "name": "Multi-Coups",
+        "from": 4,
+        "multiHit": 5
+      },
+      "200": {
+        "name": "Expert Acier",
+        "from": 7,
+        "type": "steel",
+        "factor": 1.5
+      },
+      "199": {
+        "name": "Aquabulle",
+        "from": 7,
+        "type": "water",
+        "factor": 2
+      },
+      "262": {
+        "name": "Transistor",
+        "from": 8,
+        "type": "electric",
+        "factor": 1.5
+      },
+      "263": {
+        "name": "Dent de Dragon",
+        "from": 8,
+        "type": "dragon",
+        "factor": 1.5
+      },
+      "276": {
+        "name": "Porte-Roche",
+        "from": 9,
+        "type": "rock",
+        "factor": 1.5
+      },
+      "14": {
+        "name": "Œil Composé",
+        "from": 3,
+        "accuracy": 1.3
+      }
+    }
+  }
 }

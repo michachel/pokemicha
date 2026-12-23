@@ -20,7 +20,7 @@ const EN = 9;
 const FILES = [
   "pokemon_species", "pokemon_species_names", "pokemon", "pokemon_types", "pokemon_types_past",
   "pokemon_forms", "machines", "pokemon_dex_numbers", "pokedex_version_groups", "versions", "version_groups",
-  "version_group_regions", "encounters", "encounter_slots", "encounter_condition_value_map", "encounter_condition_values", "pokemon_evolution", "moves", "move_names",
+  "version_group_regions", "encounters", "encounter_slots", "encounter_condition_value_map", "encounter_condition_values", "pokemon_evolution", "moves", "move_names", "move_flag_map",
   "pokemon_moves", "abilities", "ability_names", "pokemon_abilities", "locations", "location_areas",
   "location_names", "items", "item_names", "pokemon_stats", "pokemon_stats_past", "pokemon_egg_groups", "move_changelog", "pokemon_form_names",
 ];
@@ -538,11 +538,19 @@ for (const game of GAMES) {
 }
 
 // Attaques (types/puissance actuels ; catégorie physique/spéciale par type avant la Gen 4 côté client).
+// Familles d'attaques utiles aux talents (Poing de Fer, Prognathe, Méga Blaster, Punk Rock, Griffe Dure) :
+// c = contact, p = poing, b = morsure, u = onde (pulse), s = son.
+const FLAG_LETTERS = { 1: "c", 8: "p", 16: "b", 17: "u", 9: "s" };
+const moveFlags = {};
+for (const r of T.move_flag_map) {
+  const l = FLAG_LETTERS[Number(r.move_flag_id)];
+  if (l) moveFlags[r.move_id] = (moveFlags[r.move_id] || "") + l;
+}
 const moves = {};
 for (const m of T.moves) {
   const id = Number(m.id);
   if (!usedMoves.has(id)) continue;
-  moves[id] = [moveName(id), TYPE_IDS[Number(m.type_id)], num(m.power), num(m.accuracy), Number(m.damage_class_id), Number(m.generation_id), num(m.pp)];
+  moves[id] = [moveName(id), TYPE_IDS[Number(m.type_id)], num(m.power), num(m.accuracy), Number(m.damage_class_id), Number(m.generation_id), num(m.pp), moveFlags[m.id] || ""];
 }
 const abilities = {};
 for (const id of usedAbilities) abilities[id] = abilityName(id);

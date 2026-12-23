@@ -2,7 +2,7 @@
 // avec la forme qu'il a à ce niveau-là et les attaques apprises en montant de niveau (sans CT).
 import { RULES } from "./rules";
 import { moveCategory, effectiveness } from "./types";
-import { avoided, tmBadges, drawbackFactor, defaultMoves, casinoOnly, critFactor } from "./team";
+import { avoided, tmBadges, drawbackFactor, defaultMoves, casinoOnly, critFactor, abilityFactor, abilityAccuracy } from "./team";
 import { waitBeforeEvolving } from "./rating";
 
 // La famille, du premier stade au Pokémon lui-même (seulement les formes obtenables en solo).
@@ -69,7 +69,10 @@ function bestHit(moves, attacker, aLevel, defender, dLevel, gen) {
     const [ai, di] = cat === "physical" ? [1, 2] : [3, 4];
     const eff = effectiveness(m.type, defender.types, gen);
     const stab = attacker.types.includes(m.type) ? 1.5 : 1;
-    const dmg = damage(aLevel, m.power, statAt(attacker.stats[ai], aLevel), statAt(defender.stats[di], dLevel), stab * eff * Math.min(1, (m.accuracy ?? 100) / 100) * critFactor(m, attacker.stats[5], gen));
+    // Talents (Technicien, Coloforce…) : seulement pour ton Pokémon, ceux des champions ne sont pas connus partout.
+    const talent = attacker.abilities ? abilityFactor(m, attacker, gen) : 1;
+    const acc = (attacker.abilities ? abilityAccuracy(m, attacker, gen) : m).accuracy ?? 100;
+    const dmg = damage(aLevel, m.power, statAt(attacker.stats[ai], aLevel), statAt(defender.stats[di], dLevel), stab * eff * talent * Math.min(1, acc / 100) * critFactor(m, attacker.stats[5], gen));
     if (!best || dmg > best.dmg) best = { move: m, dmg };
   }
   return best;
@@ -81,7 +84,7 @@ const fallbackMoves = foe => foe.types.map(t => ({ type: t, power: 70, accuracy:
 const LEVEL_EDGE = RULES.bossLevelEdge;
 function evaluate(form, moves, boss, gen, bossLevel) {
   const level = bossLevel + LEVEL_EDGE;
-  const me = { types: form.types, stats: form.stats };
+  const me = { types: form.types, stats: form.stats, abilities: form.abilities || [] };
   const myHp = hpAt(form.stats[0], level), mySpe = statAt(form.stats[5], level);
   let wins = 0, easyWins = 0, offense = 0, threatened = 0;
   const counts = new Map();

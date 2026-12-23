@@ -1,6 +1,6 @@
 import { RULES } from "./rules";
 import { accuracyFactor } from "./prefs";
-import { avoided, drawbackFactor, lowAccuracyFactor, lowPPFactor, usableLearn, critFactor, harmlessType } from "./team";
+import { avoided, drawbackFactor, lowAccuracyFactor, lowPPFactor, usableLearn, critFactor, harmlessType, abilityFactor, abilityAccuracy } from "./team";
 import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory, strikeForce } from "./types";
 
 // team : [{ pokemon, ability, moves }] (emplacements vides = null)
@@ -86,11 +86,14 @@ function hitOn(member, move, def, gen) {
   const cat = moveCategory(move, gen);
   if (cat === "status" || !move.power) return null;
   const eff = effectiveness(move.type, Array.isArray(def) ? def : [def], gen);
-  const stab = member.pokemon.types.includes(move.type) ? (member.ability === ADAPTABILITY ? 2 : 1.5) : 1;
+  const stab = member.pokemon.types.includes(move.type) ? 1.5 : 1;
   const stat = member.pokemon.stats[cat === "physical" ? 1 : 3];
   // Gen 1 : coups critiques selon la Vitesse (×8 pour Tranch'Herbe, Tranche…), comme dans les combats contre les champions.
-  const force = strikeForce(move.power, stat, stab, eff) * critFactor(move, member.pokemon.stats[5], gen);
-  return { move, eff, stab, force, score: force * accuracyFactor(move) * lowAccuracyFactor(move) * lowPPFactor(move) * drawbackFactor(move), stat, cat };
+  // Talent choisi (Technicien, Adaptabilité…) : il renforce l'attaque.
+  const talent = abilityFactor(move, member.pokemon, gen, member.ability ?? null);
+  const force = strikeForce(move.power, stat, stab, eff) * talent * critFactor(move, member.pokemon.stats[5], gen);
+  const acc = abilityAccuracy(move, member.pokemon, gen, member.ability ?? null);
+  return { move, eff, stab: stab * (talent > 1 && stab > 1 && member.ability === ADAPTABILITY ? 4 / 3 : 1), force, score: force * accuracyFactor(acc) * lowAccuracyFactor(acc) * lowPPFactor(move) * drawbackFactor(move), stat, cat };
 }
 
 export function damageReport(team, gen) {

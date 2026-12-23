@@ -121,8 +121,8 @@ function defaultFoeMoves(p, level) {
 
 export function prepareGame(game, movesRaw, abilities) {
   const moves = {};
-  for (const [id, [name, type, power, accuracy, cls, , pp]] of Object.entries(movesRaw)) {
-    moves[id] = { id: Number(id), name, type, power, accuracy, cls, pp: pp ?? null };
+  for (const [id, [name, type, power, accuracy, cls, , pp, flags]] of Object.entries(movesRaw)) {
+    moves[id] = { id: Number(id), name, type, power, accuracy, cls, pp: pp ?? null, flags: flags || "" };
   }
   // Valeurs propres à l'époque du jeu (ex. Morsure était de type Normal en Gen 1).
   for (const [id, [type, power, accuracy]] of Object.entries(game.moves || {})) {
@@ -136,7 +136,7 @@ export function prepareGame(game, movesRaw, abilities) {
   // Attaques à plusieurs coups : on compte la puissance totale moyenne (Double Pied : 2 × 30 = 60).
   for (const [id, hits] of Object.entries(MULTI_HIT)) {
     const m = moves[id];
-    if (m?.power) moves[id] = { ...m, multi: `${hits === 3 ? "2 à 5" : hits} × ${m.power}`, power: Math.round(m.power * hits) };
+    if (m?.power) moves[id] = { ...m, multi: `${hits === 3 ? "2 à 5" : hits} × ${m.power}`, power: Math.round(m.power * hits), hitPower: m.power, hits };
   }
   const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
   const byId = new Map(pokemon.map(p => [p.id, p]));

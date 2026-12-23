@@ -2,7 +2,7 @@ import { RULES } from "./rules";
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
-import { harmlessType, currentGameId, drawbackFactor, drawbackNote, lowAccuracyFactor, lowPP, lowPPFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
+import { harmlessType, currentGameId, boostingAbility, abilityFactor, drawbackFactor, drawbackNote, lowAccuracyFactor, lowPP, lowPPFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
 import { formAt, movesAt, progression } from "./progress";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
@@ -128,10 +128,15 @@ const GIFT_TMS = RULES.giftTms;
     if (!usableLearn(l) || !m.power || !pokemon.types.includes(m.type) || avoided(m, pokemon)) continue;
     const cat = moveCategory(m, gen);
     if (cat === "status") continue;
-    const v = m.power * (cat === "physical" ? atk : spa);
+    const v = m.power * (cat === "physical" ? atk : spa) * abilityFactor(m, pokemon, gen);
     if (v > offBest) { offBest = v; offCat = cat; }
   }
-  const off = offCat ? (offCat === "physical" ? atk : spa) : Math.max(atk, spa);
+  // Coloforce / Force Pure doublent l'Attaque : Azumarill frappe comme un Pokémon à 100 d'Attaque.
+  const statBoost = cat => Math.max(1, ...pokemon.abilities.filter(a => !a.hidden).map(a => {
+    const b = RULES.abilityBoosts?.on ? RULES.abilityBoosts.list[a.id] : null;
+    return b?.category === cat && gen >= (b.from || 3) ? b.factor : 1;
+  }));
+  const off = offCat ? Math.round((offCat === "physical" ? atk : spa) * statBoost(offCat)) : Math.max(atk, spa);
   const offName = (offCat ? offCat === "physical" : atk >= spa) ? "Attaque" : gen === 1 ? "Spécial" : "Attaque Spéciale";
   const o = off >= 120 ? 4 : off >= 110 ? 3 : off >= 90 ? 2 : off >= 75 ? 1 : 0;
   reasons.push([o >= 2 ? "+" : "-", `${["Attaque faible", "Attaque moyenne", "Bonne attaque", "Très forte attaque", "Attaque énorme"][o]} (${off} en ${offName}${offCat ? ", celle de ses attaques de son type" : ""})`]);
@@ -175,6 +180,8 @@ const GIFT_TMS = RULES.giftTms;
     const isHM = /^CS/.test(tmLabel(hmStab.move.id) || "");
     if (hn > n) { n = hn; reasons.push(["+", `${tmLabel(hmStab.move.id)} ${hmStab.move.name} (puissance ${hmStab.move.power}, de son type) : ${isHM ? "une CS se garde toute l'aventure" : "une CT qu'on reçoit forcément dans l'histoire"}`]); }
   }
+  const talent = boostingAbility(pokemon, gen);
+  if (talent) reasons.push(["+", `Talent ${talent.name} : il renforce ses attaques (compté dans les dégâts)`]);
   if (stab) reasons.push([stab.move.power >= 60 ? "+" : "-", `Sans CT : ${stab.move.name} (niv. ${stab.level}${stab.from ? ` en tant que ${stab.from}` : ""}, puissance ${stab.move.power})${stab.move.power < 60 ? ", un peu juste" : ""}`]);
   else reasons.push(["-", "Aucune attaque de son type sans CT avant le niveau 50 : risque d'être bloqué"]);
   if (best && (!stab || best.move.id !== stab.move.id) && best.score > (stab ? stab.move.power * 1.5 : 0))
