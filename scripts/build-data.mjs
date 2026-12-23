@@ -592,8 +592,9 @@ for (const p of pokemon.values()) {
   // Méga, Primo et Gigamax : génération de leur apparition (Méga-Dracaufeu en 6G avec X/Y, Méga-Goupelin en 9G avec Z-A).
   const intro = vgById.get(kind === "mega" || kind === "primal" ? megaForms.get(p.id)?.intro ?? formIntro.get(p.id) : formIntro.get(p.id))?.gen;
   const gen = kind === "" ? sp.gen : kind === "form" && reg ? TOP_REGIONS[reg][0] : intro ?? sp.gen;
-  const name = formFr.get(p.id) || (speciesName(p.species) + (reg ? ` (${TOP_REGIONS[reg][1]})` : ""));
-  if (top.some(t => t[1] === name) || / Normal$/.test(name)) continue;
+  // « Darumacho Normal » → « Darumacho » (Micha : Darumacho et Darumacho de Galar manquaient) ; un doublon est sauté.
+  const name = (formFr.get(p.id) || (speciesName(p.species) + (reg ? ` (${TOP_REGIONS[reg][1]})` : ""))).replace(/ Normal$/, "");
+  if (top.some(t => t[1] === name)) continue;
   const types = (typesNow.get(p.id) || []).slice().sort((a, b) => a.slot - b.slot).map(r => TYPE_IDS[Number(r.type_id)]);
   const rank = PARADOX.has(p.species) ? 4 : ULTRA_BEASTS.has(p.species) ? 3 : sp.mythical ? 2 : SUB_LEGENDARY.has(p.species) ? 5 : sp.legendary ? 1 : 0;
   top.push([p.id, name, types, rank, gen, kind, SHAPE.get(p.species) || 0, sp.gen]); // 8e : génération de l'espèce
