@@ -1,3 +1,4 @@
+import { RULES } from "../lib/rules";
 import { useEffect, useMemo, useState } from "react";
 import { useGameData, artwork, sprite } from "../lib/data";
 import { setGameContext, saveTeam } from "../lib/team";
@@ -38,6 +39,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const [picked, setPicked] = useState(null); // équipe en cours de choix, Pokémon par Pokémon
   const [choices, setChoices] = useState(null);
   const [excluded, setExcluded] = useState([]); // familles écartées avec « Pas lui »
+  const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [swap, setSwap] = useState(null); // { i, list }
   const [guide, setGuide] = useState(false);
@@ -80,7 +82,16 @@ export default function Wizard({ game, onLeave, onExpert }) {
       setBusy(false);
     }, 30);
     return () => clearTimeout(t);
-  }, [step, team, picked, data, excluded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, team, picked, data, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Pas lui » (Micha) : seule la carte écartée est remplacée, les autres restent à leur place.
+  const dismiss = c => {
+    const ex = [...excluded, c.pokemon.chain];
+    setExcluded(ex);
+    const shown = new Set(choices.map(x => x.pokemon.chain));
+    const next = nextChoices(data, game, answers, picked, cache, RULES.wizard.choicesPerSlot + choices.length, ex)
+      .find(x => !shown.has(x.pokemon.chain));
+    setChoices(choices.map(x => (x === c ? next : x)).filter(Boolean));
+  };
   const pick = p => setPicked([...picked, memberOf(p, game.gen, picked)]);
   const seedSize = data && picked ? seedTeam(data, game, answers).length : 0;
   const autoFill = () => {
@@ -284,7 +295,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
                         </div>
                         <div className="pick-actions">
                           <button className="primary-button" onClick={() => pick(c.pokemon)}>Prendre</button>
-                          <button className="link-button" onClick={() => setExcluded([...excluded, c.pokemon.chain])}>Pas lui</button>
+                          <button className="link-button" onClick={() => dismiss(c)}>Pas lui</button>
                         </div>
                       </li>
                     );
@@ -294,7 +305,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
               {excluded.length > 0 && (
                 <p className="muted small">
                   {excluded.length === 1 ? "1 Pokémon écarté. " : `${excluded.length} Pokémon écartés. `}
-                  <button className="link-button" onClick={() => setExcluded([])}>Les proposer à nouveau</button>
+                  <button className="link-button" onClick={() => { setExcluded([]); setRefresh(refresh + 1); }}>Les proposer à nouveau</button>
                 </p>
               )}
               <div className="wizard-nav">
