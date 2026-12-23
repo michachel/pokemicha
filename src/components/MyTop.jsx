@@ -35,6 +35,9 @@ const inType = (p, t) => p.rank === 0 && (p.kind === "" || p.kind === "form") &&
 export const slotLabel = s => SPECIAL[s]?.label ?? TYPE_FR[s];
 export const slotColor = s => SPECIAL[s]?.color ?? TYPE_COLORS[s];
 const PLACES = ["1er", "2e", "3e"];
+// 2e choix facultatif d'un type (Micha) : rangé sous la clé « type~2 », il ne compte pas pour le préféré de la génération.
+export const SECOND = "~2";
+const isSecond = k => k.endsWith(SECOND);
 
 function loadTop() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -93,7 +96,7 @@ export default function MyTop({ onLeave }) {
   }, [all]);
 
   const NOT_PICK = new Set(["best", "bg"]);
-  const picksOf = g => Object.entries(top[g] || {}).filter(([k]) => !NOT_PICK.has(k)).map(([, v]) => v);
+  const picksOf = g => Object.entries(top[g] || {}).filter(([k]) => !NOT_PICK.has(k) && !isSecond(k)).map(([, v]) => v);
   // Le podium se fait entre les préférés de chaque génération.
   const allPicks = [...new Set(GENS.map(g => top[g]?.best).filter(id => id != null))];
   // Une place dont le Pokémon n'est plus le préféré de sa génération redevient libre.
@@ -103,7 +106,13 @@ export default function MyTop({ onLeave }) {
   const setGenSlot = (slot, id) => setTop(t => {
     const g = { ...(t[gen] || {}), [slot]: id };
     if (id == null) delete g[slot];
-    const picks = Object.entries(g).filter(([k]) => k !== "best" && k !== "bg").map(([, v]) => v);
+    const second = slot + SECOND;
+    // Premier choix retiré : le 2e choix prend sa place. Premier choix = ancien 2e choix : le 2e choix se libère.
+    if (!isSecond(slot) && (id == null || g[second] === id)) {
+      if (id == null && g[second] != null) g[slot] = g[second];
+      delete g[second];
+    }
+    const picks = Object.entries(g).filter(([k]) => k !== "best" && k !== "bg" && !isSecond(k)).map(([, v]) => v);
     if (g.best != null && !picks.includes(g.best)) delete g.best;
     return { ...t, [gen]: g };
   });
@@ -126,9 +135,12 @@ export default function MyTop({ onLeave }) {
   } else if (picking) {
     const { list } = slotsOf[gen];
     const mineNow = top[gen] || {};
+    const base = isSecond(picking) ? picking.slice(0, -SECOND.length) : picking;
     candidates = picking === "best" ? [...new Set(picksOf(gen))].map(id => byId.get(id)).filter(Boolean)
-      : SPECIAL[picking] ? list.filter(SPECIAL[picking].test) : list.filter(p => inType(p, picking));
-    title = picking === "best" ? `Mon préféré de la ${genLabel(gen)}` : `${slotLabel(picking)}, ${genLabel(gen)}`;
+      : SPECIAL[base] ? list.filter(SPECIAL[base].test)
+      : list.filter(p => inType(p, base) && !(isSecond(picking) && p.id === mineNow[base]));
+    title = picking === "best" ? `Mon préféré de la ${genLabel(gen)}`
+      : isSecond(picking) ? `${slotLabel(base)}, 2e choix, ${genLabel(gen)}` : `${slotLabel(picking)}, ${genLabel(gen)}`;
     current = mineNow[picking];
     onPick = id => setGenSlot(picking, id);
     onClear = current != null ? () => setGenSlot(picking, null) : null;
@@ -263,13 +275,22 @@ export default function MyTop({ onLeave }) {
             {slotsOf[gen].slots.map(slot => {
               const p = byId.get(mine[slot]);
               const color = slotColor(slot);
+              const p2 = byId.get(mine[slot + SECOND]);
               return (
-                <button key={slot} className={`top-slot${p ? " filled" : ""}${SPECIAL[slot] ? " special" : ""}${mine.best != null && mine.best === mine[slot] ? " champion" : ""}`}
-                  style={{ "--t": color, "--t-ink": inkOn(color) }} onClick={() => setPicking(slot)}>
-                  <span className="top-slot-label">{slotLabel(slot)}</span>
-                  {p ? <Sprite p={p} size={96} /> : <span className="top-slot-empty">+</span>}
-                  <span className="top-slot-name">{p ? p.name : "Choisir"}</span>
-                </button>
+                <div key={slot} className={`top-slot${p ? " filled" : ""}${SPECIAL[slot] ? " special" : ""}${mine.best != null && mine.best === mine[slot] ? " champion" : ""}`}
+                  style={{ "--t": color, "--t-ink": inkOn(color) }}>
+                  <button className="top-slot-main" onClick={() => setPicking(slot)}>
+                    <span className="top-slot-label">{slotLabel(slot)}</span>
+                    {p ? <Sprite p={p} size={96} /> : <span className="top-slot-empty">+</span>}
+                    <span className="top-slot-name">{p ? p.name : "Choisir"}</span>
+                  </button>
+                  {p && !SPECIAL[slot] && (
+                    <button className={`top-slot-second${p2 ? " on" : ""}`} onClick={() => setPicking(slot + SECOND)}
+                      aria-label={p2 ? `2e choix ${slotLabel(slot)} : ${p2.name}, changer` : `Ajouter un 2e choix ${slotLabel(slot)}`}>
+                      {p2 ? <><Sprite p={p2} size={40} /><span>{p2.name}</span></> : <span>+ 2e choix</span>}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>

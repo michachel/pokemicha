@@ -492,9 +492,17 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 
 .mytop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .top-slot {
-  display: grid; justify-items: center; gap: 4px; padding: 0 0 12px; overflow: hidden;
+  display: grid; align-content: start; overflow: hidden;
   border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center;
 }
+.top-slot-main { display: grid; justify-items: center; gap: 4px; padding: 0 0 12px; background: none; border: 0; width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.top-slot-second {
+  display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; margin: 0 8px 8px; padding: 0 8px;
+  border: 1px dashed var(--line); border-radius: 8px; background: none; font: inherit; font-size: 13px; color: var(--muted, #667); cursor: pointer;
+}
+.top-slot-second.on { border-style: solid; border-color: var(--t); color: inherit; font-weight: 600; }
+.top-slot-second img { width: 40px; height: 40px; margin: -4px 0; image-rendering: pixelated; }
+.top-slot-second:hover { border-color: var(--t); }
 .top-slot:hover { border-color: var(--t); }
 .top-slot.filled { border-color: var(--t); }
 .top-slot.champion { box-shadow: 0 0 0 3px #b8902a; }

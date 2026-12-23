@@ -86,7 +86,7 @@ export async function drawTopImage({ top, byId, gens, podium }) {
   const blocks = gens.map(({ gen, slots }) => ({
     gen,
     best: byId.get(top[gen]?.best),
-    cells: slots.filter(s => top[gen]?.[s] != null && byId.get(top[gen][s])).map(s => ({ slot: s, p: byId.get(top[gen][s]) })),
+    cells: slots.filter(s => top[gen]?.[s] != null && byId.get(top[gen][s])).map(s => ({ slot: s, p: byId.get(top[gen][s]), p2: byId.get(top[gen][`${s}~2`]) })),
   }));
 
   // Images : illustrations pour le podium et les préférés, sprites pour les cases.
@@ -94,7 +94,7 @@ export async function drawTopImage({ top, byId, gens, podium }) {
   for (const id of podium) if (byId.get(id)) urls.set(`a${id}`, artwork(id));
   for (const b of blocks) {
     if (b.best) urls.set(`a${b.best.id}`, artwork(b.best.id));
-    for (const c of b.cells) urls.set(`s${c.p.id}`, sprite(c.p.id));
+    for (const c of b.cells) { urls.set(`s${c.p.id}`, sprite(c.p.id)); if (c.p2) urls.set(`s${c.p2.id}`, sprite(c.p2.id)); }
   }
   const imgs = new Map(await Promise.all([...urls].map(async ([k, u]) => [k, await load(u)])));
   for (const [k, v] of imgs) if (!v && k.startsWith("a")) imgs.set(k, await load(sprite(Number(k.slice(1)))));
@@ -201,6 +201,11 @@ export async function drawTopImage({ top, byId, gens, podium }) {
       ctx.fillText(fitText(ctx, SHORT[c.slot] ?? slotLabel(c.slot), w - 6, 700, 14, 10), cx + w / 2, cy + 3);
       const sz = Math.max(40, Math.min(88, h - 44));
       drawImg(ctx, imgs.get(`s${c.p.id}`), cx + (w - sz) / 2, cy + 21, sz, false);
+      // 2e choix : petit sprite en bas à gauche de la case.
+      if (c.p2) {
+        const s2 = Math.max(24, Math.round(sz * 0.42));
+        ctx.globalAlpha = 0.9; drawImg(ctx, imgs.get(`s${c.p2.id}`), cx + 2, cy + h - 19 - s2, s2, false); ctx.globalAlpha = 1;
+      }
       ctx.fillStyle = cbg && DARK_BACKDROPS.has(cbg) ? "#ffffff" : INK;
       ctx.fillText(fitText(ctx, c.p.name, w - 6, champ ? 800 : 600, 14, 10), cx + w / 2, cy + h - 19);
       if (champ) {
