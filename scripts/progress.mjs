@@ -42,7 +42,8 @@ const JOHTO = {
   "kanto-route-26": 8, "kanto-victory-road-1": 8,
   "mt-silver": 10, "cerulean-cave": 10, "sinjoh-ruins": 10, "embedded-tower": 9,
 };
-const JOHTO_METHODS = { 2: 1, 3: 4, 4: 9, 5: 4, 6: 3, 7: 2 }; // Canne, Super Canne, Méga Canne, Surf, Éclate-Roc, Coup d'Boule
+// Coup d'Boule : 7 dans HGSS, 22 à 24 (arbres « bas », « normaux », « hauts ») dans Or/Argent/Cristal. CT au Bois aux Chênes.
+const JOHTO_METHODS = { 2: 1, 3: 4, 4: 9, 5: 4, 6: 3, 7: 2, 22: 2, 23: 2, 24: 2 }; // Canne, Super Canne, Méga Canne, Surf, Éclate-Roc, Coup d'Boule
 
 // Lieu + façon de l'obtenir plus tard que le reste du lieu : la maison de l'échange de M. Mime (Route 2) est dans
 // la partie sud-est de la Route 2, qu'on atteint par la Grotte Taupiqueur depuis Carmin (après 2 badges).

@@ -221,7 +221,7 @@ for (const r of T.encounter_condition_value_map) {
 }
 const encountersByVersion = groupBy(T.encounters, r => Number(r.version_id));
 const METHOD_FR = {
-  1: "Herbes", 2: "Canne", 3: "Super Canne", 4: "Méga Canne", 5: "Surf", 6: "Éclate-Roc", 7: "Coup d'Boule",
+  1: "Herbes", 2: "Canne", 3: "Super Canne", 4: "Méga Canne", 5: "Surf", 6: "Éclate-Roc", 7: "Coup d'Boule", 22: "Coup d'Boule", 23: "Coup d'Boule", 24: "Coup d'Boule",
   18: "Cadeau", 19: "Œuf offert", 20: "Rencontre fixe", 36: "Échange PNJ", 33: "Appel à l'aide", 38: "Dans le décor",
   61: "Raid Dynamax", 60: "Expédition Dynamax", 44: "Horde", 54: "Trouée cachée",
 };
