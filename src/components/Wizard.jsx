@@ -45,7 +45,8 @@ export default function Wizard({ game, onLeave, onExpert }) {
   if (data) setGameContext(data.tm, game.gen, data.tmBadges, data.bosses, game.id, data.harmless);
   const rate = p => { if (!cache.has(p.id)) cache.set(p.id, soloRating(p, game.gen)); return cache.get(p.id); };
   const hms = useMemo(() => (data ? requiredHMs(game, data) : []), [data, game]);
-  const favs = useMemo(() => (favFirst ? Object.assign(new Set(favorites), { first: true }) : favorites), [favFirst, favorites]);
+  // Micha : sans « Mes chouchous d'abord », « Mon top » ne compte pas du tout (ni bonus, ni « Un de tes chouchous »).
+  const favs = useMemo(() => (favFirst ? Object.assign(new Set(favorites), { first: true }) : new Set()), [favFirst, favorites]);
   const answers = { starterChains: starters, style, allowLegendary: legendary, genOnly, mustHave: wanted, favorites: favs, hm, hms };
   const maxWanted = 6 - Math.max(1, starters.filter(Boolean).length);
   const pool = useMemo(() => (data ? candidates(data, game, { starterChains: starters, allowLegendary: legendary, genOnly }) : []),
