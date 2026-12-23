@@ -31,6 +31,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const [style, setStyle] = useState(null);
   const [favFirst, setFavFirst] = useState(false);
   const [legendary, setLegendary] = useState(false);
+  const [genOnly, setGenOnly] = useState(false);
   const [wanted, setWanted] = useState([]);
   const [query, setQuery] = useState("");
   const [team, setTeam] = useState(null);
@@ -45,10 +46,10 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const rate = p => { if (!cache.has(p.id)) cache.set(p.id, soloRating(p, game.gen)); return cache.get(p.id); };
   const hms = useMemo(() => (data ? requiredHMs(game, data) : []), [data, game]);
   const favs = useMemo(() => (favFirst ? Object.assign(new Set(favorites), { first: true }) : favorites), [favFirst, favorites]);
-  const answers = { starterChains: starters, style, allowLegendary: legendary, mustHave: wanted, favorites: favs, hm, hms };
+  const answers = { starterChains: starters, style, allowLegendary: legendary, genOnly, mustHave: wanted, favorites: favs, hm, hms };
   const maxWanted = 6 - Math.max(1, starters.filter(Boolean).length);
-  const pool = useMemo(() => (data ? candidates(data, game, { starterChains: starters, allowLegendary: legendary }) : []),
-    [data, game, starters, legendary]);
+  const pool = useMemo(() => (data ? candidates(data, game, { starterChains: starters, allowLegendary: legendary, genOnly }) : []),
+    [data, game, starters, legendary, genOnly]);
 
   // Composer l'équipe : calcul un peu long sur les grands Pokédex, on laisse d'abord s'afficher l'attente.
   useEffect(() => {
@@ -159,6 +160,10 @@ export default function Wizard({ game, onLeave, onExpert }) {
           <label className="check big">
             <input type="checkbox" checked={legendary} onChange={e => { setLegendary(e.target.checked); setTeam(null); }} />
             Accepter les légendaires et fabuleux
+          </label>
+          <label className="check big">
+            <input type="checkbox" checked={genOnly} onChange={e => { setGenOnly(e.target.checked); setTeam(null); }} />
+            Seulement des Pokémon de la {game.native === 1 ? "1re" : `${game.native}e`} génération (et les formes apparues dans ce jeu)
           </label>
           <h3>Les Pokémon que tu veux absolument (jusqu'à {maxWanted})</h3>
           <div className="wanted">

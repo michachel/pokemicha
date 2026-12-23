@@ -1,4 +1,5 @@
 import { RULES } from "./rules";
+import { isNew } from "./prefs";
 // Mode guidé : compose une équipe de 6 à partir de quelques réponses (starter, style, envies).
 // S'appuie sur la note solo (rating.js), le parcours contre les champions (progress.js) et les attaques proposées (team.js).
 import { soloRating, whenText, badgeText } from "./rating";
@@ -27,11 +28,12 @@ const POSTGAME = RULES.postgame;
 
 // Pokémon qu'on peut proposer : obtenables en solo, stade final, une seule forme par famille.
 // Les autres starters sont retirés (un seul starter en solo).
-export function candidates(data, game, { starterChains = [], allowLegendary }) {
+// genOnly : seulement les Pokémon de la génération du jeu (et les formes apparues dans ce jeu), idée de Micha.
+export function candidates(data, game, { starterChains = [], allowLegendary, genOnly = false }) {
   const otherStarters = new Set((game.starters || []).flat().filter(c => !starterChains.includes(c)));
   const late = new Set(POSTGAME[game.id] || []);
   return data.pokemon.filter(p => p.status === "ok" && p.soloFinal && !p.mega && !otherStarters.has(p.chain) && !late.has(p.chain) &&
-    (allowLegendary || (!p.legendary && !p.mythical)));
+    (allowLegendary || (!p.legendary && !p.mythical)) && (!genOnly || isNew(game, p)));
 }
 
 // Valeur seule d'un Pokémon selon le style choisi.
