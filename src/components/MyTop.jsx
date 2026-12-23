@@ -96,9 +96,14 @@ export default function MyTop({ onLeave }) {
   }, [all]);
 
   const NOT_PICK = new Set(["best", "bg"]);
-  const picksOf = g => Object.entries(top[g] || {}).filter(([k]) => !NOT_PICK.has(k) && !isSecond(k)).map(([, v]) => v);
+  // Seulement les choix visibles : une case de cette génération, avec un Pokémon de cette génération. Un ancien choix
+  // resté en mémoire d'une version précédente du site (Micha : Primo-Groudon en 3G) ne compte plus.
+  const picksOf = g => Object.entries(top[g] || {})
+    .filter(([k, v]) => !NOT_PICK.has(k) && !isSecond(k) && slotsOf[g]?.slots.includes(k) && byId.get(v)?.gen === g)
+    .map(([, v]) => v);
   // Le podium se fait entre les préférés de chaque génération.
-  const allPicks = [...new Set(GENS.map(g => top[g]?.best).filter(id => id != null))];
+  const bestOf = g => (top[g]?.best != null && picksOf(g).includes(top[g].best) ? top[g].best : null);
+  const allPicks = [...new Set(GENS.map(bestOf).filter(id => id != null))];
   // Une place dont le Pokémon n'est plus le préféré de sa génération redevient libre.
   const podium = (top[ALL]?.podium || []).map(id => (allPicks.includes(id) ? id : null));
   const anyPick = GENS.some(g => picksOf(g).length);
@@ -136,8 +141,7 @@ export default function MyTop({ onLeave }) {
     const { list } = slotsOf[gen];
     const mineNow = top[gen] || {};
     const base = isSecond(picking) ? picking.slice(0, -SECOND.length) : picking;
-    // Préféré de la génération (Micha) : seulement un Pokémon de cette génération, pas la Méga d'un plus ancien.
-    candidates = picking === "best" ? [...new Set(picksOf(gen))].map(id => byId.get(id)).filter(p => p && p.spGen === gen)
+    candidates = picking === "best" ? [...new Set(picksOf(gen))].map(id => byId.get(id)).filter(Boolean)
       : SPECIAL[base] ? list.filter(SPECIAL[base].test)
       : list.filter(p => inType(p, base) && !(isSecond(picking) && p.id === mineNow[base]));
     title = picking === "best" ? `Mon préféré de la ${genLabel(gen)}`
@@ -151,7 +155,14 @@ export default function MyTop({ onLeave }) {
   const makeImage = async () => {
     setImageState("busy");
     try {
-      const url = await drawTopImage({ top, byId, gens: GENS.map(g => ({ gen: g, slots: slotsOf[g].slots })), podium });
+      // L'image ne montre que les choix visibles (pas les anciens choix restés en mémoire).
+      const shown = { ...top };
+      for (const g of GENS) {
+        if (!top[g]) continue;
+        shown[g] = Object.fromEntries(Object.entries(top[g]).filter(([k, v]) => k === "bg"
+          || (k === "best" ? v === bestOf(g) : picksOf(g).includes(isSecond(k) ? top[g][k.slice(0, -SECOND.length)] : v))));
+      }
+      const url = await drawTopImage({ top: shown, byId, gens: GENS.map(g => ({ gen: g, slots: slotsOf[g].slots })), podium });
       setReveal({ url, scene: scene === "none" ? "kanto" : scene, podium: [0, 1, 2].map(i => byId.get(podium[i]) || null) });
       setImageState(null);
     } catch (e) {
@@ -161,7 +172,7 @@ export default function MyTop({ onLeave }) {
 
   if (error) return <p className="page-message">La liste des Pokémon n'a pas pu être chargée ({error}). Recharge la page.</p>;
   const mine = gen === ALL ? {} : top[gen] || {};
-  const best = byId.get(mine.best);
+  const best = gen === ALL ? null : byId.get(bestOf(gen));
   const picked = gen === ALL ? 0 : picksOf(gen).length;
   // Fond animé de la page : celui choisi ici, ou par défaut le fond du préféré de la génération affichée.
   const favorites = [...new Set(GENS.flatMap(picksOf))].map(id => byId.get(id)).filter(Boolean);
@@ -198,7 +209,7 @@ export default function MyTop({ onLeave }) {
 
       <nav className="mytop-gens" aria-label="Génération">
         {GENS.map(g => {
-          const champ = byId.get(top[g]?.best);
+          const champ = byId.get(bestOf(g));
           return (
             <button key={g} className={`gen-tab${g === gen ? " on" : ""}`} aria-pressed={g === gen} onClick={() => setGen(g)}>
               {champ ? <Sprite p={champ} size={48} /> : <span className="gen-num">{g}</span>}
@@ -278,7 +289,7 @@ export default function MyTop({ onLeave }) {
               const color = slotColor(slot);
               const p2 = byId.get(mine[slot + SECOND]);
               return (
-                <div key={slot} className={`top-slot${p ? " filled" : ""}${SPECIAL[slot] ? " special" : ""}${mine.best != null && mine.best === mine[slot] ? " champion" : ""}`}
+                <div key={slot} className={`top-slot${p ? " filled" : ""}${SPECIAL[slot] ? " special" : ""}${best && best.id === mine[slot] ? " champion" : ""}`}
                   style={{ "--t": color, "--t-ink": inkOn(color) }}>
                   <button className="top-slot-main" onClick={() => setPicking(slot)}>
                     <span className="top-slot-label">{slotLabel(slot)}</span>
