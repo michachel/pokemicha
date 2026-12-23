@@ -48,7 +48,8 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const rate = p => { if (!cache.has(p.id)) cache.set(p.id, soloRating(p, game.gen)); return cache.get(p.id); };
   const hms = useMemo(() => (data ? requiredHMs(game, data) : []), [data, game]);
   // Micha : sans « Mes chouchous d'abord », « Mon top » ne compte pas du tout (ni bonus, ni « Un de tes chouchous »).
-  const favs = useMemo(() => (favFirst ? Object.assign(new Set(favorites), { first: true }) : new Set()), [favFirst, favorites]);
+  // « Hop ! Selon mon top » : les favoris passent toujours avant ; sinon seulement si la case est cochée.
+  const favs = useMemo(() => (favFirst || style === "hop" ? Object.assign(new Set(favorites), { first: true }) : new Set()), [favFirst, style, favorites]);
   const answers = { starterChains: starters, style, allowLegendary: legendary, genOnly, mustHave: wanted, favorites: favs, hm, hms };
   const maxWanted = 6 - Math.max(1, starters.filter(Boolean).length);
   const pool = useMemo(() => (data ? candidates(data, game, { starterChains: starters, allowLegendary: legendary, genOnly }) : []),
@@ -166,6 +167,9 @@ export default function Wizard({ game, onLeave, onExpert }) {
               </button>
             ))}
           </div>
+          {style === "hop" ? (
+            <p className="muted small">{favorites.size ? `${favorites.size} favoris dans « Mon top » : ceux qui sont dans ce jeu passent en premier.` : "Tu n'as pas encore de favoris dans « Mon top » : le site composera la meilleure équipe."}</p>
+          ) : (<>
           <label className="check big">
             <input type="checkbox" checked={favFirst} onChange={e => { setFavFirst(e.target.checked); setTeam(null); setPicked(null); }} />
             Mes chouchous d'abord
@@ -174,6 +178,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
             {favorites.size ? "Tes favoris de « Mon top » passent avant les autres, s'ils sont dans le jeu."
               : "Tu n'as pas encore de favoris dans « Mon top » : cette option ne change rien pour l'instant."}
           </p>
+          </>)}
           <div className="wizard-nav">
             {groups.length ? <button className="link-button" onClick={() => go(1)}>Retour</button> : <span />}
             <button className="primary-button" disabled={!style} onClick={() => go(3)}>Continuer</button>

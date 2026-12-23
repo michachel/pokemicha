@@ -210,6 +210,11 @@
       "sujet": "Mode guidé : Pokémon par Pokémon",
       "regle": "Deux façons : « Fort dès le début » compose toute l'équipe ; « Je choisis mon équipe » la construit place par place : après le starter et les Pokémon demandés, le site propose 4 choix pour chaque place libre (les meilleurs avec l'équipe déjà choisie), on en prend un, puis il propose la place suivante. Un bouton complète automatiquement le reste.",
       "ou": "wizard.choicesPerSlot, src/lib/wizard.js"
+    },
+    {
+      "sujet": "Mode guidé : Hop et Aléatoire",
+      "regle": "« Hop ! Selon mon top » prend d'abord les favoris de « Mon top » présents dans le jeu puis complète au mieux. « Aléatoire » tire chaque place au hasard parmi les 6 meilleurs choix pour l'équipe déjà faite.",
+      "ou": "wizard.randomFrom, src/lib/wizard.js"
     }
   ],
   "casinoTms": {
@@ -1263,7 +1268,8 @@
       "A",
       "B"
     ],
-    "choicesPerSlot": 4
+    "choicesPerSlot": 4,
+    "randomFrom": 6
   },
   "playable": {
     "on": true,

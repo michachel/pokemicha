@@ -10,7 +10,9 @@ import { defensiveMultiplier, TYPE_FR, effectiveness, typesOfGen } from "./types
 
 export const STYLES = {
   early: { label: "Fort dès le début", text: "Des Pokémon qu'on attrape tôt et qui gagnent les premiers combats." },
+  hop: { label: "Hop ! Selon mon top", text: "Le site prend tes favoris de « Mon top » qui sont dans le jeu, puis complète l'équipe au mieux." },
   pick: { label: "Je choisis mon équipe", text: "Tu prends tes Pokémon un par un parmi les meilleurs choix, et le site complète les dernières places au mieux pour toute l'aventure." },
+  random: { label: "Aléatoire", text: "Une équipe surprise, tirée au hasard parmi les bons choix. « Recomposer » en tire une autre." },
 };
 
 const GRADE_VALUE = { A: 4, B: 3, C: 2, D: 1 };
@@ -48,7 +50,7 @@ function soloValue(p, rating, style, favorites) {
     v += early ? (PHASE_VALUE[early] - 2.5) * 0.8 : -1;
     const b = rating.badges ?? (rating.start != null ? Math.floor(rating.start / 7) : 4);
     v -= Math.max(0, b - 2) * 0.35;
-  } else if (style === "balanced" || style === "pick") {
+  } else if (style === "balanced" || style === "pick" || style === "hop" || style === "random") {
     const graded = phases.filter(ph => ph.grade);
     if (graded.length) v += (graded.reduce((s, ph) => s + PHASE_VALUE[ph.grade], 0) / graded.length - 2.5) * 0.6;
   }
@@ -158,11 +160,14 @@ export function nextChoices(data, game, answers, team, cache, n = RULES.wizard.c
   return bestAdditions(pool, team, gen, answers.style, answers.favorites || new Set(), rate, used, n,
     answers.hm === "team" ? answers.hms || [] : []);
 }
-// Complète automatiquement les places restantes (le meilleur choix à chaque tour).
+// Complète automatiquement les places restantes : le meilleur choix à chaque tour, ou en mode « Aléatoire »
+// un tirage parmi les wizard.randomFrom meilleurs (Micha).
 export function fillTeam(data, game, answers, team, cache) {
   const out = [...team];
+  const random = answers.style === "random";
   while (out.length < 6) {
-    const best = nextChoices(data, game, answers, out, cache, 1)[0];
+    const list = nextChoices(data, game, answers, out, cache, random ? RULES.wizard.randomFrom : 1);
+    const best = list[random ? Math.floor(Math.random() * list.length) : 0];
     if (!best) break;
     out.push(memberOf(best.pokemon, game.gen, out));
   }
