@@ -23,14 +23,17 @@ export const STATUS = {
 };
 
 // Une entrée Pokémon du jeu, sous une forme lisible.
-function expand(p, moves, abilities) {
+function expand(p, moves, abilities, gameId) {
   return {
     id: p.id,
     species: p.s,
     name: p.n,
     types: p.t,
     // « Mes règles » : évolutions par échange et exclusifs de l'autre version permis pour qui a deux consoles.
-    status: (p.st === "trade" && RULES.solo.tradeEvolutions) || (p.st === "exclusive" && RULES.solo.otherVersion) ? "ok" : p.st,
+    status: (p.st === "trade" && RULES.solo.tradeEvolutions) || (p.st === "exclusive" && RULES.solo.otherVersion) ? "ok"
+      // Fabuleux (Manaphy, Darkrai…) : distribution, Pass ou autre jeu, sauf ceux qu'on obtient dans le jeu même.
+      : p.st === "ok" && p.my && !RULES.solo.events && !(RULES.inGameMythicals[gameId] || []).includes(p.s) ? "unavailable"
+      : p.st,
     why: p.w ?? null,
     dex: p.d,
     stats: p.b,
@@ -138,7 +141,7 @@ export function prepareGame(game, movesRaw, abilities) {
     const m = moves[id];
     if (m?.power) moves[id] = { ...m, multi: `${hits === 3 ? "2 à 5" : hits} × ${m.power}`, power: Math.round(m.power * hits), hitPower: m.power, hits };
   }
-  const pokemon = game.pokemon.map(p => expand(p, moves, abilities));
+  const pokemon = game.pokemon.map(p => expand(p, moves, abilities, game.id));
   const byId = new Map(pokemon.map(p => [p.id, p]));
   for (const p of pokemon) if (p.prevo) p.prevoRef = byId.get(p.prevo) || null;
   // Stade final en solo : aucune évolution obtenable sans échange (Kadabra, Insécateur…).

@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GAMES, SUPPLEMENTS } from "./games.config.mjs";
 import { loadBosses } from "./bosses.mjs";
-import { badgesFor, PROGRESS, IGNORED_CONDITIONS, itemBadges } from "./progress.mjs";
+import { badgesFor, PROGRESS, IGNORED_CONDITIONS, BLOCKED_CONDITIONS, itemBadges } from "./progress.mjs";
 import { TM_BADGES } from "./tm-progress.mjs";
 const CASINO_PLACES = new Set(["celadon-city", "goldenrod-city"]);
 
@@ -265,8 +265,10 @@ function obtainable(game, versionIds) {
       const pid = Number(e.pokemon_id);
       const p = pokemon.get(pid);
       if (!p || species.get(p.species).gen > vg.gen) continue;
-      add(pid, {});
       const conds = encounterConditions.get(Number(e.id)) || [];
+      // Diamant/Perle/Platine seulement : Diamant Étincelant/Perle Scintillante reprennent ces rencontres sans cartouche GBA.
+      if (PROGRESS[game.id] && conds.some(c => BLOCKED_CONDITIONS.has(c))) continue;
+      add(pid, {});
       const counts = !conds.some(c => IGNORED_CONDITIONS.has(c));
       const lv = counts ? Number(e.min_level) || null : null;
       if (lv && (!availLevel.has(pid) || lv < availLevel.get(pid))) availLevel.set(pid, lv);

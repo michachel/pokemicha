@@ -58,6 +58,8 @@ export const SETTINGS = [
     apply: (r, v) => { r.solo.tradeEvolutions = v; } },
   { key: "otherVersion", kind: "bool", def: BASE.solo.otherVersion, group: "Solo", label: "Autoriser les exclusifs de l'autre version", hint: "Par échange avec l'autre version.",
     apply: (r, v) => { r.solo.otherVersion = v; } },
+  { key: "events", kind: "bool", def: BASE.solo.events, group: "Solo", label: "Autoriser les fabuleux d'événement", hint: "Manaphy, Darkrai, Celebi… (distribution, Pass ou autre jeu).",
+    apply: (r, v) => { r.solo.events = v; } },
   { key: "easyMinWinners", kind: "number", def: BASE.easyMinWinners, min: 1, max: 6, step: 1, group: "Parcours", label: "Membres qui gagnent pour « Facile »",
     hint: "Contre un champion, au moins ce nombre de membres gagnent sans souci (moins si le champion a peu de Pokémon).", apply: (r, v) => { r.easyMinWinners = v; } },
   { key: "waitBeforeStone", kind: "bool", def: BASE.waitBeforeStone, group: "Parcours", label: "Attendre la bonne attaque avant une pierre",

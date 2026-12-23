@@ -233,7 +233,7 @@
   "counterpart": "Perle",
   "approx": false,
   "native": 4,
-  "badges": false,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -254,7 +254,7 @@
   "counterpart": "Diamant",
   "approx": false,
   "native": 4,
-  "badges": false,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [
@@ -275,7 +275,7 @@
   "counterpart": null,
   "approx": false,
   "native": 4,
-  "badges": false,
+  "badges": true,
   "megas": false,
   "breeding": true,
   "starters": [

@@ -60,11 +60,42 @@ const KANTO_ITEMS = RULES.stoneBadges.kanto;
 const JOHTO_ITEMS = RULES.stoneBadges.johto;
 kanto.items = KANTO_ITEMS;
 johto.items = JOHTO_ITEMS;
+// Sinnoh (Diamant, Perle, Platine). Ordre DP : Pierrick, Flo, Mélina (Voilaroc), Lovis (Verchamps), Kiméra (Unionpolis),
+// Charles, Gladys, Tanguy. Surf arrive vers le 5e badge, la Méga Canne seulement au Parc Combat (après la Ligue).
+const SINNOH = {
+  "twinleaf-town": 0, "sinnoh-route-201": 0, "lake-verity": 0, "verity-lakefront": 0, "sinnoh-route-202": 0, "sandgem-town": 0,
+  "jubilife-city": 0, "sinnoh-route-203": 0, "oreburgh-gate": 0, "oreburgh-city": 0, "oreburgh-mine": 0, "sinnoh-route-204": 0,
+  "sinnoh-pokemart": 0,
+  "ravaged-path": 1, "floaroma-town": 1, "floaroma-meadow": 1, "valley-windworks": 1, "sinnoh-route-205": 1, "eterna-forest": 1,
+  "eterna-city": 1, "sinnoh-route-211": 1, "mt-coronet": 1,
+  "old-chateau": 2, "sinnoh-route-206": 2, "wayward-cave": 2, "sinnoh-route-207": 2, "sinnoh-route-208": 2, "hearthome-city": 2,
+  "sinnoh-route-209": 2, "lost-tower": 2, "solaceon-town": 2, "solaceon-ruins": 2, "sinnoh-route-210": 2, "sinnoh-route-215": 2,
+  "veilstone-city": 2,
+  "sinnoh-route-214": 3, "ruin-maniac-cave": 3, "maniac-tunnel": 3, "valor-lakefront": 3, "lake-valor": 3, "sinnoh-route-213": 3,
+  "pastoria-city": 3, "great-marsh": 3, "sinnoh-route-212": 3, "trophy-garden": 3,
+  "celestic-town": 4,
+  "sinnoh-route-218": 5, "canalave-city": 5, "iron-island": 5, "fuego-ironworks": 5, "sinnoh-route-219": 5,
+  "sinnoh-sea-route-220": 5, "sinnoh-route-221": 5,
+  "sinnoh-route-216": 6, "sinnoh-route-217": 6, "acuity-lakefront": 6, "lake-acuity": 6, "snowpoint-city": 6,
+  "spear-pillar": 7, "distortion-world": 7, "sinnoh-route-222": 7, "sunyshore-city": 7,
+  "sinnoh-sea-route-223": 8, "sinnoh-victory-road": 8, "sinnoh-pokemon-league": 8,
+};
+// Canne (Littorella), Super Canne (Route 209), Méga Canne (Parc Combat), Surf, case de Barpau (Surf), arbres à Miel (Floraville).
+const SINNOH_METHODS = { 2: 0, 3: 2, 4: 9, 5: 5, 31: 5, 55: 1 };
+// Poké Radar, essaims et Pokédex National : après la Ligue.
+// Fossiles : creusés dans les Souterrains (Kit Explorateur à Vestigion, après 1 badge) ; ceux de Kanto (Ptéra, Amonita,
+// Kabuto, Racinoz, Anorith…) n'apparaissent qu'après le Pokédex National.
+const SINNOH_CONDITIONS = { "radar-on": 9, "swarm-yes": 9, "story-progress-national-dex": 9, "story-progress-hall-of-fame": 9,
+  "item-skull-fossil": 1, "item-armor-fossil": 1, "item-old-amber": 9, "item-helix-fossil": 9, "item-dome-fossil": 9,
+  "item-root-fossil": 9, "item-claw-fossil": 9 };
+const sinnoh = { places: SINNOH, methods: SINNOH_METHODS, conditions: SINNOH_CONDITIONS, other: 9, items: {} };
+
 export const itemBadges = (gameId, itemId) => PROGRESS[gameId]?.items?.[itemId] ?? 0;
 
 export const PROGRESS = {
   red: kanto, blue: kanto, yellow: kanto, firered: kanto, leafgreen: kanto,
   gold: johto, silver: johto, crystal: johto, heartgold: johto, soulsilver: johto,
+  diamond: sinnoh, pearl: sinnoh, platinum: sinnoh,
 };
 
 // Badges nécessaires pour une rencontre (lieu + façon de la faire), ou null si on ne sait pas.
@@ -77,3 +108,7 @@ export function badgesFor(gameId, location, methodId, conditions = []) {
 
 // Rencontres qu'on ne compte pas pour dire « dès quand » : œufs de Primo (mot de passe calculé hors du jeu).
 export const IGNORED_CONDITIONS = new Set(["other-correct-password"]);
+// Rencontres impossibles en solo : il faut une cartouche Game Boy Advance dans la console (Diamant/Perle/Platine),
+// ou les Regi d'un autre jeu dans l'équipe (Regigigas).
+export const BLOCKED_CONDITIONS = new Set(["slot2-ruby", "slot2-sapphire", "slot2-emerald", "slot2-firered", "slot2-leafgreen",
+  "other-regirock-regice-registeel-in-party"]);
