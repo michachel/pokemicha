@@ -205,6 +205,11 @@
       "sujet": "Mode guidé : notes des Pokémon proposés",
       "regle": "Le mode guidé ne propose un Pokémon noté C ou D (hors starter et Pokémon demandés) que si aucun Pokémon noté A ou B n'apporte quelque chose à l'équipe (Machopeur en Bleu : Kicklee passe devant).",
       "ou": "wizard.minGrade, src/lib/wizard.js"
+    },
+    {
+      "sujet": "Mode guidé : Pokémon par Pokémon",
+      "regle": "Deux façons : « Fort dès le début » compose toute l'équipe ; « Je choisis mon équipe » la construit place par place : après le starter et les Pokémon demandés, le site propose 4 choix pour chaque place libre (les meilleurs avec l'équipe déjà choisie), on en prend un, puis il propose la place suivante. Un bouton complète automatiquement le reste.",
+      "ou": "wizard.choicesPerSlot, src/lib/wizard.js"
     }
   ],
   "casinoTms": {
@@ -1257,7 +1262,8 @@
     "minGrade": [
       "A",
       "B"
-    ]
+    ],
+    "choicesPerSlot": 4
   },
   "playable": {
     "on": true,

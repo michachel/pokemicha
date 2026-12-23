@@ -10,7 +10,7 @@ import { defensiveMultiplier, TYPE_FR, effectiveness, typesOfGen } from "./types
 
 export const STYLES = {
   early: { label: "Fort dès le début", text: "Des Pokémon qu'on attrape tôt et qui gagnent les premiers combats." },
-  balanced: { label: "Équilibré jusqu'à la Ligue", text: "La meilleure équipe sur toute l'aventure, même si certains arrivent plus tard." },
+  pick: { label: "Je choisis mon équipe", text: "Tu prends tes Pokémon un par un parmi les meilleurs choix, et le site complète les dernières places au mieux pour toute l'aventure." },
 };
 
 const GRADE_VALUE = { A: 4, B: 3, C: 2, D: 1 };
@@ -48,7 +48,7 @@ function soloValue(p, rating, style, favorites) {
     v += early ? (PHASE_VALUE[early] - 2.5) * 0.8 : -1;
     const b = rating.badges ?? (rating.start != null ? Math.floor(rating.start / 7) : 4);
     v -= Math.max(0, b - 2) * 0.35;
-  } else if (style === "balanced") {
+  } else if (style === "balanced" || style === "pick") {
     const graded = phases.filter(ph => ph.grade);
     if (graded.length) v += (graded.reduce((s, ph) => s + PHASE_VALUE[ph.grade], 0) / graded.length - 2.5) * 0.6;
   }
@@ -132,6 +132,42 @@ export function reasonFor(member, team, rating, { starter, wanted, favorites }, 
 
 // Forme finale d'une famille parmi les Pokémon proposables (la plus forte s'il y en a plusieurs).
 export const finalOf = (pool, chain) => pool.filter(p => p.chain === chain).sort((a, b) => b.bst - a.bst)[0] || null;
+
+// Pokémon par Pokémon (Micha) : on part du starter et des Pokémon demandés, puis on propose quelques choix
+// pour chaque place libre ; le joueur choisit, et on recalcule les choix suivants avec l'équipe déjà faite.
+export function seedTeam(data, game, answers) {
+  const { starterChains = [], mustHave = [] } = answers;
+  const pool = candidates(data, game, answers);
+  const team = [];
+  const used = new Set();
+  for (const chain of starterChains) {
+    const starter = finalOf(pool, chain);
+    if (starter && team.length < 6) { team.push(memberOf(starter, game.gen, team)); used.add(starter.chain); }
+  }
+  for (const id of mustHave) {
+    const p = data.byId.get(id);
+    if (p && !used.has(p.chain) && team.length < 6) { team.push(memberOf(p, game.gen, team)); used.add(p.chain); }
+  }
+  return team;
+}
+export function nextChoices(data, game, answers, team, cache, n = RULES.wizard.choicesPerSlot) {
+  const gen = game.gen;
+  const pool = candidates(data, game, answers);
+  const rate = p => { if (!cache.has(p.id)) cache.set(p.id, soloRating(p, gen)); return cache.get(p.id); };
+  const used = new Set(team.map(m => m.pokemon.chain));
+  return bestAdditions(pool, team, gen, answers.style, answers.favorites || new Set(), rate, used, n,
+    answers.hm === "team" ? answers.hms || [] : []);
+}
+// Complète automatiquement les places restantes (le meilleur choix à chaque tour).
+export function fillTeam(data, game, answers, team, cache) {
+  const out = [...team];
+  while (out.length < 6) {
+    const best = nextChoices(data, game, answers, out, cache, 1)[0];
+    if (!best) break;
+    out.push(memberOf(best.pokemon, game.gen, out));
+  }
+  return out;
+}
 
 // Compose l'équipe : starter, puis Pokémon demandés, puis le meilleur ajout à chaque tour.
 export function buildTeam(data, game, answers, cache) {

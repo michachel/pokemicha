@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useGameData, artwork, sprite } from "../lib/data";
 import { setGameContext, saveTeam } from "../lib/team";
 import { soloRating, whenText } from "../lib/rating";
-import { STYLES, buildTeam, alternatives, reasonFor, candidates, finalOf, memberOf, requiredHMs, finalizeTeam } from "../lib/wizard";
+import { STYLES, alternatives, reasonFor, candidates, finalOf, memberOf, requiredHMs, finalizeTeam, seedTeam, nextChoices, fillTeam } from "../lib/wizard";
 import { TeamTimeline, HmSummary } from "./TeamJourney";
 import { TypeBadge, Grade, inkOn } from "./ui";
 import TeamGuide from "./TeamGuide";
@@ -35,6 +35,8 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const [wanted, setWanted] = useState([]);
   const [query, setQuery] = useState("");
   const [team, setTeam] = useState(null);
+  const [picked, setPicked] = useState(null); // équipe en cours de choix, Pokémon par Pokémon
+  const [choices, setChoices] = useState(null);
   const [busy, setBusy] = useState(false);
   const [swap, setSwap] = useState(null); // { i, list }
   const [guide, setGuide] = useState(false);
@@ -52,17 +54,41 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const pool = useMemo(() => (data ? candidates(data, game, { starterChains: starters, allowLegendary: legendary, genOnly }) : []),
     [data, game, starters, legendary, genOnly]);
 
-  // Composer l'équipe : calcul un peu long sur les grands Pokédex, on laisse d'abord s'afficher l'attente.
+  const hmsFor = () => (hm === "team" ? hms : []);
+  // Pokémon par Pokémon (Micha) : on part du starter et des Pokémon demandés.
+  // « Fort dès le début » : le site compose toute l'équipe ; « Je choisis mon équipe » : place par place.
   useEffect(() => {
-    if (step !== 5 || team || !data) return undefined;
-    setBusy(true);
-    const t = setTimeout(() => { setTeam(buildTeam(data, game, answers, cache)); setBusy(false); }, 30);
+    if (step !== 5 || team || picked || !data) return undefined;
+    if (style !== "pick") {
+      setBusy(true);
+      const t = setTimeout(() => { setTeam(finalizeTeam(fillTeam(data, game, answers, seedTeam(data, game, answers), cache), game.gen, hmsFor())); setBusy(false); }, 30);
+      return () => clearTimeout(t);
+    }
+    setPicked(seedTeam(data, game, answers));
+    return undefined;
+  }, [step, team, picked, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Choix pour la place suivante : calcul un peu long sur les grands Pokédex, on laisse d'abord s'afficher l'attente.
+  useEffect(() => {
+    if (step !== 5 || team || !picked || !data) return undefined;
+    setBusy(true); setChoices(null);
+    const t = setTimeout(() => {
+      const list = picked.length < 6 ? nextChoices(data, game, answers, picked, cache) : [];
+      if (!list.length) setTeam(finalizeTeam(picked, game.gen, hmsFor()));
+      else setChoices(list);
+      setBusy(false);
+    }, 30);
     return () => clearTimeout(t);
-  }, [step, team, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, team, picked, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = p => setPicked([...picked, memberOf(p, game.gen, picked)]);
+  const seedSize = data && picked ? seedTeam(data, game, answers).length : 0;
+  const autoFill = () => {
+    setBusy(true);
+    setTimeout(() => { setTeam(finalizeTeam(fillTeam(data, game, answers, picked, cache), game.gen, hmsFor())); setBusy(false); }, 30);
+  };
 
   const at = step === 5 ? 4 : step; // position dans la barre d'étapes (l'étape 5 « Équipe » est la 5e case)
   const go = n => { setStep(n); setSwap(null); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const restart = () => { setTeam(null); go(5); };
+  const restart = () => { setTeam(null); setPicked(null); setChoices(null); go(5); };
   const keep = () => saveTeam(game.id, team);
   const style_ = { "--v": game.color, "--v-ink": inkOn(game.color) };
 
@@ -112,7 +138,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
                 const on = starters[gi] === chain;
                 return (
                   <button key={chain} className={`choice-card${on ? " on" : ""}`} aria-pressed={on}
-                    onClick={() => { const next = [...starters]; next[gi] = chain; setStarters(next); setTeam(null); }}>
+                    onClick={() => { const next = [...starters]; next[gi] = chain; setStarters(next); setTeam(null); setPicked(null); }}>
                     <img src={artwork(base.id)} alt="" width="120" height="120" />
                     <strong>{base.name}</strong>
                     <span className="slot-types">{base.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
@@ -134,14 +160,14 @@ export default function Wizard({ game, onLeave, onExpert }) {
           <h2>Quelle équipe veux-tu ?</h2>
           <div className="choice-list">
             {Object.entries(STYLES).map(([k, s]) => (
-              <button key={k} className={`choice-line${style === k ? " on" : ""}`} aria-pressed={style === k} onClick={() => { setStyle(k); setTeam(null); }}>
+              <button key={k} className={`choice-line${style === k ? " on" : ""}`} aria-pressed={style === k} onClick={() => { setStyle(k); setTeam(null); setPicked(null); }}>
                 <strong>{s.label}</strong>
                 <span>{s.text}</span>
               </button>
             ))}
           </div>
           <label className="check big">
-            <input type="checkbox" checked={favFirst} onChange={e => { setFavFirst(e.target.checked); setTeam(null); }} />
+            <input type="checkbox" checked={favFirst} onChange={e => { setFavFirst(e.target.checked); setTeam(null); setPicked(null); }} />
             Mes chouchous d'abord
           </label>
           <p className="muted small">
@@ -159,11 +185,11 @@ export default function Wizard({ game, onLeave, onExpert }) {
         <section className="wizard-panel">
           <h2>Tes envies</h2>
           <label className="check big">
-            <input type="checkbox" checked={legendary} onChange={e => { setLegendary(e.target.checked); setTeam(null); }} />
+            <input type="checkbox" checked={legendary} onChange={e => { setLegendary(e.target.checked); setTeam(null); setPicked(null); }} />
             Accepter les légendaires et fabuleux
           </label>
           <label className="check big">
-            <input type="checkbox" checked={genOnly} onChange={e => { setGenOnly(e.target.checked); setTeam(null); }} />
+            <input type="checkbox" checked={genOnly} onChange={e => { setGenOnly(e.target.checked); setTeam(null); setPicked(null); }} />
             Seulement des Pokémon de la {game.native === 1 ? "1re" : `${game.native}e`} génération (et les formes apparues dans ce jeu)
           </label>
           <h3>Les Pokémon que tu veux absolument (jusqu'à {maxWanted})</h3>
@@ -173,7 +199,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
               return p && (
                 <span key={id} className="wanted-chip">
                   <img src={sprite(p.id)} alt="" width="40" height="40" />{p.name}
-                  <button onClick={() => { setWanted(wanted.filter(x => x !== id)); setTeam(null); }} aria-label={`Retirer ${p.name}`}>×</button>
+                  <button onClick={() => { setWanted(wanted.filter(x => x !== id)); setTeam(null); setPicked(null); }} aria-label={`Retirer ${p.name}`}>×</button>
                 </span>
               );
             })}
@@ -185,7 +211,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
             <ul className="want-results">
               {wantList.map(p => (
                 <li key={p.id}>
-                  <button onClick={() => { if (!wanted.some(id => data.byId.get(id)?.chain === p.chain)) setWanted([...wanted, p.id]); setQuery(""); setTeam(null); }}>
+                  <button onClick={() => { if (!wanted.some(id => data.byId.get(id)?.chain === p.chain)) setWanted([...wanted, p.id]); setQuery(""); setTeam(null); setPicked(null); }}>
                     <img src={sprite(p.id)} alt="" width="40" height="40" loading="lazy" />
                     <span>{p.name}</span>
                     <Grade rating={rate(p)} />
@@ -203,7 +229,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
                   ["slave", "Un Pokémon à part pour les CS", "Un « esclave à CS » les apprend toutes : ton équipe garde ses meilleures attaques."],
                   ["team", "Répartir les CS dans l'équipe", "Chaque CS va au membre qui y perd le moins : pas besoin de Pokémon en plus."],
                 ].map(([k, label, text]) => (
-                  <button key={k} className={`choice-line${hm === k ? " on" : ""}`} aria-pressed={hm === k} onClick={() => { setHm(k); setTeam(null); }}>
+                  <button key={k} className={`choice-line${hm === k ? " on" : ""}`} aria-pressed={hm === k} onClick={() => { setHm(k); setTeam(null); setPicked(null); }}>
                     <strong>{label}</strong><span>{text}</span>
                   </button>
                 ))}
@@ -220,7 +246,51 @@ export default function Wizard({ game, onLeave, onExpert }) {
       {data && step === 5 && (
         <section className="wizard-panel">
           <h2>Ton équipe</h2>
-          {(busy || !team) && <p className="page-message">Je compose ton équipe…</p>}
+          {!team && picked && (
+            <>
+              {picked.length > 0 && (
+                <ul className="picked">
+                  {picked.map(m => (
+                    <li key={m.pokemon.id}>
+                      <img src={sprite(m.pokemon.id)} alt="" width="48" height="48" />
+                      <span><strong>{m.pokemon.name}</strong><Grade rating={rate(m.pokemon)} /></span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <h3>{picked.length === 0 ? "Choisis ton 1er Pokémon" : `Choisis ton ${picked.length + 1}e Pokémon`} <span className="muted small">({picked.length}/6)</span></h3>
+              {busy && <p className="page-message">Je cherche les meilleurs choix…</p>}
+              {choices && !busy && (
+                <ul className="proposal">
+                  {choices.map(c => {
+                    const r = rate(c.pokemon);
+                    return (
+                      <li key={c.pokemon.id} className="proposal-card choice-card-pick">
+                        <img src={artwork(c.pokemon.id)} alt="" width="96" height="96" onError={e => { e.currentTarget.src = sprite(c.pokemon.id); }} />
+                        <div className="proposal-main">
+                          <div className="proposal-title">
+                            <strong>{c.pokemon.name}</strong>
+                            <Grade rating={r} />
+                          </div>
+                          <span className="slot-types">{c.pokemon.types.map(t => <TypeBadge key={t} type={t} small />)}</span>
+                          <p>{reasonFor(c.member, [...picked, c.member], r, { starter: false, wanted: false, favorites: favs }, game.gen)}</p>
+                          <span className="slot-moves">{c.member.moves.map(mv => <span key={mv.id} className="move-chip" data-type={mv.type}>{mv.name}</span>)}</span>
+                        </div>
+                        <button className="primary-button" onClick={() => pick(c.pokemon)}>Prendre</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <div className="wizard-nav">
+                {picked.length > seedSize
+                  ? <button className="link-button" onClick={() => setPicked(picked.slice(0, -1))}>Retirer {picked[picked.length - 1].pokemon.name}</button>
+                  : <button className="link-button" onClick={() => go(3)}>Retour</button>}
+                <button className="ghost-button" disabled={busy} onClick={autoFill}>Compléter automatiquement</button>
+              </div>
+            </>
+          )}
+          {busy && !picked && !team && <p className="page-message">Je compose ton équipe…</p>}
           {team && (
             <>
               <ul className="proposal">
