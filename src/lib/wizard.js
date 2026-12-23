@@ -152,21 +152,22 @@ export function seedTeam(data, game, answers) {
   }
   return team;
 }
-export function nextChoices(data, game, answers, team, cache, n = RULES.wizard.choicesPerSlot) {
+// excluded : familles écartées par le joueur (bouton « Pas lui »), qu'on ne propose plus.
+export function nextChoices(data, game, answers, team, cache, n = RULES.wizard.choicesPerSlot, excluded = []) {
   const gen = game.gen;
   const pool = candidates(data, game, answers);
   const rate = p => { if (!cache.has(p.id)) cache.set(p.id, soloRating(p, gen)); return cache.get(p.id); };
-  const used = new Set(team.map(m => m.pokemon.chain));
+  const used = new Set([...team.map(m => m.pokemon.chain), ...excluded]);
   return bestAdditions(pool, team, gen, answers.style, answers.favorites || new Set(), rate, used, n,
     answers.hm === "team" ? answers.hms || [] : []);
 }
 // Complète automatiquement les places restantes : le meilleur choix à chaque tour, ou en mode « Aléatoire »
 // un tirage parmi les wizard.randomFrom meilleurs (Micha).
-export function fillTeam(data, game, answers, team, cache) {
+export function fillTeam(data, game, answers, team, cache, excluded = []) {
   const out = [...team];
   const random = answers.style === "random";
   while (out.length < 6) {
-    const list = nextChoices(data, game, answers, out, cache, random ? RULES.wizard.randomFrom : 1);
+    const list = nextChoices(data, game, answers, out, cache, random ? RULES.wizard.randomFrom : 1, excluded);
     const best = list[random ? Math.floor(Math.random() * list.length) : 0];
     if (!best) break;
     out.push(memberOf(best.pokemon, game.gen, out));

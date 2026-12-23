@@ -37,6 +37,7 @@ export default function Wizard({ game, onLeave, onExpert }) {
   const [team, setTeam] = useState(null);
   const [picked, setPicked] = useState(null); // équipe en cours de choix, Pokémon par Pokémon
   const [choices, setChoices] = useState(null);
+  const [excluded, setExcluded] = useState([]); // familles écartées avec « Pas lui »
   const [busy, setBusy] = useState(false);
   const [swap, setSwap] = useState(null); // { i, list }
   const [guide, setGuide] = useState(false);
@@ -73,23 +74,23 @@ export default function Wizard({ game, onLeave, onExpert }) {
     if (step !== 5 || team || !picked || !data) return undefined;
     setBusy(true); setChoices(null);
     const t = setTimeout(() => {
-      const list = picked.length < 6 ? nextChoices(data, game, answers, picked, cache) : [];
+      const list = picked.length < 6 ? nextChoices(data, game, answers, picked, cache, undefined, excluded) : [];
       if (!list.length) setTeam(finalizeTeam(picked, game.gen, hmsFor()));
       else setChoices(list);
       setBusy(false);
     }, 30);
     return () => clearTimeout(t);
-  }, [step, team, picked, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, team, picked, data, excluded]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = p => setPicked([...picked, memberOf(p, game.gen, picked)]);
   const seedSize = data && picked ? seedTeam(data, game, answers).length : 0;
   const autoFill = () => {
     setBusy(true);
-    setTimeout(() => { setTeam(finalizeTeam(fillTeam(data, game, answers, picked, cache), game.gen, hmsFor())); setBusy(false); }, 30);
+    setTimeout(() => { setTeam(finalizeTeam(fillTeam(data, game, answers, picked, cache, excluded), game.gen, hmsFor())); setBusy(false); }, 30);
   };
 
   const at = step === 5 ? 4 : step; // position dans la barre d'étapes (l'étape 5 « Équipe » est la 5e case)
   const go = n => { setStep(n); setSwap(null); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const restart = () => { setTeam(null); setPicked(null); setChoices(null); go(5); };
+  const restart = () => { setTeam(null); setPicked(null); setChoices(null); setExcluded([]); go(5); };
   const keep = () => saveTeam(game.id, team);
   const style_ = { "--v": game.color, "--v-ink": inkOn(game.color) };
 
@@ -281,11 +282,20 @@ export default function Wizard({ game, onLeave, onExpert }) {
                           <p>{reasonFor(c.member, [...picked, c.member], r, { starter: false, wanted: false, favorites: favs }, game.gen)}</p>
                           <span className="slot-moves">{c.member.moves.map(mv => <span key={mv.id} className="move-chip" data-type={mv.type}>{mv.name}</span>)}</span>
                         </div>
-                        <button className="primary-button" onClick={() => pick(c.pokemon)}>Prendre</button>
+                        <div className="pick-actions">
+                          <button className="primary-button" onClick={() => pick(c.pokemon)}>Prendre</button>
+                          <button className="link-button" onClick={() => setExcluded([...excluded, c.pokemon.chain])}>Pas lui</button>
+                        </div>
                       </li>
                     );
                   })}
                 </ul>
+              )}
+              {excluded.length > 0 && (
+                <p className="muted small">
+                  {excluded.length === 1 ? "1 Pokémon écarté. " : `${excluded.length} Pokémon écartés. `}
+                  <button className="link-button" onClick={() => setExcluded([])}>Les proposer à nouveau</button>
+                </p>
               )}
               <div className="wizard-nav">
                 {picked.length > seedSize
