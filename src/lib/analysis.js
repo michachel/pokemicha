@@ -1,6 +1,6 @@
 import { RULES } from "./rules";
 import { accuracyFactor } from "./prefs";
-import { avoided, drawbackFactor, lowAccuracyFactor, lowPPFactor, usableLearn, critFactor } from "./team";
+import { avoided, drawbackFactor, lowAccuracyFactor, lowPPFactor, usableLearn, critFactor, harmlessType } from "./team";
 import { typesOfGen, defensiveMultiplier, effectiveness, moveCategory, strikeForce } from "./types";
 
 // team : [{ pokemon, ability, moves }] (emplacements vides = null)
@@ -10,7 +10,7 @@ export function weaknessReport(team, gen) {
   return typesOfGen(gen).map(type => {
     const mults = members.map(m => defensiveMultiplier(type, m.pokemon.types, gen, m.ability));
     // Type sans vraie attaque dans cette génération (Insecte en Gen 1) : ses faiblesses ne comptent pas.
-    const harmless = (RULES.harmlessTypes[gen] || []).includes(type);
+    const harmless = harmlessType(type);
     const weak = harmless ? 0 : mults.filter(x => x > 1).length;
     const resist = harmless ? 0 : mults.filter(x => x < 1).length;
     const immune = harmless ? 0 : mults.filter(x => x === 0).length;

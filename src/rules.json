@@ -48,8 +48,8 @@
     },
     {
       "sujet": "CS / CT de l'histoire",
-      "regle": "Une CS de son type, ou une CT qu'on reçoit forcément (Gen 1 : Psyko, Tonnerre, Bulles d'O, Méga-Sangsue), compte comme une attaque apprise sans CT, s'il frappe fort avec (stat ≥ 80).",
-      "ou": "giftTms, sureMoveStatMin ci-dessous"
+      "regle": "Une CS de son type, ou une CT qu'on reçoit forcément (Gen 1 : Psyko, Tonnerre, Bulles d'O, Méga-Sangsue ; Gen 2 à 4 : les CT données par les champions d'arène), compte comme une attaque apprise sans CT, s'il frappe fort avec (stat ≥ 80).",
+      "ou": "giftTms (par génération ou par jeu), sureMoveStatMin ci-dessous"
     },
     {
       "sujet": "Note solo A–D",
@@ -133,7 +133,7 @@
     },
     {
       "sujet": "CT à volonté",
-      "regle": "Icône ∞ sur les attaques qu'on peut apprendre autant qu'on veut : CS, CT réutilisables (5e génération et après) et CT achetables à volonté. En Rouge/Bleu/Jaune : Centre Commercial de Céladon (Reflet, Protection, Coupe-Vent, Empal'Korne, Bombe Œuf, Ultimapoing, Ultimawashi, Bélier, Sacrifice). Elles ne comptent pas comme CT à usage unique.",
+      "regle": "Icône ∞ sur les attaques qu'on peut apprendre autant qu'on veut : CS, CT réutilisables (5e génération et après) et CT achetables à volonté. En Rouge/Bleu/Jaune : Centre Commercial de Céladon (Reflet, Protection, Coupe-Vent, Empal'Korne, Bombe Œuf, Ultimapoing, Ultimawashi, Bélier, Sacrifice). Or/Argent/Cristal : Centre Commercial de Doublonville (Poing-Éclair, Poing de Feu, Poing-Glace, Coup d'Boule, Éclate-Roc) et de Céladopole. Rubis/Saphir/Émeraude : Centre Commercial de Nénucrique. Rouge Feu/Vert Feuille : Céladopole. Diamant/Perle/Platine : Centre Commercial de Voilaroc. HeartGold/SoulSilver : Doublonville et Céladopole. Elles ne comptent pas comme CT à usage unique.",
       "ou": "shopTms"
     },
     {
@@ -163,8 +163,8 @@
     },
     {
       "sujet": "Faiblesses sans danger",
-      "regle": "En Gen 1, les types Insecte, Spectre et Dragon n'ont pas de vraie attaque (Double-Dard 2 × 25, Léchouille 20, Draco-Rage à dégâts fixes) : une faiblesse à ces types ne compte pas (note, faiblesses de l'équipe, suggestions).",
-      "ou": "harmlessTypes"
+      "regle": "Un type est « sans danger » dans un jeu si aucun Pokémon de ce jeu n'y apprend d'attaque de ce type de puissance 55 ou plus (calculé tout seul pour chaque jeu). En Gen 1 : Insecte (Double-Dard 2 × 25), Spectre (Léchouille 20), Dragon (Draco-Rage à dégâts fixes). Une faiblesse à ces types ne compte pas (note, faiblesses de l'équipe, suggestions).",
+      "ou": "harmlessMaxPower, src/lib/data.js"
     },
     {
       "sujet": "Couverture (mode expert)",
@@ -325,6 +325,152 @@
       85,
       61,
       72
+    ],
+    "gold": [
+      189,
+      210,
+      213,
+      247,
+      223,
+      231,
+      196,
+      225
+    ],
+    "silver": [
+      189,
+      210,
+      213,
+      247,
+      223,
+      231,
+      196,
+      225
+    ],
+    "crystal": [
+      189,
+      210,
+      213,
+      247,
+      223,
+      231,
+      196,
+      225
+    ],
+    "ruby": [
+      317,
+      339,
+      351,
+      315,
+      263,
+      332,
+      347,
+      352
+    ],
+    "sapphire": [
+      317,
+      339,
+      351,
+      315,
+      263,
+      332,
+      347,
+      352
+    ],
+    "emerald": [
+      317,
+      339,
+      351,
+      315,
+      263,
+      332,
+      347,
+      352
+    ],
+    "firered": [
+      317,
+      352,
+      351,
+      202,
+      92,
+      347,
+      126,
+      89
+    ],
+    "leafgreen": [
+      317,
+      352,
+      351,
+      202,
+      92,
+      347,
+      126,
+      89
+    ],
+    "diamond": [
+      446,
+      447,
+      409,
+      362,
+      421,
+      430,
+      419,
+      451
+    ],
+    "pearl": [
+      446,
+      447,
+      409,
+      362,
+      421,
+      430,
+      419,
+      451
+    ],
+    "platinum": [
+      446,
+      447,
+      409,
+      362,
+      421,
+      430,
+      419,
+      451
+    ],
+    "heartgold": [
+      355,
+      369,
+      213,
+      247,
+      264,
+      231,
+      258,
+      406,
+      317,
+      352,
+      351,
+      202,
+      398,
+      285,
+      315,
+      433
+    ],
+    "soulsilver": [
+      355,
+      369,
+      213,
+      247,
+      264,
+      231,
+      258,
+      406,
+      317,
+      352,
+      351,
+      202,
+      398,
+      285,
+      315,
+      433
     ]
   },
   "sureMoveStatMin": 80,
@@ -688,6 +834,185 @@
       25,
       36,
       66
+    ],
+    "gold": [
+      9,
+      7,
+      8,
+      29,
+      249,
+      237,
+      241,
+      182,
+      240,
+      201
+    ],
+    "silver": [
+      9,
+      7,
+      8,
+      29,
+      249,
+      237,
+      241,
+      182,
+      240,
+      201
+    ],
+    "crystal": [
+      9,
+      7,
+      8,
+      29,
+      249,
+      237,
+      241,
+      182,
+      240,
+      201
+    ],
+    "ruby": [
+      126,
+      87,
+      59,
+      63,
+      182,
+      219,
+      115,
+      113
+    ],
+    "sapphire": [
+      126,
+      87,
+      59,
+      63,
+      182,
+      219,
+      115,
+      113
+    ],
+    "emerald": [
+      126,
+      87,
+      59,
+      63,
+      182,
+      219,
+      115,
+      113
+    ],
+    "firered": [
+      46,
+      63,
+      91,
+      280,
+      290,
+      213
+    ],
+    "leafgreen": [
+      46,
+      63,
+      91,
+      280,
+      290,
+      213
+    ],
+    "diamond": [
+      363,
+      182,
+      206,
+      219,
+      115,
+      113,
+      148,
+      126,
+      87,
+      59,
+      76,
+      411,
+      63
+    ],
+    "pearl": [
+      363,
+      182,
+      206,
+      219,
+      115,
+      113,
+      148,
+      126,
+      87,
+      59,
+      76,
+      411,
+      63
+    ],
+    "platinum": [
+      363,
+      182,
+      206,
+      219,
+      115,
+      113,
+      148,
+      126,
+      87,
+      59,
+      76,
+      411,
+      63
+    ],
+    "heartgold": [
+      148,
+      182,
+      206,
+      363,
+      113,
+      115,
+      76,
+      411,
+      126,
+      87,
+      59,
+      63,
+      218,
+      216,
+      207,
+      445,
+      269,
+      259,
+      219,
+      91,
+      446,
+      362,
+      419,
+      399
+    ],
+    "soulsilver": [
+      148,
+      182,
+      206,
+      363,
+      113,
+      115,
+      76,
+      411,
+      126,
+      87,
+      59,
+      63,
+      218,
+      216,
+      207,
+      445,
+      269,
+      259,
+      219,
+      91,
+      446,
+      362,
+      419,
+      399
     ]
   },
   "maxHitsToWin": 4,
@@ -718,16 +1043,9 @@
     }
   },
   "statusMoves": false,
-  "harmlessTypes": {
-    "_doc": "Types sans vraie attaque dans cette génération : une faiblesse à ces types ne compte pas",
-    "1": [
-      "bug",
-      "ghost",
-      "dragon"
-    ]
-  },
   "coverageVerdict": {
     "validMin": 2,
     "stabTolerance": 0.9
-  }
+  },
+  "harmlessMaxPower": 55
 }

@@ -17,12 +17,16 @@ const SOURCES = {
   firered_trainers: "pokefirered/master/src/data/trainers.h",
 };
 const PT = n => `pokeplatinum/main/res/trainers/data/${n}.json`;
+const HGSS = "pokeheartgold/master/files/poketool/trainer/trainers.json";
+// Diamant/Perle : pas de données d'équipes dans pokediamond. On lit la liste des dresseurs du jeu archivée
+// depuis l'ancien site Ultimate Pokémon Center (équipes, niveaux et attaques).
+const DP_URL = "https://raw.githubusercontent.com/Kocal/ultimate-pokemon-center-archive/master/docs/content/pokemon-diamond-and-pearl-trainers.html";
 
 async function source(cache, key, rel) {
   const file = path.join(cache, key.replace(/\//g, "_"));
   if (!fs.existsSync(file)) {
     fs.mkdirSync(cache, { recursive: true });
-    const res = await fetch(RAW + rel);
+    const res = await fetch(rel.startsWith("https://") ? rel : RAW + rel);
     if (!res.ok) throw new Error(`Téléchargement impossible : ${rel} (${res.status})`);
     fs.writeFileSync(file, await res.text());
   }
@@ -102,6 +106,32 @@ function ptParty(json) {
   }));
 }
 
+function hgssParty(trainers, id) {
+  return trainers[id].party.map(m => ({
+    level: m.level,
+    species: m.species.replace(/^SPECIES_/, ""),
+    moves: (m.moves || []).map(x => x.replace(/^MOVE_/, "")).filter(x => x && x !== "NONE"),
+  }));
+}
+
+// « Leader Roark [[1]] L12 GEODUDE [50] (Stealth Rock, Rock Throw); L12 ONIX [50] (...) Potion »
+function dpParty(htmlText, title) {
+  const text = htmlText.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, " ");
+  const i = text.indexOf(`${title} [[`);
+  if (i < 0) throw new Error(`Introuvable : ${title}`);
+  const chunk = text.slice(i, i + 1500);
+  const team = [];
+  const re = /L(\d+) ([A-Z][A-Z.'\- ♀♂]*?) \[\d+\](?: @ [^(]*?)? \(([^)]*)\)/g;
+  let m, last = -1;
+  while ((m = re.exec(chunk))) {
+    if (last >= 0 && chunk.slice(last, m.index).replace(/[;\s]/g, "") !== "") break;
+    team.push({ level: Number(m[1]), species: m[2].trim(), moves: m[3].split(",").map(x => x.trim()).filter(Boolean) });
+    last = re.lastIndex;
+  }
+  if (!team.length) throw new Error(`Équipe vide : ${title}`);
+  return team;
+}
+
 // ── Configuration par jeu ────────────────────────────────────────────────
 const G = "Champion d'arène", E4 = "Conseil des 4", CH = "Maître", POST = "Après la Ligue";
 const KANTO_GEN1 = [
@@ -154,6 +184,20 @@ const SINNOH_PT = [
   ["Cynthia", CH, "champion_cynthia"],
 ];
 
+const SINNOH_DP = [
+  ["Pierrick", G, "Leader Roark"], ["Flo", G, "Leader Gardenia"], ["Mélina", G, "Leader Maylene"], ["Lovis", G, "Leader Wake"],
+  ["Kiméra", G, "Leader Fantina"], ["Charles", G, "Leader Byron"], ["Gladys", G, "Leader Candice"], ["Tanguy", G, "Leader Volkner"],
+  ["Aaron", E4, "Elite Four Aaron"], ["Terry", E4, "Elite Four Bertha"], ["Adrien", E4, "Elite Four Flint"], ["Lucio", E4, "Elite Four Lucian"],
+  ["Cynthia", CH, "Champion Cynthia"],
+];
+const JOHTO_HGSS = [
+  ["Albert", G, 20], ["Hector", G, 21], ["Blanche", G, 30], ["Mortimer", G, 31], ["Chuck", G, 34], ["Jasmine", G, 33],
+  ["Frédo", G, 32], ["Sandra", G, 35],
+  ["Clément", E4, 245], ["Koga", E4, 247], ["Aldo", E4, 418], ["Marion", E4, 246], ["Peter", CH, 244],
+  ["Major Bob", POST, 255], ["Morgane", POST, 258], ["Erika", POST, 256], ["Ondine", POST, 254], ["Jeannine", POST, 257],
+  ["Pierre", POST, 253], ["Auguste", POST, 259], ["Blue", POST, 261], ["Red", POST, 260],
+];
+
 export async function loadBosses(gameId, cache) {
   const S = k => source(cache, k, SOURCES[k]);
   const out = [];
@@ -174,6 +218,12 @@ export async function loadBosses(gameId, cache) {
     if (key === "firered") for (const [note, c] of RIVAL_FRLG) push("Blue (ton rival)", CH, gen3Party(parties, trainers, c), note);
   } else if (gameId === "platinum") {
     for (const [name, role, file] of SINNOH_PT) push(name, role, ptParty(await source(cache, `pt_${file}.json`, PT(file))));
+  } else if (["diamond", "pearl"].includes(gameId)) {
+    const html = await source(cache, "dp_trainers.html", DP_URL);
+    for (const [name, role, title] of SINNOH_DP) push(name, role, dpParty(html, title));
+  } else if (["heartgold", "soulsilver"].includes(gameId)) {
+    const trainers = JSON.parse(await source(cache, "hgss_trainers.json", HGSS)).trainers;
+    for (const [name, role, id] of JOHTO_HGSS) push(name, role, hgssParty(trainers, id));
   }
   return out;
 }

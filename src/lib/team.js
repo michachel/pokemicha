@@ -122,12 +122,15 @@ export const drawbackNote = move => DRAWBACK[move.id]?.[1] ?? null;
 // CT / CS du jeu en cours. Jusqu'à la 4e génération, une CT ne sert qu'une fois : on préfère les attaques
 // apprises en montant de niveau, et une CT déjà donnée à un autre membre de l'équipe n'est plus proposée.
 let gameCtx = { tm: {}, singleUse: false, casino: new Set() };
-export function setGameContext(tm, gen, tmBadges = null, bosses = null, gameId = null) {
-  gameCtx = { tm: tm || {}, singleUse: gen <= 4, tmBadges, bosses, casino: new Set(CASINO_TMS[gameId] || []), shop: new Set(RULES.shopTms?.[gameId] || []) };
+export function setGameContext(tm, gen, tmBadges = null, bosses = null, gameId = null, harmless = []) {
+  gameCtx = { tm: tm || {}, singleUse: gen <= 4, tmBadges, bosses, casino: new Set(CASINO_TMS[gameId] || []), shop: new Set(RULES.shopTms?.[gameId] || []), harmless: new Set(harmless || []), gameId };
 }
 // Attaque qu'on peut apprendre autant qu'on veut : CS, CT réutilisable (Gen 5+) ou CT achetable à volonté (Céladon en Gen 1).
 export const infiniteTM = id => { const l = gameCtx.tm[id] || ""; return l.startsWith("CS") || (l.startsWith("CT") && (!gameCtx.singleUse || gameCtx.shop.has(id))); };
 export const shopTM = id => gameCtx.shop.has(id);
+export const currentGameId = () => gameCtx.gameId;
+// Type sans vraie attaque dans ce jeu (Insecte en Gen 1) : une faiblesse à ce type ne compte pas.
+export const harmlessType = t => gameCtx.harmless?.has(t) ?? false;
 export const gameBosses = () => gameCtx.bosses || null;
 export const tmLabel = id => gameCtx.tm[id] ?? null;
 // Cette CT ne s'obtient-elle qu'au casino dans ce jeu ?

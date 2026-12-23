@@ -2,7 +2,7 @@ import { RULES } from "./rules";
 // Note « solo » d'un Pokémon : est-ce un bon choix pour une partie sans échange ?
 // Critères : disponibilité, attaque, vitesse, résistance, total des stats, faiblesses, attaques apprises sans CT.
 import { moveCategory, typesOfGen, effectiveness, TYPE_FR } from "./types";
-import { drawbackFactor, drawbackNote, lowAccuracyFactor, lowPP, lowPPFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
+import { harmlessType, currentGameId, drawbackFactor, drawbackNote, lowAccuracyFactor, lowPP, lowPPFactor, defaultMoves, usableLearn, avoided, gameBosses, tmLabel } from "./team";
 import { formAt, movesAt, progression } from "./progress";
 
 // Attaques apprises par niveau, y compris celles apprises avant d'évoluer (pré-évolutions, jusqu'au niveau
@@ -147,7 +147,7 @@ const GIFT_TMS = RULES.giftTms;
   // Faiblesses (une double faiblesse ×4 compte pour deux).
   let weak = 0, quad = [];
   for (const t of typesOfGen(gen)) {
-    if ((RULES.harmlessTypes[gen] || []).includes(t)) continue; // Insecte en Gen 1 : pas de vraie attaque
+    if (harmlessType(t)) continue; // Insecte en Gen 1 : pas de vraie attaque
     const e = effectiveness(t, pokemon.types, gen);
     if (e >= 4) { weak += 2; quad.push(TYPE_FR[t]); } else if (e >= 2) weak += 1;
   }
@@ -163,7 +163,7 @@ const GIFT_TMS = RULES.giftTms;
   // Une CS de son type compte presque comme une attaque naturelle : elle s'utilise autant qu'on veut et on l'a
   // forcément dans l'aventure (Léviator avec Surf en Gen 1).
   // Idem pour une CT donnée par l'histoire, qu'on a forcément (Gen 1 : Psyko de M. Psy à Safrania, CT des champions).
-  const sure = l => /^CS/.test(tmLabel(l.move.id) || "") || (GIFT_TMS[gen] || []).includes(l.move.id);
+  const sure = l => /^CS/.test(tmLabel(l.move.id) || "") || (GIFT_TMS[currentGameId()] || GIFT_TMS[gen] || []).includes(l.move.id);
   const hmStab = pokemon.learnset
     .filter(l => l.method === "M" && sure(l) && l.move.power && pokemon.types.includes(l.move.type) &&
       moveCategory(l.move, gen) !== "status" && !avoided(l.move, pokemon) && (l.move.accuracy ?? 100) >= 90)

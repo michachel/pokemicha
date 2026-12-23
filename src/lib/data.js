@@ -151,7 +151,16 @@ export function prepareGame(game, movesRaw, abilities) {
       moves: m.m.length || !LEVEL_UP_BOSSES.has(game.id) ? m.m.map(id => moves[id]).filter(Boolean) : defaultFoeMoves(byId.get(m.id), m.lv),
     })),
   }));
-  return { pokemon, byId, moves, bosses, tm: game.tm || {}, tmBadges: game.tmb || null };
+  // Types sans vraie attaque dans ce jeu : aucune attaque de ce type de puissance 55 ou plus apprise par un Pokémon
+  // du jeu (Gen 1 : Insecte avec Double-Dard 2 × 25, Spectre avec Léchouille, Dragon avec Draco-Rage à dégâts fixes).
+  const maxPower = {};
+  for (const p of pokemon) for (const l of p.learnset) {
+    const m = l.move;
+    if (m.power && m.cls !== 1) maxPower[m.type] = Math.max(maxPower[m.type] || 0, m.power);
+  }
+  const allTypes = new Set(pokemon.flatMap(p => p.types));
+  const harmless = [...allTypes].filter(t => (maxPower[t] || 0) < RULES.harmlessMaxPower);
+  return { pokemon, byId, moves, bosses, tm: game.tm || {}, tmBadges: game.tmb || null, harmless };
 }
 
 export function useGameData(gameId) {
